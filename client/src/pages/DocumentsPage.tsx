@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react'
-import { Upload, Search, Filter, Download, CheckCircle, XCircle, Eye, RefreshCw, Database, HardDrive, Box } from 'lucide-react'
+import { Upload, Search, Filter, Download, CheckCircle, XCircle, Eye, RefreshCw, Database, HardDrive, Box, X, Clock, FileText, GitBranch } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import UploadDialog from '../components/UploadDialog'
 import { documentsApi } from '../services/api'
@@ -36,6 +36,7 @@ export default function DocumentsPage() {
   const [docs, setDocs] = useState<any[]>(MOCK_DOCS)
   const [isLive, setIsLive] = useState(false)
   const [toast, setToast] = useState<{ msg: string; type: 'success' | 'error' } | null>(null)
+  const [selectedDoc, setSelectedDoc] = useState<any | null>(null)
   const navigate = useNavigate()
 
   const showToast = (msg: string, type: 'success' | 'error' = 'success') => {
@@ -187,7 +188,7 @@ export default function DocumentsPage() {
                   <td style={{ fontSize: 13, color: 'var(--text-secondary)' }}>{(doc.updatedAt || '').slice(0, 10)}</td>
                   <td>
                     <div style={{ display: 'flex', gap: 4 }}>
-                      <button className="btn btn-ghost btn-sm" title="Xem"><Eye size={14} /></button>
+                      <button className="btn btn-ghost btn-sm" title="Xem" onClick={() => setSelectedDoc(doc)}><Eye size={14} /></button>
                       {(doc.fileName?.endsWith('.ifc') || doc.docType === 'MO') && (
                         <button className="btn btn-ghost btn-sm" title="Xem 3D" style={{ color: 'var(--color-primary)' }}
                           onClick={() => navigate('/viewer')}>
@@ -217,6 +218,121 @@ export default function DocumentsPage() {
       </div>
 
       <UploadDialog open={showUpload} onClose={() => setShowUpload(false)} onUploaded={fetchDocs} />
+
+      {/* Document Detail Drawer */}
+      {selectedDoc && (
+        <div style={{ position: 'fixed', inset: 0, zIndex: 100, display: 'flex', justifyContent: 'flex-end' }}
+          onClick={() => setSelectedDoc(null)}>
+          <div style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,0.4)' }} />
+          <div style={{
+            width: 480, background: 'var(--bg-secondary)', borderLeft: '1px solid var(--border-primary)',
+            overflow: 'auto', position: 'relative', zIndex: 1,
+          }} onClick={e => e.stopPropagation()} className="animate-slideIn">
+            {/* Header */}
+            <div style={{ padding: '20px 24px', borderBottom: '1px solid var(--border-primary)', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+              <div>
+                <div style={{ fontSize: 11, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 4 }}>Chi tiết tài liệu</div>
+                <div style={{ fontSize: 16, fontWeight: 700, fontFamily: 'monospace', color: 'var(--text-accent)' }}>{selectedDoc.nameCode}</div>
+              </div>
+              <button className="btn btn-ghost btn-sm" onClick={() => setSelectedDoc(null)}><X size={16} /></button>
+            </div>
+
+            <div style={{ padding: 24 }}>
+              {/* Status & Badge */}
+              <div style={{ display: 'flex', gap: 8, marginBottom: 20 }}>
+                <span className={`badge ${STATUS_MAP[selectedDoc.status]?.class}`}>{STATUS_MAP[selectedDoc.status]?.label}</span>
+                <span style={{ padding: '3px 10px', borderRadius: 4, fontSize: 11, fontWeight: 600, background: `${DISCIPLINE_COLORS[selectedDoc.discipline] || '#666'}20`, color: DISCIPLINE_COLORS[selectedDoc.discipline] || '#666' }}>
+                  {selectedDoc.discipline}
+                </span>
+                <span style={{ padding: '3px 10px', borderRadius: 4, fontSize: 11, fontWeight: 600, background: 'var(--bg-tertiary)', color: 'var(--text-secondary)' }}>
+                  <GitBranch size={10} style={{ marginRight: 4, verticalAlign: 'middle' }} />{selectedDoc.revision}
+                </span>
+              </div>
+
+              {/* Info Grid */}
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, marginBottom: 24 }}>
+                {[
+                  { label: 'Tên file', value: selectedDoc.fileName, icon: FileText },
+                  { label: 'Dung lượng', value: selectedDoc.fileSize ? formatSize(selectedDoc.fileSize) : '—', icon: Database },
+                  { label: 'Người upload', value: typeof selectedDoc.uploader === 'string' ? selectedDoc.uploader : selectedDoc.uploader?.name || '—', icon: Eye },
+                  { label: 'Cập nhật', value: (selectedDoc.updatedAt || '').slice(0, 10), icon: Clock },
+                ].map(item => (
+                  <div key={item.label} style={{ padding: 12, background: 'var(--bg-glass)', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border-primary)' }}>
+                    <div style={{ fontSize: 11, color: 'var(--text-muted)', marginBottom: 4, display: 'flex', alignItems: 'center', gap: 4 }}>
+                      <item.icon size={10} />{item.label}
+                    </div>
+                    <div style={{ fontSize: 13, fontWeight: 600, wordBreak: 'break-all' }}>{item.value}</div>
+                  </div>
+                ))}
+              </div>
+
+              {/* ISO 19650 Breakdown */}
+              <div style={{ marginBottom: 24 }}>
+                <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-muted)', marginBottom: 8, textTransform: 'uppercase', letterSpacing: 0.5 }}>Phân tích mã ISO 19650</div>
+                <div style={{ padding: 16, background: 'var(--bg-glass)', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-primary)' }}>
+                  {selectedDoc.nameCode.split('-').map((part: string, i: number) => {
+                    const labels = ['Dự án', 'Phân khu', 'Bộ môn', 'Tầng', 'Loại', 'Vai trò', 'STT']
+                    return (
+                      <div key={i} style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 0', borderBottom: i < 6 ? '1px solid var(--border-secondary)' : 'none' }}>
+                        <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>{labels[i] || `Segment ${i}`}</span>
+                        <span style={{ fontSize: 13, fontWeight: 700, fontFamily: 'monospace', color: 'var(--text-accent)' }}>{part}</span>
+                      </div>
+                    )
+                  })}
+                </div>
+              </div>
+
+              {/* Status Timeline */}
+              <div>
+                <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-muted)', marginBottom: 8, textTransform: 'uppercase', letterSpacing: 0.5 }}>Workflow Timeline</div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 0 }}>
+                  {['WIP', 'PENDING', 'APPROVED', 'PUBLISHED'].map((s, i) => {
+                    const statusOrder = ['WIP', 'PENDING', 'APPROVED', 'PUBLISHED']
+                    const currentIdx = statusOrder.indexOf(selectedDoc.status)
+                    const isCompleted = i <= currentIdx
+                    const isCurrent = i === currentIdx
+                    return (
+                      <div key={s} style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+                          <div style={{
+                            width: 24, height: 24, borderRadius: '50%',
+                            background: isCompleted ? '#10b981' : 'var(--bg-tertiary)',
+                            border: isCurrent ? '2px solid #10b981' : '2px solid var(--border-primary)',
+                            display: 'flex', alignItems: 'center', justifyContent: 'center',
+                            fontSize: 11, fontWeight: 700, color: isCompleted ? 'white' : 'var(--text-muted)',
+                          }}>
+                            {isCompleted ? '✓' : i + 1}
+                          </div>
+                          {i < 3 && <div style={{ width: 2, height: 20, background: isCompleted ? '#10b981' : 'var(--border-primary)' }} />}
+                        </div>
+                        <span style={{ fontSize: 13, fontWeight: isCurrent ? 700 : 400, color: isCurrent ? '#10b981' : 'var(--text-secondary)' }}>
+                          {STATUS_MAP[s]?.label}
+                        </span>
+                      </div>
+                    )
+                  })}
+                </div>
+              </div>
+
+              {/* Actions */}
+              <div style={{ display: 'flex', gap: 8, marginTop: 24, paddingTop: 20, borderTop: '1px solid var(--border-primary)' }}>
+                {(selectedDoc.fileName?.endsWith('.ifc') || selectedDoc.docType === 'MO') && (
+                  <button className="btn btn-primary btn-sm" onClick={() => { setSelectedDoc(null); navigate('/viewer') }}>
+                    <Box size={14} /> Xem 3D
+                  </button>
+                )}
+                <button className="btn btn-secondary btn-sm"><Download size={14} /> Tải xuống</button>
+                {selectedDoc.status === 'PENDING' && (
+                  <button className="btn btn-sm" style={{ background: 'rgba(16,185,129,0.15)', color: '#10b981', border: 'none' }}
+                    onClick={() => { handleApprove(selectedDoc.id, selectedDoc.nameCode); setSelectedDoc(null) }}>
+                    <CheckCircle size={14} /> Duyệt
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Toast Notification */}
       {toast && (

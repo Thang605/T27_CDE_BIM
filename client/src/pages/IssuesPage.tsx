@@ -37,6 +37,26 @@ const MOCK_ISSUES: Issue[] = [
   { id: '4', title: 'Sàn hạ cốt WC không đúng cao độ', description: 'Cao độ sàn WC chênh 50mm so với thiết kế.', status: 'RESOLVED', priority: 'LOW', createdAt: '2026-05-04', dueDate: '2026-05-10', creator: { id: '3', name: 'Lê Văn C' }, assignee: { id: '2', name: 'Trần Thị B' }, _count: { comments: 5 } },
 ]
 
+function generateBcfXml(issues: Issue[]): string {
+  const header = `<?xml version="1.0" encoding="UTF-8"?>
+<Markup xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">`
+  const topics = issues.map(issue => `
+  <Topic Guid="${issue.id}" TopicType="Clash" TopicStatus="${issue.status}">
+    <Title>${escapeXml(issue.title)}</Title>
+    <Description>${escapeXml(issue.description || '')}</Description>
+    <Priority>${issue.priority}</Priority>
+    <CreationDate>${issue.createdAt}</CreationDate>
+    <CreationAuthor>${escapeXml(issue.creator?.name || 'Unknown')}</CreationAuthor>
+    ${issue.assignee ? `<AssignedTo>${escapeXml(issue.assignee.name)}</AssignedTo>` : ''}
+    ${issue.dueDate ? `<DueDate>${issue.dueDate}</DueDate>` : ''}
+  </Topic>`).join('')
+  return header + topics + '\n</Markup>'
+}
+
+function escapeXml(s: string): string {
+  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+}
+
 export default function IssuesPage() {
   const [issues, setIssues] = useState<Issue[]>([])
   const [filter, setFilter] = useState('')
@@ -132,7 +152,18 @@ export default function IssuesPage() {
           <button className="btn btn-ghost btn-sm" onClick={fetchIssues} title="Refresh">
             <RefreshCw size={14} />
           </button>
-          <button className="btn btn-secondary btn-sm"><Download size={14} /> Export BCF</button>
+          <button className="btn btn-secondary btn-sm" onClick={() => {
+            const xml = generateBcfXml(issues)
+            const blob = new Blob([xml], { type: 'application/xml' })
+            const url = URL.createObjectURL(blob)
+            const a = document.createElement('a')
+            a.href = url
+            a.download = `CDE-Issues-BCF-${new Date().toISOString().slice(0,10)}.bcf`
+            a.click()
+            URL.revokeObjectURL(url)
+            setToast('✅ BCF exported successfully')
+            setTimeout(() => setToast(null), 3000)
+          }}><Download size={14} /> Export BCF</button>
           <button className="btn btn-primary btn-sm" onClick={() => setShowCreate(true)}>
             <Plus size={14} /> Tạo Issue
           </button>
