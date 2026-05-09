@@ -1,0 +1,113 @@
+# CDE-OpenBIM Production Docker Compose
+# Usage: docker compose -f docker-compose.prod.yml up -d
+
+services:
+  # ===== Database =====
+  postgres:
+    image: postgres:16-alpine
+    container_name: cde-postgres
+    restart: always
+    environment:
+      POSTGRES_DB: cde_openbim
+      POSTGRES_USER: cde_admin
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-cde_secure_2026}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cde_admin -d cde_openbim"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - cde-net
+
+  # ===== Redis (cache + queue) =====
+  redis:
+    image: redis:7-alpine
+    container_name: cde-redis
+    restart: always
+    command: redis-server --maxmemory 128mb --maxmemory-policy allkeys-lru
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+    networks:
+      - cde-net
+
+  # ===== Backend API =====
+  server:
+    build:
+      context: .
+      dockerfile: server/Dockerfile
+    container_name: cde-server
+    restart: always
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: 3001
+      DATABASE_URL: postgresql://cde_admin:${DB_PASSWORD:-cde_secure_2026}@postgres:5432/cde_openbim
+      REDIS_URL: redis://redis:6379
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:?JWT_REFRESH_SECRET is required}
+    volumes:
+      - uploads:/app/uploads
+      - fragments:/app/fragments
+    networks:
+      - cde-net
+
+  # ===== Frontend (Nginx static) =====
+  client:
+    build:
+      context: .
+      dockerfile: client/Dockerfile
+    container_name: cde-client
+    restart: always
+    depends_on:
+      - server
+    networks:
+      - cde-net
+
+  # ===== Nginx Reverse Proxy =====
+  nginx:
+    image: nginx:alpine
+    container_name: cde-nginx
+    restart: always
+    ports:
+      - "80:80"
+      - "443:443"
+    depends_on:
+      - server
+      - client
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/ssl:/etc/nginx/ssl:ro
+      - certbot-webroot:/var/www/certbot:ro
+    networks:
+      - cde-net
+
+  # ===== Certbot (SSL auto-renewal) =====
+  certbot:
+    image: certbot/certbot
+    container_name: cde-certbot
+    volumes:
+      - ./nginx/ssl:/etc/letsencrypt
+      - certbot-webroot:/var/www/certbot
+    entrypoint: "/bin/sh -c 'trap exit TERM; while :; do certbot renew; sleep 12h & wait $${!}; done;'"
+
+volumes:
+  pgdata:
+  redisdata:
+  uploads:
+  fragments:
+  certbot-webroot:
+
+networks:
+  cde-net:
+    driver: bridge

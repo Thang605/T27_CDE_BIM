@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { authMiddleware, type AuthRequest } from '../middleware/auth.middleware.js';
+import { authMiddleware, requirePermission, type AuthRequest } from '../middleware/auth.middleware.js';
 import prisma from '../config/database.js';
 import type { IssueStatus, IssuePriority } from '@prisma/client';
 
@@ -40,7 +40,8 @@ issueRouter.get('/', async (req: AuthRequest, res) => {
 });
 
 // POST /api/issues - Create issue (with camera position from 3D viewer)
-issueRouter.post('/', async (req: AuthRequest, res) => {
+// Requires 'issue:create' permission (ENGINEER, BIM_MANAGER, ADMIN)
+issueRouter.post('/', requirePermission('issue:create') as any, async (req: AuthRequest, res) => {
   try {
     const {
       projectId, title, description, priority,
@@ -75,6 +76,7 @@ issueRouter.post('/', async (req: AuthRequest, res) => {
 });
 
 // PATCH /api/issues/:id - Update issue
+// ENGINEER can edit, but only BIM_MANAGER/ADMIN can close
 issueRouter.patch('/:id', async (req: AuthRequest, res) => {
   try {
     const { id } = req.params;

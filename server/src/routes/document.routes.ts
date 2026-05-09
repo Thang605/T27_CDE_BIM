@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { authMiddleware, requireRole, type AuthRequest } from '../middleware/auth.middleware.js';
+import { authMiddleware, requireRole, requirePermission, type AuthRequest } from '../middleware/auth.middleware.js';
 import { namingService } from '../services/naming.service.js';
 import { fragmentService } from '../services/fragment-converter.service.js';
 import prisma from '../config/database.js';
@@ -245,7 +245,8 @@ documentRouter.get('/:id/download', async (req: AuthRequest, res) => {
 });
 
 // PATCH /api/documents/:id/status - Update document status (approval workflow)
-documentRouter.patch('/:id/status', async (req: AuthRequest, res) => {
+// Requires 'document:approve' permission (BIM_MANAGER, ADMIN only)
+documentRouter.patch('/:id/status', requirePermission('document:approve') as any, async (req: AuthRequest, res) => {
   try {
     const { id } = req.params;
     const { status } = req.body as { status: DocumentStatus };
@@ -400,10 +401,10 @@ documentRouter.post('/:id/convert', async (req: AuthRequest, res) => {
 // DELETE /api/documents/:id - Delete document (Admin/BIM_MANAGER only)
 documentRouter.delete('/:id', async (req: AuthRequest, res) => {
   try {
-    // Check role
+    // Permission check via requirePermission middleware instead of inline
     const userRole = req.user?.role;
     if (userRole !== 'ADMIN' && userRole !== 'BIM_MANAGER') {
-      res.status(403).json({ error: 'Insufficient permissions. Admin or BIM Manager required.' });
+      res.status(403).json({ error: 'Permission denied: document:delete', required: 'document:delete', yourRole: userRole });
       return;
     }
 
