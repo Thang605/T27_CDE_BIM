@@ -1,0 +1,75 @@
+import { Router } from 'express';
+import prisma from '../config/database.js';
+
+const router = Router();
+
+/**
+ * GET /api/dashboard/stats
+ * Get project overview statistics
+ */
+router.get('/stats', async (_req, res) => {
+  try {
+    const [docCount, issueCount, userCount, recentDocs, recentIssues] = await Promise.all([
+      prisma.document.count(),
+      prisma.issue.count({ where: { status: { in: ['OPEN', 'IN_PROGRESS'] } } }),
+      prisma.user.count(),
+      prisma.document.findMany({
+        take: 5,
+        orderBy: { updatedAt: 'desc' },
+        include: { uploader: { select: { name: true } } },
+      }),
+      prisma.issue.findMany({
+        take: 5,
+        orderBy: { createdAt: 'desc' },
+        include: { creator: { select: { name: true } } },
+      }),
+    ]);
+
+    // Count by discipline
+    const byDiscipline = await prisma.document.groupBy({
+      by: ['discipline'],
+      _count: { id: true },
+    });
+
+    // Count by status
+    const byStatus = await prisma.document.groupBy({
+      by: ['status'],
+      _count: { id: true },
+    });
+
+    // Count IFC models
+    const ifcCount = await prisma.document.count({
+      where: { mimeType: 'application/x-step' },
+    });
+
+    res.json({
+      stats: {
+        totalDocuments: docCount,
+        totalModels: ifcCount,
+        openIssues: issueCount,
+        totalMembers: userCount,
+      },
+      disciplineProgress: byDiscipline.map(d => ({
+        discipline: d.discipline,
+        count: d._count.id,
+      })),
+      statusBreakdown: byStatus.map(s => ({
+        status: s.status,
+        count: s._count.id,
+      })),
+      recentActivity: recentDocs.map(d => ({
+        type: 'document',
+        user: d.uploader.name,
+        action: d.status === 'APPROVED' ? 'đã duyệt' : 'đã upload',
+        target: d.nameCode,
+        status: d.status,
+        time: d.updatedAt,
+      })),
+    });
+  } catch (err: any) {
+    console.error('Dashboard stats error:', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+export const dashboardRouter = router;

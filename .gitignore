@@ -1,0 +1,40 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Build
+dist/
+build/
+*.tsbuildinfo
+
+# Environment
+.env
+.env.local
+.env.production
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+npm-debug.log*
+
+# Database
+prisma/migrations/
+
+# Uploads
+uploads/
+fragments/
+
+# WASM cache
+client/public/wasm/
+client/public/sample.ifc
+
+# Vite
+client/node_modules/.vite/

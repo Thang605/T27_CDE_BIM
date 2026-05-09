@@ -1,0 +1,256 @@
+// This is your Prisma schema file for CDE-OpenBIM
+// Learn more: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ============================
+// User & Auth
+// ============================
+
+enum UserRole {
+  ADMIN
+  BIM_MANAGER
+  ENGINEER
+  VIEWER
+}
+
+model User {
+  id            String   @id @default(uuid())
+  email         String   @unique
+  passwordHash  String   @map("password_hash")
+  name          String
+  role          UserRole @default(ENGINEER)
+  companyId     String?  @map("company_id")
+  avatarUrl     String?  @map("avatar_url")
+  isActive      Boolean  @default(true) @map("is_active")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  company       Company?          @relation(fields: [companyId], references: [id])
+  documents     Document[]
+  assignedIssues Issue[]          @relation("AssignedIssues")
+  createdIssues  Issue[]          @relation("CreatedIssues")
+  comments      Comment[]
+  projectMembers ProjectMember[]
+
+  @@map("users")
+}
+
+model Company {
+  id        String   @id @default(uuid())
+  name      String
+  logoUrl   String?  @map("logo_url")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  users    User[]
+  projects Project[]
+
+  @@map("companies")
+}
+
+// ============================
+// Project
+// ============================
+
+enum ProjectStatus {
+  ACTIVE
+  ARCHIVED
+  COMPLETED
+}
+
+model Project {
+  id          String        @id @default(uuid())
+  name        String
+  code        String        @unique  // e.g., "PRJ01"
+  description String?
+  status      ProjectStatus @default(ACTIVE)
+  companyId   String        @map("company_id")
+  driveRootId String?       @map("drive_root_id") // Google Drive folder ID
+  createdAt   DateTime      @default(now()) @map("created_at")
+  updatedAt   DateTime      @updatedAt @map("updated_at")
+
+  company     Company         @relation(fields: [companyId], references: [id])
+  documents   Document[]
+  issues      Issue[]
+  members     ProjectMember[]
+  zones       Zone[]
+
+  @@map("projects")
+}
+
+model ProjectMember {
+  id        String   @id @default(uuid())
+  projectId String   @map("project_id")
+  userId    String   @map("user_id")
+  role      UserRole @default(ENGINEER)
+
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  user      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, userId])
+  @@map("project_members")
+}
+
+model Zone {
+  id        String @id @default(uuid())
+  projectId String @map("project_id")
+  name      String
+  code      String // e.g., "ZN01"
+
+  project   Project    @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  documents Document[]
+
+  @@unique([projectId, code])
+  @@map("zones")
+}
+
+// ============================
+// Document Management (ISO 19650)
+// ============================
+
+enum DocumentStatus {
+  WIP           // 🟡 Work in Progress
+  PENDING       // 🟠 Pending Review
+  APPROVED      // 🟢 Approved (Shared)
+  PUBLISHED     // 🔵 Published
+  REJECTED      // 🔴 Rejected
+}
+
+enum Discipline {
+  ARC  // Architecture
+  STR  // Structure
+  MEP  // MEP
+  ELE  // Electrical
+  PLB  // Plumbing
+  FPR  // Fire Protection
+  LDS  // Landscape
+  CIV  // Civil
+  GEN  // General
+}
+
+model Document {
+  id            String         @id @default(uuid())
+  projectId     String         @map("project_id")
+  zoneId        String?        @map("zone_id")
+  
+  // ISO 19650 naming fields
+  nameCode      String         @map("name_code")     // Auto-generated: PRJ01-ZN01-ARC-L01-DR-A-0001
+  discipline    Discipline
+  level         String         @default("L00")       // Floor level
+  docType       String         @default("DR")  @map("doc_type") // DR=Drawing, MO=Model, RP=Report
+  
+  // Version control
+  revision      String         @default("P01.01")    // Current revision
+  status        DocumentStatus @default(WIP)
+  
+  // Google Drive references
+  driveFileId   String?        @map("drive_file_id")
+  fragFileId    String?        @map("frag_file_id")  // Converted .frag file ID
+  fileName      String         @map("file_name")     // Original filename
+  fileSize      BigInt?        @map("file_size")     // In bytes
+  mimeType      String?        @map("mime_type")
+  
+  // Metadata
+  uploaderId    String         @map("uploader_id")
+  description   String?
+  isFragReady   Boolean        @default(false) @map("is_frag_ready") // Fragment conversion done?
+  createdAt     DateTime       @default(now()) @map("created_at")
+  updatedAt     DateTime       @updatedAt @map("updated_at")
+
+  project       Project           @relation(fields: [projectId], references: [id])
+  zone          Zone?             @relation(fields: [zoneId], references: [id])
+  uploader      User              @relation(fields: [uploaderId], references: [id])
+  versions      DocumentVersion[]
+
+  @@unique([projectId, nameCode])
+  @@map("documents")
+}
+
+model DocumentVersion {
+  id          String   @id @default(uuid())
+  documentId  String   @map("document_id")
+  revision    String                         // e.g., P01.01, P01.02
+  driveFileId String   @map("drive_file_id") // Google Drive file ID of this version
+  fragFileId  String?  @map("frag_file_id")
+  fileSize    BigInt?  @map("file_size")
+  uploaderId  String   @map("uploader_id")
+  comment     String?
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  document    Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@map("document_versions")
+}
+
+// ============================
+// Issue Tracker & BCF
+// ============================
+
+enum IssuePriority {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum IssueStatus {
+  OPEN
+  IN_PROGRESS
+  RESOLVED
+  CLOSED
+}
+
+model Issue {
+  id            String        @id @default(uuid())
+  projectId     String        @map("project_id")
+  title         String
+  description   String?
+  status        IssueStatus   @default(OPEN)
+  priority      IssuePriority @default(MEDIUM)
+  
+  // 3D Viewer camera position
+  cameraX       Float?        @map("camera_x")
+  cameraY       Float?        @map("camera_y")
+  cameraZ       Float?        @map("camera_z")
+  targetX       Float?        @map("target_x")
+  targetY       Float?        @map("target_y")
+  targetZ       Float?        @map("target_z")
+  
+  // Screenshot
+  screenshotUrl String?       @map("screenshot_url")
+  
+  // Assignment
+  creatorId     String        @map("creator_id")
+  assigneeId    String?       @map("assignee_id")
+  dueDate       DateTime?     @map("due_date")
+  
+  createdAt     DateTime      @default(now()) @map("created_at")
+  updatedAt     DateTime      @updatedAt @map("updated_at")
+
+  project       Project  @relation(fields: [projectId], references: [id])
+  creator       User     @relation("CreatedIssues", fields: [creatorId], references: [id])
+  assignee      User?    @relation("AssignedIssues", fields: [assigneeId], references: [id])
+  comments      Comment[]
+
+  @@map("issues")
+}
+
+model Comment {
+  id        String   @id @default(uuid())
+  issueId   String   @map("issue_id")
+  userId    String   @map("user_id")
+  content   String
+  createdAt DateTime @default(now()) @map("created_at")
+
+  issue     Issue @relation(fields: [issueId], references: [id], onDelete: Cascade)
+  user      User  @relation(fields: [userId], references: [id])
+
+  @@map("comments")
+}
