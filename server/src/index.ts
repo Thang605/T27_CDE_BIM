@@ -26,9 +26,23 @@ app.use(cors({
 app.use(express.json({ limit: '50mb' }));
 app.use(express.urlencoded({ extended: true }));
 
-// Health check
-app.get('/api/health', (_req, res) => {
-  res.json({ status: 'ok', timestamp: new Date().toISOString() });
+// Health check with database ping
+app.get('/api/health', async (_req, res) => {
+  let dbStatus = 'disconnected';
+  try {
+    const prisma = (await import('./config/database.js')).default;
+    await prisma.$queryRaw`SELECT 1`;
+    dbStatus = 'connected';
+  } catch {}
+
+  res.json({
+    status: 'ok',
+    timestamp: new Date().toISOString(),
+    uptime: Math.floor(process.uptime()),
+    version: '1.0.0-beta',
+    database: dbStatus,
+    node: process.version,
+  });
 });
 
 // Routes

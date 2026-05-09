@@ -33,7 +33,12 @@ export default function SettingsPage() {
     // Check server health
     fetch('/api/health')
       .then(r => r.json())
-      .then(() => setSysInfo(prev => ({ ...prev, dbStatus: 'connected' })))
+      .then(data => setSysInfo(prev => ({
+        ...prev,
+        dbStatus: data.database || 'connected',
+        version: data.version || prev.version,
+        serverUrl: `http://localhost:3001 (uptime: ${data.uptime ? Math.floor(data.uptime / 60) + 'min' : '?'})`,
+      })))
       .catch(() => {})
 
     // Fetch projects
