@@ -138,10 +138,26 @@ export function useViewer(containerRef: React.RefObject<HTMLDivElement | null>) 
         loadedModels: [...prev.loadedModels, name],
       }));
 
-      // Auto zoom to fit
+      // Auto zoom to fit loaded model
       try {
-        worldRef.current.camera.controls.fitToSphere(worldRef.current.scene.three, true);
-      } catch {}
+        const box = new THREE.Box3().setFromObject(model.object);
+        if (!box.isEmpty()) {
+          const center = box.getCenter(new THREE.Vector3());
+          const size = box.getSize(new THREE.Vector3());
+          const maxDim = Math.max(size.x, size.y, size.z);
+          const distance = maxDim * 2;
+          const cam = worldRef.current.camera.three;
+          cam.position.set(center.x + distance, center.y + distance * 0.6, center.z + distance);
+          cam.lookAt(center);
+          if (worldRef.current.camera.controls) {
+            worldRef.current.camera.controls.setLookAt(
+              center.x + distance, center.y + distance * 0.6, center.z + distance,
+              center.x, center.y, center.z, true
+            );
+          }
+          console.log(`📐 Model bounds: ${size.x.toFixed(1)} x ${size.y.toFixed(1)} x ${size.z.toFixed(1)} m`);
+        }
+      } catch (e) { console.warn('Auto-zoom failed:', e); }
 
       console.log(`✅ Loaded IFC model: ${name}`);
     } catch (err: any) {
@@ -170,10 +186,22 @@ export function useViewer(containerRef: React.RefObject<HTMLDivElement | null>) 
         loadedModels: [...prev.loadedModels, file.name],
       }));
 
-      // Auto zoom to fit
+      // Auto zoom to fit loaded model
       try {
-        worldRef.current.camera.controls.fitToSphere(worldRef.current.scene.three, true);
-      } catch {}
+        const box = new THREE.Box3().setFromObject(model.object);
+        if (!box.isEmpty()) {
+          const center = box.getCenter(new THREE.Vector3());
+          const size = box.getSize(new THREE.Vector3());
+          const maxDim = Math.max(size.x, size.y, size.z);
+          const distance = maxDim * 2;
+          if (worldRef.current.camera.controls) {
+            worldRef.current.camera.controls.setLookAt(
+              center.x + distance, center.y + distance * 0.6, center.z + distance,
+              center.x, center.y, center.z, true
+            );
+          }
+        }
+      } catch (e) { console.warn('Auto-zoom failed:', e); }
 
       console.log(`✅ Loaded IFC file: ${file.name}`);
     } catch (err: any) {
