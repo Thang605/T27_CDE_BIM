@@ -81,13 +81,14 @@ export function useViewer(containerRef: React.RefObject<HTMLDivElement | null>) 
           console.warn('FragmentsManager init warning:', e);
         }
 
-        // Pre-setup IFC loader with web-ifc WASM
+        // Pre-setup IFC loader - WASM files in public/ root
         try {
           const ifcLoader = components.get(OBC.IfcLoader);
           ifcLoader.settings.wasm = {
-            path: 'https://unpkg.com/web-ifc@0.0.77/',
+            path: '/',
             absolute: true,
           };
+          ifcLoader.settings.autoSetWasm = false;
           ifcLoader.settings.webIfc.COORDINATE_TO_ORIGIN = true;
           await ifcLoader.setup();
           console.log('✅ IfcLoader initialized');
@@ -128,8 +129,8 @@ export function useViewer(containerRef: React.RefObject<HTMLDivElement | null>) 
       const buffer = await response.arrayBuffer();
       const uint8 = new Uint8Array(buffer);
 
-      const model = await ifcLoader.load(uint8);
-      worldRef.current.scene.three.add(model);
+      const model = await ifcLoader.load(uint8, true, name);
+      worldRef.current.scene.three.add(model.object);
 
       setState(prev => ({
         ...prev,
@@ -160,8 +161,8 @@ export function useViewer(containerRef: React.RefObject<HTMLDivElement | null>) 
       const buffer = await file.arrayBuffer();
       const uint8 = new Uint8Array(buffer);
 
-      const model = await ifcLoader.load(uint8);
-      worldRef.current.scene.three.add(model);
+      const model = await ifcLoader.load(uint8, true, file.name);
+      worldRef.current.scene.three.add(model.object);
 
       setState(prev => ({
         ...prev,
