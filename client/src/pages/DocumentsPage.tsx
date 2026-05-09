@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react'
-import { Upload, Search, Filter, Download, CheckCircle, XCircle, Eye, RefreshCw, Database, HardDrive, Box, X, Clock, FileText, GitBranch } from 'lucide-react'
+import { Upload, Search, Filter, Download, CheckCircle, XCircle, Eye, RefreshCw, Database, HardDrive, Box, X, Clock, FileText, GitBranch, Zap, Loader } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import UploadDialog from '../components/UploadDialog'
 import { documentsApi } from '../services/api'
@@ -190,10 +190,17 @@ export default function DocumentsPage() {
                     <div style={{ display: 'flex', gap: 4 }}>
                       <button className="btn btn-ghost btn-sm" title="Xem" onClick={() => setSelectedDoc(doc)}><Eye size={14} /></button>
                       {(doc.fileName?.endsWith('.ifc') || doc.docType === 'MO') && (
-                        <button className="btn btn-ghost btn-sm" title="Xem 3D" style={{ color: 'var(--color-primary)' }}
-                          onClick={() => navigate('/viewer')}>
-                          <Box size={14} />
-                        </button>
+                        doc.isFragReady ? (
+                          <button className="btn btn-ghost btn-sm" title="Xem 3D (Fragment sẵn sàng)" style={{ color: 'var(--color-success)' }}
+                            onClick={() => navigate(`/viewer?model=${encodeURIComponent(doc.nameCode)}`)}>
+                            <Zap size={14} />
+                          </button>
+                        ) : (
+                          <button className="btn btn-ghost btn-sm" title="Xem 3D" style={{ color: 'var(--color-primary)' }}
+                            onClick={() => navigate('/viewer')}>
+                            <Box size={14} />
+                          </button>
+                        )
                       )}
                       <button className="btn btn-ghost btn-sm" title="Download"><Download size={14} /></button>
                       {doc.status === 'PENDING' && (
@@ -317,9 +324,15 @@ export default function DocumentsPage() {
               {/* Actions */}
               <div style={{ display: 'flex', gap: 8, marginTop: 24, paddingTop: 20, borderTop: '1px solid var(--border-primary)' }}>
                 {(selectedDoc.fileName?.endsWith('.ifc') || selectedDoc.docType === 'MO') && (
-                  <button className="btn btn-primary btn-sm" onClick={() => { setSelectedDoc(null); navigate('/viewer') }}>
-                    <Box size={14} /> Xem 3D
-                  </button>
+                  selectedDoc.isFragReady ? (
+                    <button className="btn btn-primary btn-sm" onClick={() => { setSelectedDoc(null); navigate(`/viewer?model=${encodeURIComponent(selectedDoc.nameCode)}`) }}>
+                      <Zap size={14} /> Xem 3D (Fragment)
+                    </button>
+                  ) : (
+                    <button className="btn btn-primary btn-sm" onClick={() => { setSelectedDoc(null); navigate('/viewer') }}>
+                      <Box size={14} /> Xem 3D
+                    </button>
+                  )
                 )}
                 <button className="btn btn-secondary btn-sm"><Download size={14} /> Tải xuống</button>
                 {selectedDoc.status === 'PENDING' && (

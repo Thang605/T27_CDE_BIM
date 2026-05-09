@@ -4,6 +4,7 @@ import path from 'path';
 import fs from 'fs/promises';
 import { fragmentService } from '../services/fragment-converter.service.js';
 import { authMiddleware } from '../middleware/auth.middleware.js';
+import prisma from '../config/database.js';
 
 const router = Router();
 
@@ -64,6 +65,45 @@ router.get('/', async (_req, res) => {
 });
 
 /**
+ * GET /api/fragments/with-documents
+ * List fragments with their associated document info
+ */
+router.get('/with-documents', async (_req, res) => {
+  try {
+    // Get all documents that have fragments ready
+    const documents = await prisma.document.findMany({
+      where: { isFragReady: true },
+      select: {
+        id: true,
+        nameCode: true,
+        discipline: true,
+        fileName: true,
+        fileSize: true,
+        revision: true,
+        status: true,
+        isFragReady: true,
+        fragFileId: true,
+        updatedAt: true,
+        uploader: { select: { name: true } },
+        project: { select: { name: true, code: true } },
+      },
+      orderBy: { updatedAt: 'desc' },
+    });
+
+    // Also get list of .frag files on disk
+    const fragmentFiles = await fragmentService.listFragments();
+
+    res.json({
+      documents,
+      fragmentFiles,
+      total: documents.length,
+    });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+/**
  * GET /api/fragments/:name
  * Serve a .frag file for the viewer to load
  */
@@ -71,8 +111,11 @@ router.get('/:name', async (req, res) => {
   const fragPath = fragmentService.getFragPath(req.params.name);
   try {
     await fs.access(fragPath);
+    const stat = await fs.stat(fragPath);
     res.setHeader('Content-Type', 'application/octet-stream');
+    res.setHeader('Content-Length', stat.size);
     res.setHeader('Content-Disposition', `attachment; filename="${req.params.name}.frag"`);
+    res.setHeader('Cache-Control', 'public, max-age=31536000'); // Cache for 1 year (immutable content)
     const data = await fs.readFile(fragPath);
     res.send(data);
   } catch {

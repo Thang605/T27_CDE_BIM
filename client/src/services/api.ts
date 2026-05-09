@@ -57,6 +57,9 @@ export const documentsApi = {
     return request<{ documents: any[]; total: number; page: number; totalPages: number }>(`/documents?${query}`);
   },
 
+  get: (id: string) =>
+    request<any>(`/documents/${id}`),
+
   generateName: (data: { projectCode: string; zoneCode: string; discipline: string; level: string; docType: string; roleCode: string }) =>
     request<{ nameCode: string; validation: { valid: boolean; errors: string[] } }>('/documents/generate-name', {
       method: 'POST',
@@ -77,6 +80,30 @@ export const documentsApi = {
 
   revise: (id: string, data: any) =>
     request(`/documents/${id}/revise`, { method: 'POST', body: JSON.stringify(data) }),
+
+  fragmentStatus: (id: string) =>
+    request<{ isFragReady: boolean; hasFragmentFile: boolean; nameCode: string }>(`/documents/${id}/fragment-status`),
+
+  triggerConvert: (id: string) =>
+    request<{ success: boolean; sizeReduction: string; durationMs: number }>(`/documents/${id}/convert`, { method: 'POST' }),
+
+  delete: (id: string) =>
+    request(`/documents/${id}`, { method: 'DELETE' }),
+};
+
+// Fragments
+export const fragmentsApi = {
+  list: () =>
+    request<{ fragments: { name: string; size: number; created: string }[]; total: number }>('/fragments'),
+
+  listWithDocuments: () =>
+    request<{ documents: any[]; fragmentFiles: any[]; total: number }>('/fragments/with-documents'),
+
+  check: (name: string) =>
+    request<{ exists: boolean }>(`/fragments/${name}/check`),
+
+  getUrl: (name: string) =>
+    `${BASE_URL}/fragments/${name}`,
 };
 
 // Issues

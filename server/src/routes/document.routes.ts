@@ -1,6 +1,7 @@
 import { Router } from 'express';
-import { authMiddleware, type AuthRequest } from '../middleware/auth.middleware.js';
+import { authMiddleware, requireRole, type AuthRequest } from '../middleware/auth.middleware.js';
 import { namingService } from '../services/naming.service.js';
+import { fragmentService } from '../services/fragment-converter.service.js';
 import prisma from '../config/database.js';
 import type { Discipline, DocumentStatus } from '@prisma/client';
 import multer from 'multer';
@@ -189,6 +190,27 @@ documentRouter.post('/upload', upload.single('file'), async (req: AuthRequest, r
     });
 
     console.log(`[Upload] ✅ ${newFilename} (${(file.size / 1024 / 1024).toFixed(1)} MB)`);
+
+    // 🔥 Auto-trigger Fragment Conversion for IFC files (fire-and-forget)
+    if (ext.toLowerCase() === '.ifc') {
+      console.log(`[Upload] 🔄 Triggering fragment conversion for ${nameCode}...`);
+      fragmentService.convertIfc(newPath, nameCode)
+        .then(async (result) => {
+          // Update document with fragment info
+          await prisma.document.update({
+            where: { id: document.id },
+            data: {
+              isFragReady: true,
+              fragFileId: result.fragPath,
+            },
+          });
+          console.log(`[Upload] ✅ Fragment ready: ${nameCode} (${result.sizeReduction} smaller, ${(result.durationMs / 1000).toFixed(1)}s)`);
+        })
+        .catch((err) => {
+          console.error(`[Upload] ❌ Fragment conversion failed for ${nameCode}:`, err.message);
+        });
+    }
+
     res.status(201).json(document);
   } catch (err: any) {
     console.error('[Upload] Error:', err.message);
@@ -295,5 +317,113 @@ documentRouter.post('/:id/revise', async (req: AuthRequest, res) => {
     res.json(updated);
   } catch (err: any) {
     res.status(400).json({ error: err.message });
+  }
+});
+
+// GET /api/documents/:id - Get single document detail
+documentRouter.get('/:id', async (req: AuthRequest, res) => {
+  try {
+    const doc = await prisma.document.findUnique({
+      where: { id: req.params.id },
+      include: {
+        uploader: { select: { id: true, name: true, email: true } },
+        project: { select: { id: true, name: true, code: true } },
+        versions: { orderBy: { createdAt: 'desc' }, take: 10 },
+      },
+    });
+    if (!doc) { res.status(404).json({ error: 'Document not found' }); return; }
+    res.json(doc);
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// GET /api/documents/:id/fragment-status - Check fragment conversion status
+documentRouter.get('/:id/fragment-status', async (req: AuthRequest, res) => {
+  try {
+    const doc = await prisma.document.findUnique({
+      where: { id: req.params.id },
+      select: { nameCode: true, isFragReady: true, fragFileId: true, fileName: true },
+    });
+    if (!doc) { res.status(404).json({ error: 'Document not found' }); return; }
+
+    const hasFragment = doc.nameCode ? await fragmentService.hasFragment(doc.nameCode) : false;
+    res.json({
+      isFragReady: doc.isFragReady,
+      hasFragmentFile: hasFragment,
+      fragFileId: doc.fragFileId,
+      nameCode: doc.nameCode,
+    });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// POST /api/documents/:id/convert - Manually trigger fragment conversion
+documentRouter.post('/:id/convert', async (req: AuthRequest, res) => {
+  try {
+    const doc = await prisma.document.findUnique({ where: { id: req.params.id } });
+    if (!doc) { res.status(404).json({ error: 'Document not found' }); return; }
+
+    const filePath = (doc as any).filePath;
+    if (!filePath) { res.status(400).json({ error: 'No file on disk to convert' }); return; }
+
+    if (!doc.fileName.toLowerCase().endsWith('.ifc')) {
+      res.status(400).json({ error: 'Only IFC files can be converted' }); return;
+    }
+
+    // Check if already converted
+    if (doc.isFragReady) {
+      res.json({ message: 'Already converted', isFragReady: true }); return;
+    }
+
+    console.log(`[Convert] 🔄 Manual conversion triggered for ${doc.nameCode}`);
+
+    const result = await fragmentService.convertIfc(filePath, doc.nameCode);
+
+    await prisma.document.update({
+      where: { id: doc.id },
+      data: { isFragReady: true, fragFileId: result.fragPath },
+    });
+
+    res.json({
+      success: true,
+      sizeReduction: result.sizeReduction,
+      durationMs: result.durationMs,
+    });
+  } catch (err: any) {
+    console.error('[Convert] Error:', err.message);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// DELETE /api/documents/:id - Delete document (Admin/BIM_MANAGER only)
+documentRouter.delete('/:id', async (req: AuthRequest, res) => {
+  try {
+    // Check role
+    const userRole = req.user?.role;
+    if (userRole !== 'ADMIN' && userRole !== 'BIM_MANAGER') {
+      res.status(403).json({ error: 'Insufficient permissions. Admin or BIM Manager required.' });
+      return;
+    }
+
+    const doc = await prisma.document.findUnique({ where: { id: req.params.id } });
+    if (!doc) { res.status(404).json({ error: 'Document not found' }); return; }
+
+    // Delete file from disk if exists
+    const filePath = (doc as any).filePath;
+    if (filePath) {
+      await fs.unlink(filePath).catch(() => {});
+    }
+
+    // Delete fragment file if exists
+    if (doc.fragFileId) {
+      await fs.unlink(doc.fragFileId).catch(() => {});
+    }
+
+    await prisma.document.delete({ where: { id: req.params.id } });
+    res.json({ deleted: true });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
   }
 });

@@ -8,11 +8,13 @@ export interface ViewerState {
   loadedModels: string[];
   selectedElement: any | null;
   error: string | null;
+  loadProgress: string;
 }
 
 export interface ViewerActions {
   loadIfc: (url: string, name: string) => Promise<void>;
   loadIfcFile: (file: File) => Promise<void>;
+  loadFragmentFromUrl: (url: string, name: string) => Promise<void>;
   resetView: () => void;
   toggleClipping: (axis: 'x' | 'y' | 'z') => void;
   zoomToFit: () => void;
@@ -31,7 +33,29 @@ export function useViewer(containerRef: React.RefObject<HTMLDivElement | null>) 
     loadedModels: [],
     selectedElement: null,
     error: null,
+    loadProgress: '',
   });
+
+  // Auto zoom helper
+  const autoZoomToModel = useCallback((object: THREE.Object3D) => {
+    if (!worldRef.current) return;
+    try {
+      const box = new THREE.Box3().setFromObject(object);
+      if (!box.isEmpty()) {
+        const center = box.getCenter(new THREE.Vector3());
+        const size = box.getSize(new THREE.Vector3());
+        const maxDim = Math.max(size.x, size.y, size.z);
+        const distance = maxDim * 2;
+        if (worldRef.current.camera.controls) {
+          worldRef.current.camera.controls.setLookAt(
+            center.x + distance, center.y + distance * 0.6, center.z + distance,
+            center.x, center.y, center.z, true
+          );
+        }
+        console.log(`📐 Model bounds: ${size.x.toFixed(1)} x ${size.y.toFixed(1)} x ${size.z.toFixed(1)} m`);
+      }
+    } catch (e) { console.warn('Auto-zoom failed:', e); }
+  }, []);
 
   // Initialize the 3D scene
   useEffect(() => {
@@ -119,7 +143,7 @@ export function useViewer(containerRef: React.RefObject<HTMLDivElement | null>) 
   // Load IFC from URL
   const loadIfc = useCallback(async (url: string, name: string) => {
     if (!componentsRef.current || !worldRef.current) return;
-    setState(prev => ({ ...prev, isLoading: true, error: null }));
+    setState(prev => ({ ...prev, isLoading: true, error: null, loadProgress: 'Đang tải file IFC...' }));
 
     try {
       const ifcLoader = componentsRef.current.get(OBC.IfcLoader);
@@ -129,6 +153,7 @@ export function useViewer(containerRef: React.RefObject<HTMLDivElement | null>) 
       const buffer = await response.arrayBuffer();
       const uint8 = new Uint8Array(buffer);
 
+      setState(prev => ({ ...prev, loadProgress: 'Đang parse mô hình 3D...' }));
       const model = await ifcLoader.load(uint8, true, name);
       worldRef.current.scene.three.add(model.object);
 
@@ -136,40 +161,21 @@ export function useViewer(containerRef: React.RefObject<HTMLDivElement | null>) 
         ...prev,
         isLoading: false,
         loadedModels: [...prev.loadedModels, name],
+        loadProgress: '',
       }));
 
-      // Auto zoom to fit loaded model
-      try {
-        const box = new THREE.Box3().setFromObject(model.object);
-        if (!box.isEmpty()) {
-          const center = box.getCenter(new THREE.Vector3());
-          const size = box.getSize(new THREE.Vector3());
-          const maxDim = Math.max(size.x, size.y, size.z);
-          const distance = maxDim * 2;
-          const cam = worldRef.current.camera.three;
-          cam.position.set(center.x + distance, center.y + distance * 0.6, center.z + distance);
-          cam.lookAt(center);
-          if (worldRef.current.camera.controls) {
-            worldRef.current.camera.controls.setLookAt(
-              center.x + distance, center.y + distance * 0.6, center.z + distance,
-              center.x, center.y, center.z, true
-            );
-          }
-          console.log(`📐 Model bounds: ${size.x.toFixed(1)} x ${size.y.toFixed(1)} x ${size.z.toFixed(1)} m`);
-        }
-      } catch (e) { console.warn('Auto-zoom failed:', e); }
-
+      autoZoomToModel(model.object);
       console.log(`✅ Loaded IFC model: ${name}`);
     } catch (err: any) {
       console.error('Failed to load IFC:', err);
-      setState(prev => ({ ...prev, isLoading: false, error: err.message }));
+      setState(prev => ({ ...prev, isLoading: false, error: err.message, loadProgress: '' }));
     }
-  }, []);
+  }, [autoZoomToModel]);
 
   // Load IFC from local File
   const loadIfcFile = useCallback(async (file: File) => {
     if (!componentsRef.current || !worldRef.current) return;
-    setState(prev => ({ ...prev, isLoading: true, error: null }));
+    setState(prev => ({ ...prev, isLoading: true, error: null, loadProgress: `Đang đọc ${file.name}...` }));
 
     try {
       const ifcLoader = componentsRef.current.get(OBC.IfcLoader);
@@ -177,6 +183,7 @@ export function useViewer(containerRef: React.RefObject<HTMLDivElement | null>) 
       const buffer = await file.arrayBuffer();
       const uint8 = new Uint8Array(buffer);
 
+      setState(prev => ({ ...prev, loadProgress: 'Đang parse mô hình 3D...' }));
       const model = await ifcLoader.load(uint8, true, file.name);
       worldRef.current.scene.three.add(model.object);
 
@@ -184,31 +191,79 @@ export function useViewer(containerRef: React.RefObject<HTMLDivElement | null>) 
         ...prev,
         isLoading: false,
         loadedModels: [...prev.loadedModels, file.name],
+        loadProgress: '',
       }));
 
-      // Auto zoom to fit loaded model
-      try {
-        const box = new THREE.Box3().setFromObject(model.object);
-        if (!box.isEmpty()) {
-          const center = box.getCenter(new THREE.Vector3());
-          const size = box.getSize(new THREE.Vector3());
-          const maxDim = Math.max(size.x, size.y, size.z);
-          const distance = maxDim * 2;
-          if (worldRef.current.camera.controls) {
-            worldRef.current.camera.controls.setLookAt(
-              center.x + distance, center.y + distance * 0.6, center.z + distance,
-              center.x, center.y, center.z, true
-            );
-          }
-        }
-      } catch (e) { console.warn('Auto-zoom failed:', e); }
-
+      autoZoomToModel(model.object);
       console.log(`✅ Loaded IFC file: ${file.name}`);
     } catch (err: any) {
       console.error('Failed to load IFC file:', err);
-      setState(prev => ({ ...prev, isLoading: false, error: err.message }));
+      setState(prev => ({ ...prev, isLoading: false, error: err.message, loadProgress: '' }));
     }
-  }, []);
+  }, [autoZoomToModel]);
+
+  // Load pre-converted .frag from URL (x50 faster than IFC!)
+  const loadFragmentFromUrl = useCallback(async (url: string, name: string) => {
+    if (!componentsRef.current || !worldRef.current) return;
+    setState(prev => ({ ...prev, isLoading: true, error: null, loadProgress: 'Đang tải Fragment (nhanh x50)...' }));
+
+    try {
+      const fragmentsManager = componentsRef.current.get(OBC.FragmentsManager);
+
+      // Fetch the .frag binary from server
+      const response = await fetch(url);
+      if (!response.ok) throw new Error(`Failed to fetch fragment: ${response.status}`);
+
+      const contentLength = response.headers.get('Content-Length');
+      const total = contentLength ? parseInt(contentLength) : 0;
+
+      // Read with progress
+      const reader = response.body?.getReader();
+      const chunks: Uint8Array[] = [];
+      let received = 0;
+
+      if (reader) {
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          chunks.push(value);
+          received += value.length;
+          if (total > 0) {
+            const pct = Math.round((received / total) * 100);
+            setState(prev => ({ ...prev, loadProgress: `Đang tải Fragment... ${pct}% (${(received / 1024 / 1024).toFixed(1)} MB)` }));
+          }
+        }
+      }
+
+      // Combine chunks into one buffer
+      const totalLength = chunks.reduce((acc, chunk) => acc + chunk.length, 0);
+      const fragData = new Uint8Array(totalLength);
+      let offset = 0;
+      for (const chunk of chunks) {
+        fragData.set(chunk, offset);
+        offset += chunk.length;
+      }
+
+      setState(prev => ({ ...prev, loadProgress: 'Đang render mô hình 3D...' }));
+
+      // Load fragment into scene
+      const model = fragmentsManager.load(fragData);
+      worldRef.current.scene.three.add(model.object);
+
+      setState(prev => ({
+        ...prev,
+        isLoading: false,
+        loadedModels: [...prev.loadedModels, name],
+        loadProgress: '',
+      }));
+
+      autoZoomToModel(model.object);
+      console.log(`✅ Loaded Fragment: ${name} (${(totalLength / 1024 / 1024).toFixed(1)} MB)`);
+    } catch (err: any) {
+      console.error('Failed to load fragment:', err);
+      setState(prev => ({ ...prev, isLoading: false, error: `Fragment load error: ${err.message}`, loadProgress: '' }));
+    }
+  }, [autoZoomToModel]);
 
   // Reset camera view
   const resetView = useCallback(() => {
@@ -280,7 +335,7 @@ export function useViewer(containerRef: React.RefObject<HTMLDivElement | null>) 
   }, []);
 
   const actions: ViewerActions = {
-    loadIfc, loadIfcFile, resetView, toggleClipping,
+    loadIfc, loadIfcFile, loadFragmentFromUrl, resetView, toggleClipping,
     zoomToFit, setBackgroundColor, getCameraPosition,
     takeScreenshot, dispose,
   };

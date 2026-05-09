@@ -42,7 +42,7 @@
 | # | Task | Mô tả | Effort | Priority |
 |---|------|-------|--------|----------|
 | 2A.1 | **Deploy lên VPS** | Docker Compose full-stack: Nginx reverse proxy + Let's Encrypt SSL + custom domain. Cấu hình production build cho client + server. | 1 ngày | 🔴 Cao |
-| 2A.2 | **Fragment auto-convert** | Khi upload file .ifc → tự động trigger `fragment-converter.service.ts` → tạo file .frag → viewer load nhanh x50 lần. Service đã code xong, cần wiring vào upload pipeline. | 1 ngày | 🔴 Cao |
+| 2A.2 | **Fragment auto-convert** | Khi upload file .ifc → tự động trigger `fragment-converter.service.ts` → tạo file .frag → viewer load nhanh x50 lần. ✅ Đã wire vào upload pipeline + Viewer load fragments từ server. | 1 ngày | ✅ Done |
 | 2A.3 | **Google Drive integration** | Thay local disk bằng Google Drive API (Service Account). File lưu trên Drive → team có thể truy cập từ bất kỳ đâu. Cần: tạo Service Account, chia sẻ folder. | 1-2 ngày | 🟠 TB |
 | 2A.4 | **RBAC thật** | Phân quyền chi tiết: Admin (full access), BIM Manager (duyệt tài liệu), Engineer (upload + xem), Viewer (chỉ xem). Middleware check role trên mỗi endpoint. | 1 ngày | 🟠 TB |
 

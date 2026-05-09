@@ -1,18 +1,78 @@
-import { useState, useRef, useCallback } from 'react'
-import { Box, Scissors, Ruler, Eye, EyeOff, MousePointer, RotateCcw, Maximize, Info, Upload, Camera, AlertTriangle } from 'lucide-react'
+import { useState, useRef, useCallback, useEffect } from 'react'
+import { Box, Scissors, Ruler, Eye, EyeOff, MousePointer, RotateCcw, Maximize, Info, Upload, Camera, AlertTriangle, Zap, Layers, Download, RefreshCw, Database } from 'lucide-react'
 import { useViewer } from '../hooks/useViewer'
+import { fragmentsApi, documentsApi } from '../services/api'
+import { useSearchParams } from 'react-router-dom'
+
+interface FragmentDoc {
+  id: string
+  nameCode: string
+  discipline: string
+  fileName: string
+  fileSize: number
+  revision: string
+  status: string
+  isFragReady: boolean
+  fragFileId: string
+  uploader: { name: string }
+  project: { name: string; code: string }
+}
+
+const DISCIPLINE_COLORS: Record<string, string> = {
+  ARC: '#3b82f6', STR: '#10b981', MEP: '#f59e0b', ELE: '#8b5cf6',
+  PLB: '#06b6d4', FPR: '#ef4444', LDS: '#84cc16', CIV: '#a855f7', GEN: '#6b7280',
+}
 
 export default function ViewerPage() {
   const containerRef = useRef<HTMLDivElement>(null)
   const { state, actions } = useViewer(containerRef)
   const [activeTool, setActiveTool] = useState('select')
   const [showProps, setShowProps] = useState(false)
-  const [showLayers, setShowLayers] = useState(true)
+  const [showModelPanel, setShowModelPanel] = useState(true)
+  const [searchParams] = useSearchParams()
+
+  // Server fragments
+  const [availableModels, setAvailableModels] = useState<FragmentDoc[]>([])
+  const [loadingModels, setLoadingModels] = useState(false)
+
+  // Fetch available fragments from server
+  const fetchModels = useCallback(async () => {
+    setLoadingModels(true)
+    try {
+      const data = await fragmentsApi.listWithDocuments()
+      setAvailableModels(data.documents || [])
+    } catch (err) {
+      console.warn('Could not fetch fragments:', err)
+      setAvailableModels([])
+    }
+    setLoadingModels(false)
+  }, [])
+
+  useEffect(() => {
+    const token = localStorage.getItem('accessToken')
+    if (token && token !== 'demo-token') {
+      fetchModels()
+    }
+  }, [fetchModels])
+
+  // Auto-load model from URL params (from Documents page "Xem 3D" button)
+  useEffect(() => {
+    const docName = searchParams.get('model')
+    if (docName && state.isReady && !state.isLoading && state.loadedModels.length === 0) {
+      const fragUrl = fragmentsApi.getUrl(docName)
+      actions.loadFragmentFromUrl(fragUrl, docName)
+    }
+  }, [searchParams, state.isReady])
 
   const handleFileUpload = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
     if (!file) return
     await actions.loadIfcFile(file)
+  }, [actions])
+
+  const handleLoadFragment = useCallback(async (doc: FragmentDoc) => {
+    const fragUrl = fragmentsApi.getUrl(doc.nameCode)
+    await actions.loadFragmentFromUrl(fragUrl, doc.nameCode)
   }, [actions])
 
   const handleToolClick = useCallback((toolId: string) => {
@@ -52,7 +112,7 @@ export default function ViewerPage() {
         <h1 className="topbar-title">
           <Box size={20} style={{ marginRight: 8, verticalAlign: 'middle' }} />
           BIM 3D Viewer
-          {state.isLoading && <span style={{ fontSize: 13, color: 'var(--status-wip)', marginLeft: 12 }}>⏳ Đang tải mô hình...</span>}
+          {state.isLoading && <span style={{ fontSize: 13, color: 'var(--status-wip)', marginLeft: 12 }}>⏳ {state.loadProgress || 'Đang tải...'}</span>}
           {state.loadedModels.length > 0 && (
             <span style={{ fontSize: 13, color: 'var(--color-success)', marginLeft: 12 }}>
               ✓ {state.loadedModels.length} model loaded
@@ -60,6 +120,9 @@ export default function ViewerPage() {
           )}
         </h1>
         <div className="topbar-actions">
+          <button className="btn btn-secondary btn-sm" onClick={() => setShowModelPanel(!showModelPanel)} title="Models Panel">
+            <Layers size={14} /> Models
+          </button>
           <button className="btn btn-secondary btn-sm" onClick={() => actions.loadIfc('/small.ifc', 'Demo: Wall+Column+Slab')}>
             <Box size={14} /> Load mẫu
           </button>
@@ -89,16 +152,25 @@ export default function ViewerPage() {
                 Chưa có mô hình
               </div>
               <div style={{ fontSize: 14, color: 'var(--text-muted)', marginBottom: 20, maxWidth: 360 }}>
-                Bấm "Load IFC" hoặc kéo thả file .IFC vào đây để xem mô hình 3D
+                {availableModels.length > 0
+                  ? `Có ${availableModels.length} mô hình đã convert sẵn. Mở panel "Models" để chọn tải.`
+                  : 'Bấm "Load IFC" hoặc kéo thả file .IFC vào đây để xem mô hình 3D'
+                }
               </div>
-              <label className="btn btn-primary" style={{ cursor: 'pointer' }}>
-                <Upload size={16} /> Chọn file IFC
-                <input type="file" accept=".ifc" onChange={handleFileUpload} style={{ display: 'none' }} />
-              </label>
+              {availableModels.length > 0 ? (
+                <button className="btn btn-primary" onClick={() => setShowModelPanel(true)}>
+                  <Zap size={16} /> Chọn mô hình ({availableModels.length})
+                </button>
+              ) : (
+                <label className="btn btn-primary" style={{ cursor: 'pointer' }}>
+                  <Upload size={16} /> Chọn file IFC
+                  <input type="file" accept=".ifc" onChange={handleFileUpload} style={{ display: 'none' }} />
+                </label>
+              )}
               <div style={{ marginTop: 16, display: 'flex', gap: 8, justifyContent: 'center' }}>
                 <span style={{ padding: '4px 12px', borderRadius: 100, background: 'rgba(59,130,246,0.15)', color: '#3b82f6', fontSize: 11, fontWeight: 600 }}>WebGL</span>
                 <span style={{ padding: '4px 12px', borderRadius: 100, background: 'rgba(16,185,129,0.15)', color: '#10b981', fontSize: 11, fontWeight: 600 }}>IFC 4.0</span>
-                <span style={{ padding: '4px 12px', borderRadius: 100, background: 'rgba(245,158,11,0.15)', color: '#f59e0b', fontSize: 11, fontWeight: 600 }}>@thatopen</span>
+                <span style={{ padding: '4px 12px', borderRadius: 100, background: 'rgba(245,158,11,0.15)', color: '#f59e0b', fontSize: 11, fontWeight: 600 }}>Fragment x50</span>
               </div>
             </div>
           </div>
@@ -116,7 +188,7 @@ export default function ViewerPage() {
                 borderTopColor: 'var(--color-primary)', borderRadius: '50%',
                 animation: 'spin 1s linear infinite', margin: '0 auto 16px',
               }} />
-              <div style={{ fontSize: 16, fontWeight: 600 }}>Đang tải mô hình IFC...</div>
+              <div style={{ fontSize: 16, fontWeight: 600 }}>{state.loadProgress || 'Đang tải mô hình...'}</div>
               <div style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 4 }}>Đang parse và render 3D</div>
             </div>
           </div>
@@ -128,6 +200,7 @@ export default function ViewerPage() {
             position: 'absolute', top: 16, left: '50%', transform: 'translateX(-50%)',
             padding: '10px 20px', background: 'rgba(239,68,68,0.9)', borderRadius: 'var(--radius-sm)',
             color: 'white', fontSize: 13, zIndex: 30, display: 'flex', alignItems: 'center', gap: 8,
+            maxWidth: 500,
           }}>
             <AlertTriangle size={16} /> {state.error}
           </div>
@@ -147,19 +220,153 @@ export default function ViewerPage() {
           ))}
         </div>
 
-        {/* Model Layers */}
-        {showLayers && state.loadedModels.length > 0 && (
-          <div className="model-layers">
-            <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 8 }}>
-              Mô hình đã tải ({state.loadedModels.length})
-            </div>
-            {state.loadedModels.map((name, i) => (
-              <div key={i} className="model-layer-item">
-                <input type="checkbox" defaultChecked />
-                <span className="layer-color" style={{ background: ['#3b82f6', '#10b981', '#f59e0b', '#8b5cf6'][i % 4] }} />
-                <span style={{ fontSize: 13 }}>{name}</span>
+        {/* Model Selector Panel (Server Fragments) */}
+        {showModelPanel && (
+          <div style={{
+            position: 'absolute', top: 12, right: 12, width: 320,
+            background: 'var(--bg-card)', border: '1px solid var(--border-primary)',
+            borderRadius: 'var(--radius-lg)', boxShadow: 'var(--shadow-lg)',
+            zIndex: 15, maxHeight: 'calc(100% - 24px)', display: 'flex', flexDirection: 'column',
+          }}>
+            {/* Panel Header */}
+            <div style={{
+              padding: '12px 16px', borderBottom: '1px solid var(--border-primary)',
+              display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+            }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <Layers size={16} style={{ color: 'var(--color-primary)' }} />
+                <span style={{ fontSize: 14, fontWeight: 700 }}>Mô hình 3D</span>
+                {availableModels.length > 0 && (
+                  <span style={{
+                    fontSize: 10, fontWeight: 700, padding: '2px 6px', borderRadius: 10,
+                    background: 'var(--color-primary-light)', color: 'var(--color-primary)',
+                  }}>{availableModels.length}</span>
+                )}
               </div>
-            ))}
+              <div style={{ display: 'flex', gap: 4 }}>
+                <button className="btn btn-ghost btn-sm" onClick={fetchModels} title="Refresh">
+                  <RefreshCw size={12} />
+                </button>
+                <button className="btn btn-ghost btn-sm" onClick={() => setShowModelPanel(false)}>✕</button>
+              </div>
+            </div>
+
+            {/* Panel Body */}
+            <div style={{ overflow: 'auto', flex: 1, padding: 8 }}>
+              {/* Loaded Models */}
+              {state.loadedModels.length > 0 && (
+                <div style={{ marginBottom: 12 }}>
+                  <div style={{
+                    fontSize: 10, fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase',
+                    letterSpacing: 1, padding: '4px 8px', marginBottom: 4,
+                  }}>
+                    ✅ Đã tải ({state.loadedModels.length})
+                  </div>
+                  {state.loadedModels.map((name, i) => (
+                    <div key={i} style={{
+                      display: 'flex', alignItems: 'center', gap: 8, padding: '8px 12px',
+                      borderRadius: 'var(--radius-sm)', background: 'rgba(16,185,129,0.08)',
+                      marginBottom: 4,
+                    }}>
+                      <span style={{
+                        width: 8, height: 8, borderRadius: 2, flexShrink: 0,
+                        background: ['#3b82f6', '#10b981', '#f59e0b', '#8b5cf6'][i % 4],
+                      }} />
+                      <span style={{ fontSize: 12, fontWeight: 600, flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                        {name}
+                      </span>
+                      <span style={{
+                        fontSize: 9, padding: '2px 6px', borderRadius: 4,
+                        background: 'rgba(16,185,129,0.2)', color: '#10b981', fontWeight: 700,
+                      }}>LOADED</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {/* Available Server Models */}
+              {loadingModels ? (
+                <div style={{ textAlign: 'center', padding: 20, color: 'var(--text-muted)', fontSize: 13 }}>
+                  <RefreshCw size={16} style={{ animation: 'spin 1s linear infinite', marginBottom: 8 }} />
+                  <div>Đang tải danh sách...</div>
+                </div>
+              ) : availableModels.length > 0 ? (
+                <>
+                  <div style={{
+                    fontSize: 10, fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase',
+                    letterSpacing: 1, padding: '4px 8px', marginBottom: 4,
+                  }}>
+                    <Database size={10} style={{ marginRight: 4, verticalAlign: 'middle' }} />
+                    Server ({availableModels.length})
+                  </div>
+                  {availableModels.map(doc => {
+                    const isLoaded = state.loadedModels.includes(doc.nameCode)
+                    return (
+                      <div key={doc.id} style={{
+                        display: 'flex', alignItems: 'center', gap: 8, padding: '10px 12px',
+                        borderRadius: 'var(--radius-sm)', marginBottom: 4,
+                        background: isLoaded ? 'rgba(16,185,129,0.05)' : 'var(--bg-glass)',
+                        border: '1px solid var(--border-secondary)',
+                        cursor: isLoaded ? 'default' : 'pointer',
+                        opacity: isLoaded ? 0.6 : 1,
+                        transition: 'all 0.15s ease',
+                      }}
+                        onMouseEnter={e => { if (!isLoaded) e.currentTarget.style.borderColor = DISCIPLINE_COLORS[doc.discipline] || '#666' }}
+                        onMouseLeave={e => { e.currentTarget.style.borderColor = 'var(--border-secondary)' }}
+                      >
+                        <span style={{
+                          width: 10, height: 10, borderRadius: 2, flexShrink: 0,
+                          background: DISCIPLINE_COLORS[doc.discipline] || '#666',
+                        }} />
+                        <div style={{ flex: 1, minWidth: 0 }}>
+                          <div style={{
+                            fontSize: 11, fontWeight: 700, fontFamily: 'monospace',
+                            color: 'var(--text-accent)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+                          }}>
+                            {doc.nameCode}
+                          </div>
+                          <div style={{ fontSize: 10, color: 'var(--text-muted)', marginTop: 1 }}>
+                            {doc.discipline} · {doc.revision} · {doc.fileSize ? `${(doc.fileSize / 1024 / 1024).toFixed(0)} MB` : ''}
+                          </div>
+                        </div>
+                        {isLoaded ? (
+                          <span style={{
+                            fontSize: 9, padding: '2px 6px', borderRadius: 4,
+                            background: 'rgba(16,185,129,0.2)', color: '#10b981', fontWeight: 700,
+                          }}>✓</span>
+                        ) : (
+                          <button
+                            className="btn btn-primary btn-sm"
+                            style={{ fontSize: 10, padding: '4px 10px', height: 24, flexShrink: 0 }}
+                            onClick={(e) => { e.stopPropagation(); handleLoadFragment(doc) }}
+                            disabled={state.isLoading}
+                          >
+                            <Zap size={10} /> Load
+                          </button>
+                        )}
+                      </div>
+                    )
+                  })}
+                </>
+              ) : (
+                <div style={{ textAlign: 'center', padding: 20, color: 'var(--text-muted)', fontSize: 12 }}>
+                  <Box size={24} style={{ opacity: 0.3, margin: '0 auto 8px' }} />
+                  <div>Chưa có mô hình fragment trên server</div>
+                  <div style={{ fontSize: 11, marginTop: 4 }}>Upload file .IFC qua trang Documents</div>
+                </div>
+              )}
+            </div>
+
+            {/* Panel Footer */}
+            <div style={{
+              padding: '8px 12px', borderTop: '1px solid var(--border-primary)',
+              display: 'flex', gap: 4,
+            }}>
+              <label className="btn btn-secondary btn-sm" style={{ cursor: 'pointer', flex: 1, fontSize: 11 }}>
+                <Upload size={12} /> Load từ file
+                <input type="file" accept=".ifc" onChange={handleFileUpload} style={{ display: 'none' }} />
+              </label>
+            </div>
           </div>
         )}
 
@@ -202,6 +409,12 @@ export default function ViewerPage() {
           <span>📦 {state.loadedModels.length} model{state.loadedModels.length !== 1 ? 's' : ''}</span>
           {state.loadedModels.length > 0 && (
             <span style={{ color: '#10b981' }}>✓ Rendered</span>
+          )}
+          {availableModels.length > 0 && (
+            <span style={{ color: '#3b82f6' }}>
+              <Database size={10} style={{ marginRight: 2, verticalAlign: 'middle' }} />
+              {availableModels.length} fragments on server
+            </span>
           )}
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
