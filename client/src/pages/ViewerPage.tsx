@@ -1,8 +1,9 @@
 import { useState, useRef, useCallback, useEffect } from 'react'
-import { Box, Scissors, Ruler, Eye, EyeOff, MousePointer, RotateCcw, Maximize, Info, Upload, Camera, AlertTriangle, Zap, Layers, Download, RefreshCw, Database } from 'lucide-react'
+import { Box, Scissors, Ruler, Eye, EyeOff, MousePointer, RotateCcw, Maximize, Info, Upload, Camera, AlertTriangle, Zap, Layers, Download, RefreshCw, Database, MapPin } from 'lucide-react'
 import { useViewer } from '../hooks/useViewer'
 import { fragmentsApi, documentsApi } from '../services/api'
 import { useSearchParams } from 'react-router-dom'
+import ViewerIssueDialog from '../components/ViewerIssueDialog'
 
 interface FragmentDoc {
   id: string
@@ -30,6 +31,12 @@ export default function ViewerPage() {
   const [showProps, setShowProps] = useState(false)
   const [showModelPanel, setShowModelPanel] = useState(true)
   const [searchParams] = useSearchParams()
+
+  // Issue creation from viewer
+  const [showIssueDialog, setShowIssueDialog] = useState(false)
+  const [issueScreenshot, setIssueScreenshot] = useState<string | null>(null)
+  const [issueCameraPos, setIssueCameraPos] = useState<any>(null)
+  const [issueToast, setIssueToast] = useState<string | null>(null)
 
   // Server fragments
   const [availableModels, setAvailableModels] = useState<FragmentDoc[]>([])
@@ -81,6 +88,7 @@ export default function ViewerPage() {
       case 'clip-x': actions.toggleClipping('x'); break
       case 'clip-y': actions.toggleClipping('y'); break
       case 'clip-z': actions.toggleClipping('z'); break
+      case 'issue': handleCreateIssue(); break
       case 'reset': actions.resetView(); break
       case 'fit': actions.zoomToFit(); break
       case 'screenshot': {
@@ -96,11 +104,31 @@ export default function ViewerPage() {
     }
   }, [actions])
 
+  // Handle double-click on canvas → create issue
+  const handleCanvasDoubleClick = useCallback(() => {
+    if (state.loadedModels.length === 0) return
+    const screenshot = actions.takeScreenshot()
+    const camPos = actions.getCameraPosition()
+    setIssueScreenshot(screenshot)
+    setIssueCameraPos(camPos)
+    setShowIssueDialog(true)
+  }, [actions, state.loadedModels])
+
+  // Manual issue creation button
+  const handleCreateIssue = useCallback(() => {
+    const screenshot = actions.takeScreenshot()
+    const camPos = actions.getCameraPosition()
+    setIssueScreenshot(screenshot)
+    setIssueCameraPos(camPos)
+    setShowIssueDialog(true)
+  }, [actions])
+
   const tools = [
     { id: 'select', icon: MousePointer, label: 'Chọn cấu kiện' },
     { id: 'clip-x', icon: Scissors, label: 'Cắt theo X' },
     { id: 'clip-y', icon: Scissors, label: 'Cắt theo Y' },
     { id: 'clip-z', icon: Scissors, label: 'Cắt theo Z' },
+    { id: 'issue', icon: MapPin, label: 'Tạo Issue tại đây' },
     { id: 'reset', icon: RotateCcw, label: 'Reset view' },
     { id: 'fit', icon: Maximize, label: 'Zoom vừa khung' },
     { id: 'screenshot', icon: Camera, label: 'Chụp màn hình' },
@@ -137,8 +165,8 @@ export default function ViewerPage() {
       </header>
 
       <div className="viewer-container">
-        {/* Actual 3D Canvas */}
-        <div ref={containerRef} className="viewer-canvas" />
+        {/* Actual 3D Canvas - double-click to create issue */}
+        <div ref={containerRef} className="viewer-canvas" onDoubleClick={handleCanvasDoubleClick} />
 
         {/* Empty state overlay - only shown when no models loaded */}
         {state.isReady && state.loadedModels.length === 0 && !state.isLoading && (
@@ -426,6 +454,31 @@ export default function ViewerPage() {
 
       {/* Spinner animation */}
       <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
+
+      {/* Issue Creation Dialog */}
+      <ViewerIssueDialog
+        open={showIssueDialog}
+        onClose={() => setShowIssueDialog(false)}
+        screenshot={issueScreenshot}
+        cameraPosition={issueCameraPos}
+        onCreated={() => {
+          setIssueToast('✅ Issue đã tạo thành công với screenshot + camera position!')
+          setTimeout(() => setIssueToast(null), 4000)
+        }}
+      />
+
+      {/* Issue Toast */}
+      {issueToast && (
+        <div style={{
+          position: 'fixed', bottom: 24, right: 24, zIndex: 200,
+          padding: '12px 20px', borderRadius: 'var(--radius-md)',
+          background: 'rgba(16,185,129,0.95)', color: 'white',
+          fontSize: 14, fontWeight: 600, boxShadow: 'var(--shadow-lg)',
+          animation: 'fadeIn 0.3s ease',
+        }}>
+          {issueToast}
+        </div>
+      )}
     </>
   )
 }
