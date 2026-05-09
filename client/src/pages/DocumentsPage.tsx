@@ -107,6 +107,33 @@ export default function DocumentsPage() {
         </div>
       </header>
       <div className="page-content animate-fadeIn">
+        {/* Status Summary */}
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 12, marginBottom: 20 }}>
+          {[
+            { status: '', label: 'Tất cả', count: docs.length, color: '#3b82f6', icon: '📁' },
+            { status: 'WIP', label: 'Đang làm', count: docs.filter(d => d.status === 'WIP').length, color: '#f59e0b', icon: '🔨' },
+            { status: 'PENDING', label: 'Chờ duyệt', count: docs.filter(d => d.status === 'PENDING').length, color: '#f97316', icon: '⏳' },
+            { status: 'APPROVED', label: 'Đã duyệt', count: docs.filter(d => d.status === 'APPROVED').length, color: '#10b981', icon: '✅' },
+            { status: 'PUBLISHED', label: 'Xuất bản', count: docs.filter(d => d.status === 'PUBLISHED').length, color: '#8b5cf6', icon: '📤' },
+          ].map(s => (
+            <button key={s.label} onClick={() => setFilterDiscipline('')}
+              style={{
+                display: 'flex', alignItems: 'center', gap: 10, padding: '12px 16px',
+                background: 'var(--bg-card)', border: '1px solid var(--border-primary)',
+                borderRadius: 'var(--radius-md)', cursor: 'pointer', transition: 'all 0.2s',
+              }}
+              onMouseEnter={e => (e.currentTarget.style.borderColor = s.color)}
+              onMouseLeave={e => (e.currentTarget.style.borderColor = 'var(--border-primary)')}
+            >
+              <span style={{ fontSize: 22 }}>{s.icon}</span>
+              <div style={{ textAlign: 'left' }}>
+                <div style={{ fontSize: 18, fontWeight: 700, color: s.color }}>{s.count}</div>
+                <div style={{ fontSize: 11, color: 'var(--text-muted)', fontWeight: 500 }}>{s.label}</div>
+              </div>
+            </button>
+          ))}
+        </div>
+
         {/* Filter Bar */}
         <div style={{ display: 'flex', gap: 12, marginBottom: 20 }}>
           <div style={{ position: 'relative', flex: 1 }}>

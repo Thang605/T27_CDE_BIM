@@ -5,6 +5,7 @@ import DashboardPage from './pages/DashboardPage'
 import DocumentsPage from './pages/DocumentsPage'
 import ViewerPage from './pages/ViewerPage'
 import IssuesPage from './pages/IssuesPage'
+import SettingsPage from './pages/SettingsPage'
 import LoginPage from './pages/LoginPage'
 
 function Sidebar({ onLogout }: { onLogout: () => void }) {
@@ -89,6 +90,7 @@ export default function App() {
             <Route path="/documents" element={<DocumentsPage />} />
             <Route path="/viewer" element={<ViewerPage />} />
             <Route path="/issues" element={<IssuesPage />} />
+            <Route path="/settings" element={<SettingsPage />} />
           </Routes>
         </main>
       </div>
