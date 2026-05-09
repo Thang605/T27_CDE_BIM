@@ -42,6 +42,29 @@ router.get('/stats', async (_req, res) => {
       where: { mimeType: 'application/x-step' },
     });
 
+    // Build combined activity feed
+    const docActivity = recentDocs.map(d => ({
+      type: 'document',
+      user: d.uploader.name,
+      action: d.status === 'APPROVED' ? 'đã duyệt' : d.status === 'PUBLISHED' ? 'đã xuất bản' : 'đã upload',
+      target: d.nameCode,
+      status: d.status,
+      time: d.updatedAt,
+    }));
+
+    const issueActivity = recentIssues.map((i: any) => ({
+      type: 'issue',
+      user: i.creator.name,
+      action: i.status === 'RESOLVED' ? 'đã xử lý' : 'tạo issue',
+      target: i.title,
+      status: i.status,
+      time: i.createdAt,
+    }));
+
+    const allActivity = [...docActivity, ...issueActivity]
+      .sort((a, b) => new Date(b.time).getTime() - new Date(a.time).getTime())
+      .slice(0, 8);
+
     res.json({
       stats: {
         totalDocuments: docCount,
@@ -57,14 +80,7 @@ router.get('/stats', async (_req, res) => {
         status: s.status,
         count: s._count.id,
       })),
-      recentActivity: recentDocs.map(d => ({
-        type: 'document',
-        user: d.uploader.name,
-        action: d.status === 'APPROVED' ? 'đã duyệt' : 'đã upload',
-        target: d.nameCode,
-        status: d.status,
-        time: d.updatedAt,
-      })),
+      recentActivity: allActivity,
     });
   } catch (err: any) {
     console.error('Dashboard stats error:', err);
