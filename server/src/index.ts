@@ -13,6 +13,7 @@ import { documentRouter } from './routes/document.routes.js';
 import { issueRouter } from './routes/issue.routes.js';
 import { fragmentRouter } from './routes/fragment.routes.js';
 import { dashboardRouter } from './routes/dashboard.routes.js';
+import { projectRouter } from './routes/project.routes.js';
 
 const app = express();
 const PORT = process.env.PORT || 3001;
@@ -36,6 +37,7 @@ app.use('/api/documents', documentRouter);
 app.use('/api/issues', issueRouter);
 app.use('/api/fragments', fragmentRouter);
 app.use('/api/dashboard', dashboardRouter);
+app.use('/api/projects', projectRouter);
 
 // Error handler
 app.use((err: Error, _req: express.Request, res: express.Response, _next: express.NextFunction) => {

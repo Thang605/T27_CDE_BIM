@@ -95,3 +95,9 @@ export const issuesApi = {
       body: JSON.stringify({ content }),
     }),
 };
+
+// Projects
+export const projectsApi = {
+  list: () => request<any[]>('/projects'),
+  get: (id: string) => request<any>(`/projects/${id}`),
+};
