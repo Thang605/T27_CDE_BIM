@@ -247,7 +247,7 @@ export function useViewer(containerRef: React.RefObject<HTMLDivElement | null>) 
       setState(prev => ({ ...prev, loadProgress: 'Đang render mô hình 3D...' }));
 
       // Load fragment into scene
-      const model = fragmentsManager.load(fragData);
+      const model = (fragmentsManager as any).load(fragData);
       worldRef.current.scene.three.add(model.object);
 
       setState(prev => ({

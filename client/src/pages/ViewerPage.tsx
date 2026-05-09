@@ -1,7 +1,7 @@
 import { useState, useRef, useCallback, useEffect } from 'react'
-import { Box, Scissors, Ruler, Eye, EyeOff, MousePointer, RotateCcw, Maximize, Info, Upload, Camera, AlertTriangle, Zap, Layers, Download, RefreshCw, Database, MapPin } from 'lucide-react'
+import { Box, Scissors, MousePointer, RotateCcw, Maximize, Info, Upload, Camera, AlertTriangle, Zap, Layers, RefreshCw, Database, MapPin } from 'lucide-react'
 import { useViewer } from '../hooks/useViewer'
-import { fragmentsApi, documentsApi } from '../services/api'
+import { fragmentsApi } from '../services/api'
 import { useSearchParams } from 'react-router-dom'
 import ViewerIssueDialog from '../components/ViewerIssueDialog'
 

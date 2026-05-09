@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { Settings, Users, Database, Shield, Globe, Server, RefreshCw, Check, Trash2, UserPlus } from 'lucide-react'
+import { Settings, Users, Database, Shield, Globe, Server, Check, Trash2, UserPlus } from 'lucide-react'
 import { projectsApi } from '../services/api'
 
 interface SystemInfo {
@@ -26,8 +26,7 @@ export default function SettingsPage() {
     dbStatus: 'disconnected', serverUrl: 'http://localhost:3001',
     wasmStatus: 'ready', version: '1.0.0-beta',
   })
-  const [toast, setToast] = useState<string | null>(null)
-  const currentUser = JSON.parse(localStorage.getItem('user') || '{}')
+  const [toast] = useState<string | null>(null)
 
   useEffect(() => {
     // Check server health
