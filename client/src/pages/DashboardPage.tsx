@@ -42,9 +42,21 @@ export default function DashboardPage() {
   return (
     <>
       <header className="topbar">
-        <h1 className="topbar-title">Dashboard</h1>
+        <h1 className="topbar-title">
+          Dashboard
+          <span style={{
+            marginLeft: 12, fontSize: 11, padding: '3px 10px', borderRadius: 100,
+            background: isLive ? 'rgba(16,185,129,0.15)' : 'rgba(245,158,11,0.15)',
+            color: isLive ? '#10b981' : '#f59e0b', fontWeight: 600,
+          }}>
+            {isLive ? '● LIVE' : '◌ DEMO'}
+          </span>
+        </h1>
         <div className="topbar-actions">
           <span style={{ fontSize: 13, color: 'var(--text-secondary)' }}>Dự án: Khu đô thị Sunrise - Phase 1</span>
+          <span style={{ fontSize: 11, padding: '3px 8px', borderRadius: 4, background: 'rgba(59,130,246,0.1)', color: '#3b82f6', fontWeight: 600, marginLeft: 8 }}>
+            <Database size={10} style={{ verticalAlign: 'middle', marginRight: 4 }} />PostgreSQL
+          </span>
         </div>
       </header>
       <div className="page-content animate-fadeIn">
