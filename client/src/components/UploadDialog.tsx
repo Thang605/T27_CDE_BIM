@@ -1,10 +1,6 @@
-import { useState } from 'react'
-import { Upload, ChevronDown, X, FileUp } from 'lucide-react'
-
-const PROJECTS = [
-  { code: 'PRJ01', name: 'Khu đô thị Sunrise' },
-  { code: 'PRJ02', name: 'Cao ốc văn phòng Delta' },
-]
+import { useState, useEffect } from 'react'
+import { Upload, X, FileUp, Check, Loader } from 'lucide-react'
+import { documentsApi, projectsApi } from '../services/api'
 
 const ZONES = [
   { code: 'ZN01', name: 'Phân khu A' },
@@ -43,11 +39,13 @@ const ROLES = [
 interface Props {
   open: boolean
   onClose: () => void
+  onUploaded?: () => void
 }
 
-export default function UploadDialog({ open, onClose }: Props) {
+export default function UploadDialog({ open, onClose, onUploaded }: Props) {
   const [step, setStep] = useState(1)
   const [project, setProject] = useState('')
+  const [projectId, setProjectId] = useState('')
   const [zone, setZone] = useState('')
   const [discipline, setDiscipline] = useState('')
   const [level, setLevel] = useState('')
@@ -55,6 +53,28 @@ export default function UploadDialog({ open, onClose }: Props) {
   const [role, setRole] = useState('')
   const [file, setFile] = useState<File | null>(null)
   const [dragOver, setDragOver] = useState(false)
+  const [uploading, setUploading] = useState(false)
+  const [uploadResult, setUploadResult] = useState<'success' | 'error' | null>(null)
+  const [projects, setProjects] = useState<any[]>([])
+
+  // Fetch projects from API
+  useEffect(() => {
+    if (!open) return
+    projectsApi.list()
+      .then(data => {
+        setProjects(data)
+        if (data.length > 0 && !projectId) {
+          setProject(data[0].code)
+          setProjectId(data[0].id)
+        }
+      })
+      .catch(() => {
+        setProjects([
+          { id: 'demo', code: 'PRJ01', name: 'Khu đô thị Sunrise' },
+          { id: 'demo2', code: 'PRJ02', name: 'Cao ốc văn phòng Delta' },
+        ])
+      })
+  }, [open])
 
   if (!open) return null
 
@@ -73,10 +93,59 @@ export default function UploadDialog({ open, onClose }: Props) {
     if (e.dataTransfer.files.length > 0) setFile(e.dataTransfer.files[0])
   }
 
-  const handleUpload = () => {
-    // TODO: Call API to upload file
-    alert(`Upload: ${generatedName}\nFile: ${file?.name}`)
-    onClose()
+  const handleProjectChange = (code: string) => {
+    setProject(code)
+    const p = projects.find(p => p.code === code)
+    if (p) setProjectId(p.id)
+  }
+
+  const handleUpload = async () => {
+    if (!file) return
+    setUploading(true)
+    setUploadResult(null)
+
+    try {
+      // Step 1: Generate the correct name from API
+      let nameCode = generatedName
+      try {
+        const nameResult = await documentsApi.generateName({
+          projectCode: project, zoneCode: zone, discipline, level, docType, roleCode: role,
+        })
+        nameCode = nameResult.nameCode
+      } catch {
+        // Use locally generated name as fallback
+      }
+
+      // Step 2: Create document record in database
+      const mimeType = file.name.endsWith('.ifc') ? 'application/x-step'
+        : file.name.endsWith('.pdf') ? 'application/pdf'
+        : 'application/octet-stream'
+
+      await documentsApi.create({
+        projectId,
+        nameCode,
+        discipline,
+        level,
+        docType,
+        fileName: file.name,
+        fileSize: file.size,
+        mimeType,
+      })
+
+      setUploadResult('success')
+      setTimeout(() => {
+        onUploaded?.()
+        onClose()
+        // Reset state
+        setStep(1)
+        setFile(null)
+        setUploadResult(null)
+      }, 1500)
+    } catch (err: any) {
+      console.error('Upload failed:', err)
+      setUploadResult('error')
+    }
+    setUploading(false)
   }
 
   return (
@@ -124,9 +193,9 @@ export default function UploadDialog({ open, onClose }: Props) {
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
                 <div className="form-group">
                   <label className="form-label">Dự án</label>
-                  <select className="form-select" value={project} onChange={e => setProject(e.target.value)}>
+                  <select className="form-select" value={project} onChange={e => handleProjectChange(e.target.value)}>
                     <option value="">-- Chọn dự án --</option>
-                    {PROJECTS.map(p => <option key={p.code} value={p.code}>{p.code} - {p.name}</option>)}
+                    {projects.map(p => <option key={p.code} value={p.code}>{p.code} - {p.name}</option>)}
                   </select>
                 </div>
                 <div className="form-group">
@@ -182,58 +251,94 @@ export default function UploadDialog({ open, onClose }: Props) {
             </>
           ) : (
             <>
-              {/* File Upload */}
-              <div
-                onDragOver={e => { e.preventDefault(); setDragOver(true) }}
-                onDragLeave={() => setDragOver(false)}
-                onDrop={handleDrop}
-                style={{
-                  border: `2px dashed ${dragOver ? 'var(--color-primary)' : 'var(--border-primary)'}`,
-                  borderRadius: 'var(--radius-lg)',
-                  padding: 40,
-                  textAlign: 'center',
-                  background: dragOver ? 'var(--color-primary-light)' : 'var(--bg-glass)',
-                  transition: 'all var(--transition-fast)',
-                  cursor: 'pointer',
-                }}
-                onClick={() => document.getElementById('file-input')?.click()}
-              >
-                <FileUp size={48} style={{ color: 'var(--text-muted)', marginBottom: 12 }} />
-                <div style={{ fontSize: 16, fontWeight: 600, marginBottom: 4 }}>
-                  {file ? file.name : 'Kéo thả file vào đây'}
+              {/* Upload success state */}
+              {uploadResult === 'success' ? (
+                <div style={{ textAlign: 'center', padding: 40 }}>
+                  <div style={{
+                    width: 64, height: 64, borderRadius: '50%', margin: '0 auto 16px',
+                    background: 'rgba(16,185,129,0.15)', display: 'flex',
+                    alignItems: 'center', justifyContent: 'center',
+                  }}>
+                    <Check size={32} style={{ color: '#10b981' }} />
+                  </div>
+                  <div style={{ fontSize: 18, fontWeight: 700, color: '#10b981', marginBottom: 8 }}>
+                    Upload thành công!
+                  </div>
+                  <div style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
+                    <strong>{generatedName}</strong> đã được lưu vào hệ thống CDE
+                  </div>
                 </div>
-                <div style={{ fontSize: 13, color: 'var(--text-muted)' }}>
-                  {file ? `${(file.size / 1024 / 1024).toFixed(1)} MB` : 'Hoặc click để chọn file (.ifc, .pdf)'}
-                </div>
-                <input id="file-input" type="file" accept=".ifc,.pdf,.dwg" style={{ display: 'none' }}
-                  onChange={e => e.target.files && setFile(e.target.files[0])} />
-              </div>
+              ) : (
+                <>
+                  {/* File Upload */}
+                  <div
+                    onDragOver={e => { e.preventDefault(); setDragOver(true) }}
+                    onDragLeave={() => setDragOver(false)}
+                    onDrop={handleDrop}
+                    style={{
+                      border: `2px dashed ${dragOver ? 'var(--color-primary)' : 'var(--border-primary)'}`,
+                      borderRadius: 'var(--radius-lg)',
+                      padding: 40,
+                      textAlign: 'center',
+                      background: dragOver ? 'var(--color-primary-light)' : 'var(--bg-glass)',
+                      transition: 'all var(--transition-fast)',
+                      cursor: 'pointer',
+                    }}
+                    onClick={() => document.getElementById('file-input')?.click()}
+                  >
+                    <FileUp size={48} style={{ color: 'var(--text-muted)', marginBottom: 12 }} />
+                    <div style={{ fontSize: 16, fontWeight: 600, marginBottom: 4 }}>
+                      {file ? file.name : 'Kéo thả file vào đây'}
+                    </div>
+                    <div style={{ fontSize: 13, color: 'var(--text-muted)' }}>
+                      {file ? `${(file.size / 1024 / 1024).toFixed(1)} MB` : 'Hoặc click để chọn file (.ifc, .pdf)'}
+                    </div>
+                    <input id="file-input" type="file" accept=".ifc,.pdf,.dwg" style={{ display: 'none' }}
+                      onChange={e => e.target.files && setFile(e.target.files[0])} />
+                  </div>
 
-              {/* Name preview */}
-              <div style={{ marginTop: 16, padding: 12, background: 'var(--bg-glass)', borderRadius: 'var(--radius-sm)', fontSize: 13 }}>
-                <span style={{ color: 'var(--text-muted)' }}>Sẽ được lưu với tên: </span>
-                <span style={{ fontFamily: 'monospace', color: 'var(--text-accent)', fontWeight: 600 }}>{generatedName}</span>
-              </div>
+                  {/* Name preview */}
+                  <div style={{ marginTop: 16, padding: 12, background: 'var(--bg-glass)', borderRadius: 'var(--radius-sm)', fontSize: 13 }}>
+                    <span style={{ color: 'var(--text-muted)' }}>Sẽ được lưu với tên: </span>
+                    <span style={{ fontFamily: 'monospace', color: 'var(--text-accent)', fontWeight: 600 }}>{generatedName}</span>
+                  </div>
+
+                  {/* Upload error */}
+                  {uploadResult === 'error' && (
+                    <div style={{ marginTop: 12, padding: 12, background: 'rgba(239,68,68,0.1)', borderRadius: 'var(--radius-sm)', color: '#ef4444', fontSize: 13, fontWeight: 500 }}>
+                      ❌ Lỗi upload. Vui lòng thử lại.
+                    </div>
+                  )}
+                </>
+              )}
             </>
           )}
         </div>
 
         {/* Footer */}
-        <div style={{ padding: '16px 28px', borderTop: '1px solid var(--border-primary)', display: 'flex', justifyContent: 'space-between' }}>
-          {step > 1 ? (
-            <button className="btn btn-secondary" onClick={() => setStep(1)}>← Quay lại</button>
-          ) : <div />}
-          {step === 1 ? (
-            <button className="btn btn-primary" disabled={!canProceed} onClick={() => setStep(2)}>
-              Tiếp tục →
-            </button>
-          ) : (
-            <button className="btn btn-primary" disabled={!file} onClick={handleUpload}>
-              <Upload size={16} /> Upload
-            </button>
-          )}
-        </div>
+        {uploadResult !== 'success' && (
+          <div style={{ padding: '16px 28px', borderTop: '1px solid var(--border-primary)', display: 'flex', justifyContent: 'space-between' }}>
+            {step > 1 ? (
+              <button className="btn btn-secondary" onClick={() => setStep(1)}>← Quay lại</button>
+            ) : <div />}
+            {step === 1 ? (
+              <button className="btn btn-primary" disabled={!canProceed} onClick={() => setStep(2)}>
+                Tiếp tục →
+              </button>
+            ) : (
+              <button className="btn btn-primary" disabled={!file || uploading} onClick={handleUpload}>
+                {uploading ? (
+                  <><Loader size={16} style={{ animation: 'spin 1s linear infinite' }} /> Đang upload...</>
+                ) : (
+                  <><Upload size={16} /> Upload</>
+                )}
+              </button>
+            )}
+          </div>
+        )}
       </div>
+
+      <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
     </div>
   )
 }

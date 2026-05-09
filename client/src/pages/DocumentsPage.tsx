@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react'
-import { Upload, Search, Filter, Download, CheckCircle, XCircle, Eye, RefreshCw, Database, HardDrive } from 'lucide-react'
+import { Upload, Search, Filter, Download, CheckCircle, XCircle, Eye, RefreshCw, Database, HardDrive, Box } from 'lucide-react'
+import { useNavigate } from 'react-router-dom'
 import UploadDialog from '../components/UploadDialog'
 import { documentsApi } from '../services/api'
 
@@ -35,6 +36,7 @@ export default function DocumentsPage() {
   const [docs, setDocs] = useState<any[]>(MOCK_DOCS)
   const [isLive, setIsLive] = useState(false)
   const [toast, setToast] = useState<{ msg: string; type: 'success' | 'error' } | null>(null)
+  const navigate = useNavigate()
 
   const showToast = (msg: string, type: 'success' | 'error' = 'success') => {
     setToast({ msg, type })
@@ -186,6 +188,12 @@ export default function DocumentsPage() {
                   <td>
                     <div style={{ display: 'flex', gap: 4 }}>
                       <button className="btn btn-ghost btn-sm" title="Xem"><Eye size={14} /></button>
+                      {(doc.fileName?.endsWith('.ifc') || doc.docType === 'MO') && (
+                        <button className="btn btn-ghost btn-sm" title="Xem 3D" style={{ color: 'var(--color-primary)' }}
+                          onClick={() => navigate('/viewer')}>
+                          <Box size={14} />
+                        </button>
+                      )}
                       <button className="btn btn-ghost btn-sm" title="Download"><Download size={14} /></button>
                       {doc.status === 'PENDING' && (
                         <>
@@ -208,7 +216,7 @@ export default function DocumentsPage() {
         </div>
       </div>
 
-      <UploadDialog open={showUpload} onClose={() => setShowUpload(false)} />
+      <UploadDialog open={showUpload} onClose={() => setShowUpload(false)} onUploaded={fetchDocs} />
 
       {/* Toast Notification */}
       {toast && (

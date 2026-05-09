@@ -71,6 +71,12 @@ export const documentsApi = {
 
   getVersions: (id: string) =>
     request<any[]>(`/documents/${id}/versions`),
+
+  create: (data: any) =>
+    request('/documents', { method: 'POST', body: JSON.stringify(data) }),
+
+  revise: (id: string, data: any) =>
+    request(`/documents/${id}/revise`, { method: 'POST', body: JSON.stringify(data) }),
 };
 
 // Issues
