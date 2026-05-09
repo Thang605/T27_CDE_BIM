@@ -188,6 +188,29 @@ export default function ViewerPage() {
         )}
       </div>
 
+      {/* Status Bar Footer */}
+      <div style={{
+        display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+        padding: '6px 16px', background: 'var(--bg-card)', borderTop: '1px solid var(--border-primary)',
+        fontSize: 11, color: 'var(--text-muted)',
+      }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+          <span>
+            <span style={{ width: 6, height: 6, borderRadius: '50%', background: state.isReady ? '#10b981' : '#f59e0b', display: 'inline-block', marginRight: 4 }} />
+            {state.isReady ? 'WebGL Ready' : 'Initializing...'}
+          </span>
+          <span>📦 {state.loadedModels.length} model{state.loadedModels.length !== 1 ? 's' : ''}</span>
+          {state.loadedModels.length > 0 && (
+            <span style={{ color: '#10b981' }}>✓ Rendered</span>
+          )}
+        </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          <span>IFC 4.0</span>
+          <span>web-ifc v0.0.77</span>
+          <span style={{ fontWeight: 600, color: 'var(--text-secondary)' }}>That Open Company</span>
+        </div>
+      </div>
+
       {/* Spinner animation */}
       <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
     </>
