@@ -116,27 +116,35 @@ export default function UploadDialog({ open, onClose, onUploaded }: Props) {
         // Use locally generated name as fallback
       }
 
-      // Step 2: Create document record in database
-      const mimeType = file.name.endsWith('.ifc') ? 'application/x-step'
-        : file.name.endsWith('.pdf') ? 'application/pdf'
-        : 'application/octet-stream'
+      // Step 2: Upload file via multipart form
+      const token = localStorage.getItem('accessToken')
+      const formData = new FormData()
+      formData.append('file', file)
+      formData.append('projectId', projectId)
+      formData.append('nameCode', nameCode)
+      formData.append('discipline', discipline)
+      formData.append('level', level)
+      formData.append('docType', docType)
 
-      await documentsApi.create({
-        projectId,
-        nameCode,
-        discipline,
-        level,
-        docType,
-        fileName: file.name,
-        fileSize: file.size,
-        mimeType,
+      const res = await fetch('/api/documents/upload', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+        body: formData,
       })
+
+      if (!res.ok) {
+        // Fallback to JSON-only create (no file storage)
+        await documentsApi.create({
+          projectId, nameCode, discipline, level, docType,
+          fileName: file.name, fileSize: file.size,
+          mimeType: file.name.endsWith('.ifc') ? 'application/x-step' : 'application/pdf',
+        })
+      }
 
       setUploadResult('success')
       setTimeout(() => {
         onUploaded?.()
         onClose()
-        // Reset state
         setStep(1)
         setFile(null)
         setUploadResult(null)

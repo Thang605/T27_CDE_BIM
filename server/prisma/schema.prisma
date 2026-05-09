@@ -156,6 +156,7 @@ model Document {
   fileName      String         @map("file_name")     // Original filename
   fileSize      BigInt?        @map("file_size")     // In bytes
   mimeType      String?        @map("mime_type")
+  filePath      String?        @map("file_path")     // Local disk path
   
   // Metadata
   uploaderId    String         @map("uploader_id")

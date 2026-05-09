@@ -3,6 +3,28 @@ import { authMiddleware, type AuthRequest } from '../middleware/auth.middleware.
 import { namingService } from '../services/naming.service.js';
 import prisma from '../config/database.js';
 import type { Discipline, DocumentStatus } from '@prisma/client';
+import multer from 'multer';
+import path from 'path';
+import fs from 'fs/promises';
+
+const UPLOADS_DIR = path.resolve(process.cwd(), '../uploads/documents');
+
+// Configure multer for file storage
+const storage = multer.diskStorage({
+  destination: async (_req, _file, cb) => {
+    await fs.mkdir(UPLOADS_DIR, { recursive: true });
+    cb(null, UPLOADS_DIR);
+  },
+  filename: (_req, file, cb) => {
+    const ext = path.extname(file.originalname);
+    cb(null, `${Date.now()}-${Math.random().toString(36).slice(2)}${ext}`);
+  },
+});
+
+const upload = multer({
+  storage,
+  limits: { fileSize: 500 * 1024 * 1024 }, // 500MB max
+});
 
 export const documentRouter = Router();
 
@@ -108,6 +130,95 @@ documentRouter.post('/', async (req: AuthRequest, res) => {
     res.status(201).json(document);
   } catch (err: any) {
     res.status(400).json({ error: err.message });
+  }
+});
+
+// POST /api/documents/upload - Upload with actual file
+documentRouter.post('/upload', upload.single('file'), async (req: AuthRequest, res) => {
+  try {
+    const { projectId, nameCode, discipline, level, docType } = req.body;
+    const file = req.file;
+
+    if (!file) {
+      res.status(400).json({ error: 'No file provided' });
+      return;
+    }
+
+    // Rename file to ISO 19650 name
+    const ext = path.extname(file.originalname);
+    const newFilename = `${nameCode}${ext}`;
+    const newPath = path.join(UPLOADS_DIR, newFilename);
+
+    try {
+      await fs.rename(file.path, newPath);
+    } catch {
+      // If rename fails (cross-device), copy + delete
+      await fs.copyFile(file.path, newPath);
+      await fs.unlink(file.path).catch(() => {});
+    }
+
+    const mimeType = ext === '.ifc' ? 'application/x-step'
+      : ext === '.pdf' ? 'application/pdf'
+      : 'application/octet-stream';
+
+    const document = await prisma.document.create({
+      data: {
+        projectId,
+        nameCode,
+        discipline: discipline as Discipline,
+        level: level || 'L00',
+        docType: docType || 'MO',
+        fileName: file.originalname,
+        fileSize: BigInt(file.size),
+        mimeType,
+        filePath: newPath,
+        uploaderId: req.user!.userId,
+        revision: 'P01.01',
+        status: 'WIP',
+      },
+    });
+
+    await prisma.documentVersion.create({
+      data: {
+        documentId: document.id,
+        revision: 'P01.01',
+        driveFileId: '',
+        fileSize: BigInt(file.size),
+        uploaderId: req.user!.userId,
+      },
+    });
+
+    console.log(`[Upload] ✅ ${newFilename} (${(file.size / 1024 / 1024).toFixed(1)} MB)`);
+    res.status(201).json(document);
+  } catch (err: any) {
+    console.error('[Upload] Error:', err.message);
+    res.status(400).json({ error: err.message });
+  }
+});
+
+// GET /api/documents/:id/download - Download file
+documentRouter.get('/:id/download', async (req: AuthRequest, res) => {
+  try {
+    const doc = await prisma.document.findUnique({ where: { id: req.params.id } });
+    if (!doc) { res.status(404).json({ error: 'Not found' }); return; }
+
+    const filePath = (doc as any).filePath;
+    if (!filePath) { res.status(404).json({ error: 'File not on disk' }); return; }
+
+    try {
+      await fs.access(filePath);
+    } catch {
+      res.status(404).json({ error: 'File missing' }); return;
+    }
+
+    const ext = path.extname(filePath);
+    res.setHeader('Content-Disposition', `attachment; filename="${doc.nameCode}${ext}"`);
+    res.setHeader('Content-Type', doc.mimeType || 'application/octet-stream');
+
+    const { createReadStream } = await import('fs');
+    createReadStream(filePath).pipe(res);
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
   }
 });
 
