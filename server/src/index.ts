@@ -14,6 +14,7 @@ import { issueRouter } from './routes/issue.routes.js';
 import { fragmentRouter } from './routes/fragment.routes.js';
 import { dashboardRouter } from './routes/dashboard.routes.js';
 import { projectRouter } from './routes/project.routes.js';
+import prisma from './config/database.js';
 
 const app = express();
 const PORT = process.env.PORT || 3001;
@@ -22,6 +23,7 @@ const PORT = process.env.PORT || 3001;
 app.use(cors({
   origin: process.env.CLIENT_URL || true, // true = allow all origins (needed for Cloudflare Tunnel)
   credentials: true,
+  exposedHeaders: ['X-Fragment-Format', 'Content-Length'],
 }));
 app.use(express.json({ limit: '50mb' }));
 app.use(express.urlencoded({ extended: true }));
@@ -30,7 +32,6 @@ app.use(express.urlencoded({ extended: true }));
 app.get('/api/health', async (_req, res) => {
   let dbStatus = 'disconnected';
   try {
-    const prisma = (await import('./config/database.js')).default;
     await prisma.$queryRaw`SELECT 1`;
     dbStatus = 'connected';
   } catch {}

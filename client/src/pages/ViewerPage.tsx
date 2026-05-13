@@ -1,9 +1,11 @@
 import { useState, useRef, useCallback, useEffect } from 'react'
-import { Box, Scissors, MousePointer, RotateCcw, Maximize, Info, Upload, Camera, AlertTriangle, Zap, Layers, RefreshCw, Database, MapPin } from 'lucide-react'
+import { Box, Scissors, MousePointer, RotateCcw, Maximize, Info, Upload, Camera, AlertTriangle, Zap, Layers, RefreshCw, Database, MapPin, FolderOpen, List } from 'lucide-react'
 import { useViewer } from '../hooks/useViewer'
 import { fragmentsApi } from '../services/api'
 import { useSearchParams } from 'react-router-dom'
 import ViewerIssueDialog from '../components/ViewerIssueDialog'
+import FolderUploadDialog from '../components/FolderUploadDialog'
+import ElementExplorer from '../components/ElementExplorer'
 
 interface FragmentDoc {
   id: string
@@ -26,7 +28,7 @@ const DISCIPLINE_COLORS: Record<string, string> = {
 
 export default function ViewerPage() {
   const containerRef = useRef<HTMLDivElement>(null)
-  const { state, actions } = useViewer(containerRef)
+  const { state, actions, componentsRef, worldRef } = useViewer(containerRef)
   const [activeTool, setActiveTool] = useState('select')
   const [showProps, setShowProps] = useState(false)
   const [showModelPanel, setShowModelPanel] = useState(true)
@@ -37,6 +39,12 @@ export default function ViewerPage() {
   const [issueScreenshot, setIssueScreenshot] = useState<string | null>(null)
   const [issueCameraPos, setIssueCameraPos] = useState<any>(null)
   const [issueToast, setIssueToast] = useState<string | null>(null)
+
+  // Folder upload
+  const [showFolderUpload, setShowFolderUpload] = useState(false)
+
+  // Element Explorer
+  const [showElementExplorer, setShowElementExplorer] = useState(false)
 
   // Server fragments
   const [availableModels, setAvailableModels] = useState<FragmentDoc[]>([])
@@ -64,12 +72,36 @@ export default function ViewerPage() {
 
   // Auto-load model from URL params (from Documents page "Xem 3D" button)
   useEffect(() => {
-    const docName = searchParams.get('model')
-    if (docName && state.isReady && !state.isLoading && state.loadedModels.length === 0) {
-      const fragUrl = fragmentsApi.getUrl(docName)
-      actions.loadFragmentFromUrl(fragUrl, docName)
+    if (!state.isReady || state.isLoading || state.loadedModels.length > 0) return;
+
+    // Case 1: Fragment ready → load from fragment URL
+    const modelName = searchParams.get('model');
+    if (modelName) {
+      const fragUrl = fragmentsApi.getUrl(modelName);
+      actions.loadFragmentFromUrl(fragUrl, modelName);
+      return;
     }
-  }, [searchParams, state.isReady])
+
+    // Case 2: Direct IFC load from Documents page → download & load
+    const docId = searchParams.get('doc');
+    const docName = searchParams.get('name') || 'IFC Model';
+    if (docId) {
+      (async () => {
+        try {
+          const token = localStorage.getItem('accessToken');
+          const response = await fetch(`/api/documents/${docId}/file`, {
+            headers: { Authorization: `Bearer ${token}` },
+          });
+          if (!response.ok) throw new Error(`Download failed: ${response.status}`);
+          const buffer = await response.arrayBuffer();
+          const file = new File([buffer], `${docName}.ifc`, { type: 'application/x-step' });
+          await actions.loadIfcFile(file);
+        } catch (err: any) {
+          console.error('Failed to load IFC from server:', err);
+        }
+      })();
+    }
+  }, [searchParams, state.isReady]);
 
   const handleFileUpload = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
@@ -78,9 +110,34 @@ export default function ViewerPage() {
   }, [actions])
 
   const handleLoadFragment = useCallback(async (doc: FragmentDoc) => {
-    const fragUrl = fragmentsApi.getUrl(doc.nameCode)
-    await actions.loadFragmentFromUrl(fragUrl, doc.nameCode)
+    if (doc.isFragReady) {
+      // Fast path: load pre-converted fragment
+      const fragUrl = fragmentsApi.getUrl(doc.nameCode)
+      await actions.loadFragmentFromUrl(fragUrl, doc.nameCode)
+    } else {
+      // Slow path: download and load IFC directly
+      try {
+        const token = localStorage.getItem('accessToken')
+        const response = await fetch(`/api/documents/${doc.id}/file`, {
+          headers: { Authorization: `Bearer ${token}` },
+        })
+        if (!response.ok) throw new Error(`Download failed: ${response.status}`)
+        const buffer = await response.arrayBuffer()
+        const file = new File([buffer], `${doc.nameCode}.ifc`, { type: 'application/x-step' })
+        await actions.loadIfcFile(file)
+      } catch (err: any) {
+        console.error('Failed to load IFC from server:', err)
+      }
+    }
   }, [actions])
+
+  // Load all available models sequentially
+  const handleLoadAll = useCallback(async () => {
+    const unloaded = availableModels.filter(doc => !state.loadedModels.includes(doc.nameCode))
+    for (const doc of unloaded) {
+      await handleLoadFragment(doc)
+    }
+  }, [availableModels, state.loadedModels, handleLoadFragment])
 
   const handleToolClick = useCallback((toolId: string) => {
     setActiveTool(toolId)
@@ -158,8 +215,18 @@ export default function ViewerPage() {
             <Upload size={14} /> Load IFC
             <input type="file" accept=".ifc" onChange={handleFileUpload} style={{ display: 'none' }} />
           </label>
+          <button className="btn btn-secondary btn-sm" onClick={() => setShowFolderUpload(true)} title="Upload thư mục chứa nhiều file IFC">
+            <FolderOpen size={14} /> Load thư mục
+          </button>
           <button className="btn btn-secondary btn-sm" onClick={() => setShowProps(!showProps)}>
             <Info size={14} /> Properties
+          </button>
+          <button
+            className={`btn btn-sm ${showElementExplorer ? 'btn-primary' : 'btn-secondary'}`}
+            onClick={() => setShowElementExplorer(!showElementExplorer)}
+            title="Danh sách đối tượng IFC"
+          >
+            <List size={14} /> Đối tượng
           </button>
         </div>
       </header>
@@ -272,6 +339,13 @@ export default function ViewerPage() {
                 )}
               </div>
               <div style={{ display: 'flex', gap: 4 }}>
+                {availableModels.filter(d => !state.loadedModels.includes(d.nameCode)).length > 0 && (
+                  <button className="btn btn-primary btn-sm" style={{ fontSize: 10, padding: '4px 8px' }}
+                    onClick={handleLoadAll} disabled={state.isLoading}
+                    title="Load tất cả mô hình chưa tải">
+                    <Zap size={10} /> Tất cả
+                  </button>
+                )}
                 <button className="btn btn-ghost btn-sm" onClick={fetchModels} title="Refresh">
                   <RefreshCw size={12} />
                 </button>
@@ -368,8 +442,9 @@ export default function ViewerPage() {
                             style={{ fontSize: 10, padding: '4px 10px', height: 24, flexShrink: 0 }}
                             onClick={(e) => { e.stopPropagation(); handleLoadFragment(doc) }}
                             disabled={state.isLoading}
+                            title="Load mô hình IFC"
                           >
-                            <Zap size={10} /> Load
+                            <Box size={10} /> Load
                           </button>
                         )}
                       </div>
@@ -394,6 +469,9 @@ export default function ViewerPage() {
                 <Upload size={12} /> Load từ file
                 <input type="file" accept=".ifc" onChange={handleFileUpload} style={{ display: 'none' }} />
               </label>
+              <button className="btn btn-secondary btn-sm" style={{ flex: 1, fontSize: 11 }} onClick={() => setShowFolderUpload(true)}>
+                <FolderOpen size={12} /> Load thư mục
+              </button>
             </div>
           </div>
         )}
@@ -465,6 +543,25 @@ export default function ViewerPage() {
           setIssueToast('✅ Issue đã tạo thành công với screenshot + camera position!')
           setTimeout(() => setIssueToast(null), 4000)
         }}
+      />
+
+      {/* Folder Upload Dialog */}
+      <FolderUploadDialog
+        open={showFolderUpload}
+        onClose={() => setShowFolderUpload(false)}
+        onUploaded={() => {
+          fetchModels()
+          setIssueToast('✅ Upload thư mục hoàn tất!')
+          setTimeout(() => setIssueToast(null), 4000)
+        }}
+      />
+
+      {/* Element Explorer */}
+      <ElementExplorer
+        components={componentsRef.current}
+        world={worldRef.current}
+        open={showElementExplorer}
+        onClose={() => setShowElementExplorer(false)}
       />
 
       {/* Issue Toast */}

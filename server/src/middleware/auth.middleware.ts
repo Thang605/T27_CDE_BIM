@@ -2,6 +2,7 @@ import type { Request, Response, NextFunction } from 'express';
 import { authService } from '../services/auth.service.js';
 import type { UserRole } from '@prisma/client';
 import { hasPermission, type Permission } from '../config/rbac.js';
+import prisma from '../config/database.js';
 
 export interface AuthRequest extends Request {
   user?: {
@@ -11,6 +12,9 @@ export interface AuthRequest extends Request {
   };
 }
 
+// Cache the dev user ID to avoid DB lookup on every request
+let _devUserId: string | null = null;
+
 export function authMiddleware(req: AuthRequest, res: Response, next: NextFunction): void {
   const authHeader = req.headers.authorization;
   if (!authHeader?.startsWith('Bearer ')) {
@@ -18,8 +22,46 @@ export function authMiddleware(req: AuthRequest, res: Response, next: NextFuncti
     return;
   }
 
+  const token = authHeader.split(' ')[1];
+
+  // DEV MODE: bypass auth for dev/demo tokens
+  if (process.env.NODE_ENV !== 'production' && (token === 'dev-auto-token' || token === 'demo-token')) {
+    // Find or create the dev user in DB (async but we handle it)
+    (async () => {
+      try {
+        if (_devUserId) {
+          req.user = { userId: _devUserId, email: 'bim@abc-design.vn', role: 'BIM_MANAGER' as UserRole };
+          next();
+          return;
+        }
+
+        let user = await prisma.user.findFirst({ where: { email: 'bim@abc-design.vn' } });
+        if (!user) {
+          // Auto-create dev user
+          const bcrypt = await import('bcryptjs');
+          user = await prisma.user.create({
+            data: {
+              email: 'bim@abc-design.vn',
+              passwordHash: await bcrypt.hash('test1234', 10),
+              name: 'BIM Manager',
+              role: 'BIM_MANAGER',
+            },
+          });
+          console.log('[Auth] ✅ Auto-created dev user: bim@abc-design.vn');
+        }
+
+        _devUserId = user.id;
+        req.user = { userId: user.id, email: user.email, role: user.role as UserRole };
+        next();
+      } catch (err: any) {
+        console.error('[Auth] Dev user lookup failed:', err.message);
+        res.status(500).json({ error: 'Dev auth setup failed' });
+      }
+    })();
+    return;
+  }
+
   try {
-    const token = authHeader.split(' ')[1];
     req.user = authService.verifyAccessToken(token);
     next();
   } catch {

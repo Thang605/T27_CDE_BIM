@@ -21,8 +21,12 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
 
   if (res.status === 401) {
     // Token expired - try refresh or redirect to login
-    localStorage.removeItem('accessToken');
-    window.location.reload();
+    // Don't reload for dev/demo tokens to avoid infinite loop
+    const currentToken = getToken();
+    if (currentToken && currentToken !== 'dev-auto-token' && currentToken !== 'demo-token') {
+      localStorage.removeItem('accessToken');
+      window.location.reload();
+    }
     throw new Error('Session expired');
   }
 
@@ -89,6 +93,9 @@ export const documentsApi = {
 
   delete: (id: string) =>
     request(`/documents/${id}`, { method: 'DELETE' }),
+
+  getFileUrl: (id: string) =>
+    `${BASE_URL}/documents/${id}/file`,
 };
 
 // Fragments

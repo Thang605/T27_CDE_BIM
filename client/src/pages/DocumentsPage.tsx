@@ -1,7 +1,8 @@
 import { useState, useEffect, useCallback } from 'react'
-import { Upload, Search, Filter, Download, CheckCircle, XCircle, Eye, RefreshCw, Database, HardDrive, Box, X, Clock, FileText, GitBranch, Zap } from 'lucide-react'
+import { Upload, Search, Filter, Download, CheckCircle, XCircle, Eye, RefreshCw, Database, HardDrive, Box, X, Clock, FileText, GitBranch, Zap, FolderOpen } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import UploadDialog from '../components/UploadDialog'
+import FolderUploadDialog from '../components/FolderUploadDialog'
 import { documentsApi } from '../services/api'
 
 const MOCK_DOCS = [
@@ -33,6 +34,7 @@ export default function DocumentsPage() {
   const [search, setSearch] = useState('')
   const [filterDiscipline, setFilterDiscipline] = useState('')
   const [showUpload, setShowUpload] = useState(false)
+  const [showFolderUpload, setShowFolderUpload] = useState(false)
   const [docs, setDocs] = useState<any[]>(MOCK_DOCS)
   const [isLive, setIsLive] = useState(false)
   const [toast, setToast] = useState<{ msg: string; type: 'success' | 'error' } | null>(null)
@@ -107,6 +109,7 @@ export default function DocumentsPage() {
             <RefreshCw size={14} />
           </button>
           <button className="btn btn-primary" onClick={() => setShowUpload(true)}><Upload size={16} /> Upload tài liệu</button>
+          <button className="btn btn-secondary" onClick={() => setShowFolderUpload(true)} title="Upload toàn bộ thư mục chứa file IFC"><FolderOpen size={16} /> Upload thư mục</button>
         </div>
       </header>
       <div className="page-content animate-fadeIn">
@@ -196,8 +199,8 @@ export default function DocumentsPage() {
                             <Zap size={14} />
                           </button>
                         ) : (
-                          <button className="btn btn-ghost btn-sm" title="Xem 3D" style={{ color: 'var(--color-primary)' }}
-                            onClick={() => navigate('/viewer')}>
+                          <button className="btn btn-ghost btn-sm" title="Xem 3D (Load IFC trực tiếp)" style={{ color: 'var(--color-primary)' }}
+                            onClick={() => navigate(`/viewer?doc=${doc.id}&name=${encodeURIComponent(doc.nameCode)}`)}>
                             <Box size={14} />
                           </button>
                         )
@@ -225,6 +228,7 @@ export default function DocumentsPage() {
       </div>
 
       <UploadDialog open={showUpload} onClose={() => setShowUpload(false)} onUploaded={fetchDocs} />
+      <FolderUploadDialog open={showFolderUpload} onClose={() => setShowFolderUpload(false)} onUploaded={fetchDocs} />
 
       {/* Document Detail Drawer */}
       {selectedDoc && (

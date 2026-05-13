@@ -64,6 +64,16 @@ function Sidebar({ onLogout }: { onLogout: () => void }) {
 
 export default function App() {
   const [isAuthenticated, setIsAuthenticated] = useState(() => {
+    // DEV MODE: Auto-login with bim@abc-design.vn
+    if (import.meta.env.DEV && !localStorage.getItem('accessToken')) {
+      localStorage.setItem('accessToken', 'dev-auto-token')
+      localStorage.setItem('user', JSON.stringify({
+        name: 'BIM Manager',
+        role: 'BIM_MANAGER',
+        email: 'bim@abc-design.vn',
+      }))
+      return true
+    }
     return !!localStorage.getItem('accessToken')
   })
 

@@ -22,7 +22,9 @@
     "jsonwebtoken": "^9.0.2",
     "multer": "^1.4.5-lts.1",
     "nodemailer": "^6.9.16",
+    "three": "^0.184.0",
     "uuid": "^11.1.0",
+    "web-ifc": "^0.0.77",
     "zod": "^3.24.0"
   },
   "devDependencies": {

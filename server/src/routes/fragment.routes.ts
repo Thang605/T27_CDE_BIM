@@ -104,19 +104,51 @@ router.get('/with-documents', async (_req, res) => {
 });
 
 /**
+ * GET /api/fragments/:name/metadata
+ * Serve metadata (.json) for a fragment
+ */
+router.get('/:name/metadata', async (req, res) => {
+  const name = req.params.name as string;
+  const jsonPath = path.resolve(process.cwd(), '../fragments', `${name}.json`);
+  try {
+    await fs.access(jsonPath);
+    const data = await fs.readFile(jsonPath, 'utf-8');
+    res.json(JSON.parse(data));
+  } catch {
+    res.status(404).json({ error: 'Metadata not found' });
+  }
+});
+
+/**
  * GET /api/fragments/:name
- * Serve a .frag file for the viewer to load
+ * Serve a .glb or .ifc file for the viewer to load
  */
 router.get('/:name', async (req, res) => {
-  const fragPath = fragmentService.getFragPath(req.params.name);
+  const name = req.params.name as string;
+  const glbPath = path.resolve(process.cwd(), '../fragments', `${name}.glb`);
+  const ifcPath = path.resolve(process.cwd(), '../fragments', `${name}.ifc`);
+  
   try {
-    await fs.access(fragPath);
-    const stat = await fs.stat(fragPath);
+    let targetPath = '';
+    let format = '';
+    
+    try {
+      await fs.access(glbPath);
+      targetPath = glbPath;
+      format = 'glb';
+    } catch {
+      await fs.access(ifcPath);
+      targetPath = ifcPath;
+      format = 'ifc';
+    }
+
+    const stat = await fs.stat(targetPath);
     res.setHeader('Content-Type', 'application/octet-stream');
     res.setHeader('Content-Length', stat.size);
-    res.setHeader('Content-Disposition', `attachment; filename="${req.params.name}.frag"`);
-    res.setHeader('Cache-Control', 'public, max-age=31536000'); // Cache for 1 year (immutable content)
-    const data = await fs.readFile(fragPath);
+    res.setHeader('Content-Disposition', `attachment; filename="${name}.${format}"`);
+    res.setHeader('Cache-Control', 'public, max-age=31536000'); // Cache for 1 year
+    res.setHeader('X-Fragment-Format', format);
+    const data = await fs.readFile(targetPath);
     res.send(data);
   } catch {
     res.status(404).json({ error: 'Fragment not found' });
@@ -128,7 +160,7 @@ router.get('/:name', async (req, res) => {
  * Check if a fragment exists
  */
 router.get('/:name/check', async (req, res) => {
-  const exists = await fragmentService.hasFragment(req.params.name);
+  const exists = await fragmentService.hasFragment(req.params.name as string);
   res.json({ exists });
 });
 

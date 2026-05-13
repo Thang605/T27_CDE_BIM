@@ -26,7 +26,7 @@ projectRouter.get('/', async (_req: AuthRequest, res) => {
 projectRouter.get('/:id', async (req: AuthRequest, res) => {
   try {
     const project = await prisma.project.findUnique({
-      where: { id: req.params.id },
+      where: { id: req.params.id as string },
       include: {
         members: { include: { user: { select: { id: true, name: true, email: true, role: true } } } },
         _count: { select: { documents: true, issues: true } },

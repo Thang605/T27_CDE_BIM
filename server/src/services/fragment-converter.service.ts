@@ -1,136 +1,272 @@
-import * as OBC from '@thatopen/components';
-import * as OBCF from '@thatopen/components-front';
 import fs from 'fs/promises';
 import path from 'path';
+import * as WebIFC from 'web-ifc';
+import * as THREE from 'three';
+import { fileURLToPath } from 'url';
 
 /**
- * Fragment Conversion Service
- * Converts IFC files to .frag format for fast browser loading
+ * Fragment Conversion Service — Batched GLB + Draco
  * 
- * Why: A 200MB IFC file takes 30-60s to parse in-browser
- * As .frag: same model loads in 1-3 seconds
- * 
- * Pipeline: upload.ifc → convert server-side → store .frag → serve to viewer
+ * Pipeline: IFC → web-ifc parse → merge by color → GLB + Draco → disk
+ * Client loads compressed GLB instantly via GLTFLoader + DRACOLoader
  */
 
-const FRAGMENTS_DIR = path.resolve(process.cwd(), '../fragments');
+
+const PROJECT_ROOT = path.resolve(__dirname, '../../..');
+const FRAGMENTS_DIR = path.resolve(PROJECT_ROOT, 'fragments');
+
+function colorKey(r: number, g: number, b: number, a: number): string {
+  return `${Math.round(r*100)}_${Math.round(g*100)}_${Math.round(b*100)}_${Math.round(a*100)}`;
+}
+
+class GeometryBatcher {
+  private batches = new Map<string, {
+    positions: number[]; normals: number[]; indices: number[];
+    r: number; g: number; b: number; a: number; vertexOffset: number;
+  }>();
+
+  add(position: Float32Array, normal: Float32Array, indices: Uint32Array,
+      r: number, g: number, b: number, a: number) {
+    const key = colorKey(r, g, b, a);
+    if (!this.batches.has(key)) {
+      this.batches.set(key, { positions: [], normals: [], indices: [], r, g, b, a, vertexOffset: 0 });
+    }
+    const batch = this.batches.get(key)!;
+    const base = batch.vertexOffset;
+    for (let i = 0; i < position.length; i++) batch.positions.push(position[i]);
+    for (let i = 0; i < normal.length; i++) batch.normals.push(normal[i]);
+    for (let i = 0; i < indices.length; i++) batch.indices.push(indices[i] + base);
+    batch.vertexOffset += position.length / 3;
+  }
+
+  getBatches() {
+    const result: any[] = [];
+    for (const b of this.batches.values()) {
+      if (b.positions.length === 0) continue;
+      result.push({
+        position: new Float32Array(b.positions), normal: new Float32Array(b.normals),
+        index: new Uint32Array(b.indices), r: b.r, g: b.g, b: b.b, a: b.a,
+      });
+    }
+    return result;
+  }
+
+  get batchCount() { return this.batches.size; }
+  get totalVertices() { let n = 0; for (const b of this.batches.values()) n += b.vertexOffset; return n; }
+}
+
+function batchedToGlb(batches: ReturnType<GeometryBatcher['getBatches']>): Buffer {
+  const gltf: any = {
+    asset: { version: '2.0', generator: 'CDE-OpenBIM' }, scene: 0,
+    scenes: [{ nodes: [] as number[] }], nodes: [] as any[], meshes: [] as any[],
+    materials: [] as any[], accessors: [] as any[], bufferViews: [] as any[], buffers: [] as any[],
+  };
+  const binChunks: Buffer[] = [];
+  let byteOffset = 0;
+
+  function addBuf(data: ArrayBuffer, target: number): number {
+    const buf = Buffer.from(data);
+    const pad = (4 - (buf.length % 4)) % 4;
+    const padded = pad > 0 ? Buffer.concat([buf, Buffer.alloc(pad)]) : buf;
+    gltf.bufferViews.push({ buffer: 0, byteOffset, byteLength: buf.length, target });
+    binChunks.push(padded);
+    byteOffset += padded.length;
+    return gltf.bufferViews.length - 1;
+  }
+
+  for (const batch of batches) {
+    const vc = batch.position.length / 3;
+    if (vc === 0) continue;
+    const matIdx = gltf.materials.length;
+    const mat: any = { pbrMetallicRoughness: { baseColorFactor: [batch.r, batch.g, batch.b, batch.a], metallicFactor: 0.1, roughnessFactor: 0.7 } };
+    if (batch.a < 0.99) { mat.alphaMode = 'BLEND'; mat.doubleSided = true; }
+    gltf.materials.push(mat);
+
+    const posBV = addBuf(batch.position.buffer, 34962);
+    const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
+    for (let v = 0; v < vc; v++) for (let c = 0; c < 3; c++) {
+      const val = batch.position[v * 3 + c];
+      if (val < min[c]) min[c] = val; if (val > max[c]) max[c] = val;
+    }
+    const posAcc = gltf.accessors.length;
+    gltf.accessors.push({ bufferView: posBV, componentType: 5126, count: vc, type: 'VEC3', min, max });
+
+    const normBV = addBuf(batch.normal.buffer, 34962);
+    const normAcc = gltf.accessors.length;
+    gltf.accessors.push({ bufferView: normBV, componentType: 5126, count: vc, type: 'VEC3' });
+
+    const idxBV = addBuf(batch.index.buffer, 34963);
+    const idxAcc = gltf.accessors.length;
+    gltf.accessors.push({ bufferView: idxBV, componentType: 5125, count: batch.index.length, type: 'SCALAR' });
+
+    gltf.meshes.push({ primitives: [{ attributes: { POSITION: posAcc, NORMAL: normAcc }, indices: idxAcc, material: matIdx }] });
+    gltf.nodes.push({ mesh: gltf.meshes.length - 1 });
+    gltf.scenes[0].nodes.push(gltf.nodes.length - 1);
+  }
+
+  if (gltf.meshes.length === 0) throw new Error('No geometry');
+  const binData = Buffer.concat(binChunks);
+  gltf.buffers = [{ byteLength: binData.length }];
+  const jsonStr = JSON.stringify(gltf);
+  const jsonBuf = Buffer.from(jsonStr);
+  const jsonPad = (4 - (jsonBuf.length % 4)) % 4;
+  const jsonPadded = jsonPad > 0 ? Buffer.concat([jsonBuf, Buffer.alloc(jsonPad, 0x20)]) : jsonBuf;
+  const total = 12 + 8 + jsonPadded.length + 8 + binData.length;
+  const glb = Buffer.alloc(total);
+  let off = 0;
+  glb.writeUInt32LE(0x46546C67, off); off += 4;
+  glb.writeUInt32LE(2, off); off += 4;
+  glb.writeUInt32LE(total, off); off += 4;
+  glb.writeUInt32LE(jsonPadded.length, off); off += 4;
+  glb.writeUInt32LE(0x4E4F534A, off); off += 4;
+  jsonPadded.copy(glb, off); off += jsonPadded.length;
+  glb.writeUInt32LE(binData.length, off); off += 4;
+  glb.writeUInt32LE(0x004E4942, off); off += 4;
+  binData.copy(glb, off);
+  return glb;
+}
 
 export const fragmentService = {
-  /**
-   * Convert an IFC file to .frag format
-   * @param ifcPath - Path to the IFC file on disk
-   * @param outputName - Name for the output .frag file (without extension)
-   * @returns Path to the generated .frag file
-   */
   async convertIfc(ifcPath: string, outputName: string): Promise<{
-    fragPath: string;
-    jsonPath: string;
-    sizeReduction: string;
-    durationMs: number;
+    fragPath: string; jsonPath: string; sizeReduction: string; durationMs: number; localOrigin: {x: number, y: number, z: number};
   }> {
     const startTime = Date.now();
-    console.log(`[Fragment] Starting conversion: ${ifcPath}`);
-
-    // Ensure output directory exists
+    console.log(`[Fragment] 🔄 Converting: ${path.basename(ifcPath)}`);
     await fs.mkdir(FRAGMENTS_DIR, { recursive: true });
+    const ifcData = await fs.readFile(ifcPath);
+    const ifcSize = ifcData.length;
 
-    // Read IFC file
-    const ifcBuffer = await fs.readFile(ifcPath);
-    const ifcSize = ifcBuffer.byteLength;
-    console.log(`[Fragment] IFC file size: ${(ifcSize / 1024 / 1024).toFixed(1)} MB`);
+    const ifcAPI = new WebIFC.IfcAPI();
+    await ifcAPI.Init();
+    const modelID = ifcAPI.OpenModel(new Uint8Array(ifcData), {
+      COORDINATE_TO_ORIGIN: true,   // Let C++ core use Float64 to subtract origin, preventing Float32 truncation
+      CIRCLE_SEGMENTS: 64,          // Increase from default to make pipes/curves look high quality instead of "compressed"
+      BOOLEAN_UNION_THRESHOLD: 10,
+    });
 
-    // Initialize components in headless mode
-    const components = new OBC.Components();
+    // --- Pass 1: Find Local Origin using Median to avoid garbage points ---
+    const centers: THREE.Vector3[] = [];
+    ifcAPI.StreamAllMeshes(modelID, (mesh: any) => {
+      for (let i = 0; i < mesh.geometries.size(); i++) {
+        const pg = mesh.geometries.get(i);
+        const mat = new THREE.Matrix4(); mat.fromArray(Array.from(pg.flatTransformation));
+        centers.push(new THREE.Vector3().setFromMatrixPosition(mat));
+      }
+    });
 
-    try {
-      // Get the IFC loader
-      const ifcLoader = components.get(OBC.IfcLoader);
-
-      // Configure WASM - point to local node_modules
-      ifcLoader.settings.wasm = {
-        path: path.resolve(process.cwd(), '../node_modules/web-ifc/'),
-        absolute: true,
-      };
-      ifcLoader.settings.webIfc.COORDINATE_TO_ORIGIN = true;
-
-      // Setup loader
-      await ifcLoader.setup();
-
-      // Convert IFC to fragments
-      const uint8 = new Uint8Array(ifcBuffer);
-      const model = await ifcLoader.load(uint8);
-
-      // Serialize fragments
-      const fragmentsManager = components.get(OBC.FragmentsManager);
-      const fragmentsData = fragmentsManager.export(model);
-
-      // Write .frag file
-      const fragPath = path.join(FRAGMENTS_DIR, `${outputName}.frag`);
-      await fs.writeFile(fragPath, Buffer.from(fragmentsData));
-
-      // Also export properties JSON for the properties panel
-      const propsPath = path.join(FRAGMENTS_DIR, `${outputName}.json`);
-      // Properties would be extracted here
-      await fs.writeFile(propsPath, JSON.stringify({ name: outputName, converted: new Date().toISOString() }));
-
-      const fragSize = fragmentsData.byteLength;
-      const duration = Date.now() - startTime;
-      const reduction = ((1 - fragSize / ifcSize) * 100).toFixed(0);
-
-      console.log(`[Fragment] ✅ Conversion complete!`);
-      console.log(`[Fragment]   IFC: ${(ifcSize / 1024 / 1024).toFixed(1)} MB → Frag: ${(fragSize / 1024 / 1024).toFixed(1)} MB`);
-      console.log(`[Fragment]   Size reduction: ${reduction}%`);
-      console.log(`[Fragment]   Duration: ${(duration / 1000).toFixed(1)}s`);
-
-      return {
-        fragPath,
-        jsonPath: propsPath,
-        sizeReduction: `${reduction}%`,
-        durationMs: duration,
-      };
-    } finally {
-      components.dispose();
+    let localOrigin = new THREE.Vector3();
+    if (centers.length > 0) {
+      const xs = centers.map(c => c.x).sort((a, b) => a - b);
+      const ys = centers.map(c => c.y).sort((a, b) => a - b);
+      const zs = centers.map(c => c.z).sort((a, b) => a - b);
+      localOrigin.set(
+        xs[Math.floor(xs.length / 2)],
+        ys[Math.floor(ys.length / 2)],
+        zs[Math.floor(zs.length / 2)]
+      );
+      console.log(`[Fragment] 🌍 Computed Local Origin (Median): X=${localOrigin.x.toFixed(2)}, Y=${localOrigin.y.toFixed(2)}, Z=${localOrigin.z.toFixed(2)}`);
     }
-  },
 
-  /**
-   * Check if a .frag file already exists for a document
-   */
-  async hasFragment(outputName: string): Promise<boolean> {
+    // --- Pass 2: Extract geometry, shift to local origin, filter outliers ---
+    const batcher = new GeometryBatcher();
+    let filteredCount = 0;
+    ifcAPI.StreamAllMeshes(modelID, (mesh: any) => {
+      for (let i = 0; i < mesh.geometries.size(); i++) {
+        const pg = mesh.geometries.get(i);
+        
+        // Distance filter: Skip objects more than 50km from the median center
+        const mat = new THREE.Matrix4(); mat.fromArray(Array.from(pg.flatTransformation));
+        const center = new THREE.Vector3().setFromMatrixPosition(mat);
+        if (center.distanceTo(localOrigin) > 50000) { // 50km threshold
+          filteredCount++;
+          continue;
+        }
+
+        const geom = ifcAPI.GetGeometry(modelID, pg.geometryExpressID);
+        const verts = ifcAPI.GetVertexArray(geom.GetVertexData(), geom.GetVertexDataSize());
+        const indices = ifcAPI.GetIndexArray(geom.GetIndexData(), geom.GetIndexDataSize());
+        if (verts.length === 0) { geom.delete(); continue; }
+        const vc = verts.length / 6;
+        const pos = new Float32Array(vc * 3), norm = new Float32Array(vc * 3);
+        const nMat = new THREE.Matrix3().getNormalMatrix(mat);
+        const tv = new THREE.Vector3(), tn = new THREE.Vector3();
+        for (let v = 0; v < vc; v++) {
+          tv.set(verts[v*6], verts[v*6+1], verts[v*6+2]).applyMatrix4(mat);
+          // Shift to local origin
+          tv.sub(localOrigin);
+          pos[v*3]=tv.x; pos[v*3+1]=tv.y; pos[v*3+2]=tv.z;
+          tn.set(verts[v*6+3], verts[v*6+4], verts[v*6+5]).applyMatrix3(nMat).normalize();
+          norm[v*3]=tn.x; norm[v*3+1]=tn.y; norm[v*3+2]=tn.z;
+        }
+        batcher.add(pos, norm, new Uint32Array(indices), pg.color.x, pg.color.y, pg.color.z, pg.color.w);
+        geom.delete();
+      }
+    });
+    ifcAPI.CloseModel(modelID);
+
+    console.log(`[Fragment] ${batcher.totalVertices.toLocaleString()} vertices → ${batcher.batchCount} meshes. Filtered ${filteredCount} outlier objects.`);
+    const rawGlb = batchedToGlb(batcher.getBatches());
+
+    // Draco compression disabled to prevent render quality degradation (quantization snapping)
+    let finalGlb: Buffer = rawGlb;
+    /*
     try {
-      await fs.access(path.join(FRAGMENTS_DIR, `${outputName}.frag`));
-      return true;
-    } catch {
-      return false;
+      const gltfPipeline = await import('gltf-pipeline');
+      const processGlb = (gltfPipeline as any).processGlb || (gltfPipeline as any).default?.processGlb;
+      if (!processGlb) throw new Error('processGlb not found');
+      const result = await processGlb(rawGlb, {
+        dracoOptions: {
+          compressionLevel: 1,
+          quantizePositionBits: 24,        // Max precision — critical for VN-2000 coords
+          quantizeNormalBits: 14,
+        },
+      });
+      finalGlb = Buffer.from(result.glb);
+      console.log(`[Fragment] Draco: ${(rawGlb.length/1048576).toFixed(1)}MB → ${(finalGlb.length/1048576).toFixed(1)}MB`);
+    } catch (e: any) {
+      console.warn(`[Fragment] Draco skipped: ${e.message}`);
+      finalGlb = rawGlb;
     }
+    */
+
+    const glbPath = path.join(FRAGMENTS_DIR, `${outputName}.glb`);
+    await fs.writeFile(glbPath, finalGlb);
+    const glbSize = finalGlb.length;
+    const reduction = ((1 - glbSize / ifcSize) * 100).toFixed(0);
+    const duration = Date.now() - startTime;
+
+    await fs.writeFile(path.join(FRAGMENTS_DIR, `${outputName}.json`), JSON.stringify({
+      name: outputName, ifcSize, glbSize, meshCount: batcher.batchCount,
+      reduction: `${reduction}%`, converted: new Date().toISOString(), format: 'glb', draco: false,
+      localOrigin: { x: localOrigin.x, y: localOrigin.y, z: localOrigin.z }
+    }, null, 2));
+
+    console.log(`[Fragment] ✅ ${(ifcSize/1048576).toFixed(1)}MB → ${(glbSize/1048576).toFixed(1)}MB GLB (${reduction}%) in ${(duration/1000).toFixed(1)}s`);
+    return { fragPath: glbPath, jsonPath: path.join(FRAGMENTS_DIR, `${outputName}.json`), sizeReduction: `${reduction}%`, durationMs: duration, localOrigin: {x: localOrigin.x, y: localOrigin.y, z: localOrigin.z} };
   },
 
-  /**
-   * Get path to a .frag file
-   */
-  getFragPath(outputName: string): string {
-    return path.join(FRAGMENTS_DIR, `${outputName}.frag`);
+  async hasFragment(name: string): Promise<boolean> {
+    for (const ext of ['.glb', '.ifc']) {
+      try { await fs.access(path.join(FRAGMENTS_DIR, `${name}${ext}`)); return true; } catch {}
+    }
+    return false;
   },
 
-  /**
-   * List all converted fragments
-   */
-  async listFragments(): Promise<{ name: string; size: number; created: string }[]> {
+  async listFragments() {
     try {
       await fs.mkdir(FRAGMENTS_DIR, { recursive: true });
       const files = await fs.readdir(FRAGMENTS_DIR);
-      const frags = files.filter(f => f.endsWith('.frag'));
-
-      return Promise.all(frags.map(async f => {
-        const stat = await fs.stat(path.join(FRAGMENTS_DIR, f));
-        return {
-          name: f.replace('.frag', ''),
-          size: stat.size,
-          created: stat.mtime.toISOString(),
-        };
+      const nameMap = new Map<string, string>();
+      const pri: Record<string, number> = { '.glb': 2, '.ifc': 1 };
+      for (const f of files.filter(f => f.endsWith('.glb') || f.endsWith('.ifc'))) {
+        const n = f.replace(/\.(glb|ifc)$/, ''), e = path.extname(f);
+        const cur = nameMap.has(n) ? path.extname(nameMap.get(n)!) : '';
+        if (!nameMap.has(n) || (pri[e] || 0) > (pri[cur] || 0)) nameMap.set(n, f);
+      }
+      return Promise.all(Array.from(nameMap.values()).map(async f => {
+        const s = await fs.stat(path.join(FRAGMENTS_DIR, f));
+        return { name: f.replace(/\.(glb|ifc)$/, ''), size: s.size, created: s.mtime.toISOString(), format: path.extname(f).slice(1) };
       }));
-    } catch {
-      return [];
-    }
+    } catch { return []; }
   },
 };

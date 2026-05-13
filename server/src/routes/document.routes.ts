@@ -221,7 +221,7 @@ documentRouter.post('/upload', upload.single('file'), async (req: AuthRequest, r
 // GET /api/documents/:id/download - Download file
 documentRouter.get('/:id/download', async (req: AuthRequest, res) => {
   try {
-    const doc = await prisma.document.findUnique({ where: { id: req.params.id } });
+    const doc = await prisma.document.findUnique({ where: { id: req.params.id as string } });
     if (!doc) { res.status(404).json({ error: 'Not found' }); return; }
 
     const filePath = (doc as any).filePath;
@@ -248,7 +248,7 @@ documentRouter.get('/:id/download', async (req: AuthRequest, res) => {
 // Requires 'document:approve' permission (BIM_MANAGER, ADMIN only)
 documentRouter.patch('/:id/status', requirePermission('document:approve') as any, async (req: AuthRequest, res) => {
   try {
-    const { id } = req.params;
+    const id = req.params.id as string;
     const { status } = req.body as { status: DocumentStatus };
 
     const document = await prisma.document.update({
@@ -272,7 +272,7 @@ documentRouter.patch('/:id/status', requirePermission('document:approve') as any
 documentRouter.get('/:id/versions', async (req: AuthRequest, res) => {
   try {
     const versions = await prisma.documentVersion.findMany({
-      where: { documentId: req.params.id },
+      where: { documentId: req.params.id as string },
       orderBy: { createdAt: 'desc' },
     });
     res.json(versions);
@@ -284,7 +284,7 @@ documentRouter.get('/:id/versions', async (req: AuthRequest, res) => {
 // POST /api/documents/:id/revise - Upload new revision
 documentRouter.post('/:id/revise', async (req: AuthRequest, res) => {
   try {
-    const { id } = req.params;
+    const id = req.params.id as string;
     const { driveFileId, fileSize, comment } = req.body;
 
     const doc = await prisma.document.findUnique({ where: { id } });
@@ -325,7 +325,7 @@ documentRouter.post('/:id/revise', async (req: AuthRequest, res) => {
 documentRouter.get('/:id', async (req: AuthRequest, res) => {
   try {
     const doc = await prisma.document.findUnique({
-      where: { id: req.params.id },
+      where: { id: req.params.id as string },
       include: {
         uploader: { select: { id: true, name: true, email: true } },
         project: { select: { id: true, name: true, code: true } },
@@ -343,7 +343,7 @@ documentRouter.get('/:id', async (req: AuthRequest, res) => {
 documentRouter.get('/:id/fragment-status', async (req: AuthRequest, res) => {
   try {
     const doc = await prisma.document.findUnique({
-      where: { id: req.params.id },
+      where: { id: req.params.id as string },
       select: { nameCode: true, isFragReady: true, fragFileId: true, fileName: true },
     });
     if (!doc) { res.status(404).json({ error: 'Document not found' }); return; }
@@ -363,7 +363,7 @@ documentRouter.get('/:id/fragment-status', async (req: AuthRequest, res) => {
 // POST /api/documents/:id/convert - Manually trigger fragment conversion
 documentRouter.post('/:id/convert', async (req: AuthRequest, res) => {
   try {
-    const doc = await prisma.document.findUnique({ where: { id: req.params.id } });
+    const doc = await prisma.document.findUnique({ where: { id: req.params.id as string } });
     if (!doc) { res.status(404).json({ error: 'Document not found' }); return; }
 
     const filePath = (doc as any).filePath;
@@ -408,7 +408,7 @@ documentRouter.delete('/:id', async (req: AuthRequest, res) => {
       return;
     }
 
-    const doc = await prisma.document.findUnique({ where: { id: req.params.id } });
+    const doc = await prisma.document.findUnique({ where: { id: req.params.id as string } });
     if (!doc) { res.status(404).json({ error: 'Document not found' }); return; }
 
     // Delete file from disk if exists
@@ -422,7 +422,7 @@ documentRouter.delete('/:id', async (req: AuthRequest, res) => {
       await fs.unlink(doc.fragFileId).catch(() => {});
     }
 
-    await prisma.document.delete({ where: { id: req.params.id } });
+    await prisma.document.delete({ where: { id: req.params.id as string } });
     res.json({ deleted: true });
   } catch (err: any) {
     res.status(500).json({ error: err.message });

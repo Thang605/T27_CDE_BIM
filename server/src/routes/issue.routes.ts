@@ -79,7 +79,7 @@ issueRouter.post('/', requirePermission('issue:create') as any, async (req: Auth
 // ENGINEER can edit, but only BIM_MANAGER/ADMIN can close
 issueRouter.patch('/:id', async (req: AuthRequest, res) => {
   try {
-    const { id } = req.params;
+    const id = req.params.id as string;
     const { title, description, status, priority, assigneeId, dueDate } = req.body;
 
     const issue = await prisma.issue.update({
@@ -105,7 +105,7 @@ issueRouter.post('/:id/comments', async (req: AuthRequest, res) => {
   try {
     const comment = await prisma.comment.create({
       data: {
-        issueId: req.params.id,
+        issueId: req.params.id as string,
         userId: req.user!.userId,
         content: req.body.content,
       },
@@ -121,7 +121,7 @@ issueRouter.post('/:id/comments', async (req: AuthRequest, res) => {
 issueRouter.get('/:id/comments', async (req: AuthRequest, res) => {
   try {
     const comments = await prisma.comment.findMany({
-      where: { issueId: req.params.id },
+      where: { issueId: req.params.id as string },
       orderBy: { createdAt: 'asc' },
       include: { user: { select: { id: true, name: true } } },
     });
