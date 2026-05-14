@@ -3,8 +3,16 @@ import jwt from 'jsonwebtoken';
 import prisma from '../config/database.js';
 import type { UserRole } from '@prisma/client';
 
-const JWT_SECRET = process.env.JWT_SECRET || 'dev-secret';
-const JWT_REFRESH_SECRET = process.env.JWT_REFRESH_SECRET || 'dev-refresh-secret';
+function getSecret(name: string, fallback: string): string {
+  const value = process.env[name];
+  if (!value && process.env.NODE_ENV === 'production') {
+    throw new Error(`${name} is required in production environment`);
+  }
+  return value || fallback;
+}
+
+const JWT_SECRET = getSecret('JWT_SECRET', 'dev-secret');
+const JWT_REFRESH_SECRET = getSecret('JWT_REFRESH_SECRET', 'dev-refresh-secret');
 
 export interface TokenPayload {
   userId: string;
@@ -13,7 +21,7 @@ export interface TokenPayload {
 }
 
 export const authService = {
-  async register(email: string, password: string, name: string, role: UserRole = 'ENGINEER') {
+  async register(email: string, password: string, name: string, role: UserRole = 'VIEWER') {
     const existing = await prisma.user.findUnique({ where: { email } });
     if (existing) throw new Error('Email already registered');
 

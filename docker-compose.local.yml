@@ -1,0 +1,100 @@
+# CDE-OpenBIM Local Production Docker Compose
+# Usage: docker compose -f docker-compose.local.yml up -d
+
+services:
+  # ===== Database =====
+  postgres:
+    image: postgres:16-alpine
+    container_name: cde-postgres-local
+    restart: always
+    environment:
+      POSTGRES_DB: cde_openbim
+      POSTGRES_USER: cde_admin
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-cde_secure_2026}
+    volumes:
+      - pgdata-local:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cde_admin -d cde_openbim"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - cde-net-local
+
+  # ===== Redis (cache + queue) =====
+  redis:
+    image: redis:7-alpine
+    container_name: cde-redis-local
+    restart: always
+    command: redis-server --maxmemory 128mb --maxmemory-policy allkeys-lru
+    volumes:
+      - redisdata-local:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+    networks:
+      - cde-net-local
+
+  # ===== Backend API =====
+  server:
+    build:
+      context: .
+      dockerfile: server/Dockerfile
+    container_name: cde-server-local
+    restart: always
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: 3001
+      DATABASE_URL: postgresql://cde_admin:${DB_PASSWORD:-cde_secure_2026}@postgres:5432/cde_openbim
+      REDIS_URL: redis://redis:6379
+      JWT_SECRET: ${JWT_SECRET:-dev-jwt-secret-key-cde-openbim-2026}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:-dev-jwt-refresh-secret-key-cde-openbim-2026}
+    volumes:
+      - uploads-local:/app/uploads
+      - fragments-local:/app/fragments
+    networks:
+      - cde-net-local
+
+  # ===== Frontend (Nginx static) =====
+  client:
+    build:
+      context: .
+      dockerfile: client/Dockerfile
+    container_name: cde-client-local
+    restart: always
+    depends_on:
+      - server
+    networks:
+      - cde-net-local
+
+  # ===== Nginx Reverse Proxy =====
+  nginx:
+    image: nginx:alpine
+    container_name: cde-nginx-local
+    restart: always
+    ports:
+      - "80:80"
+    depends_on:
+      - server
+      - client
+    volumes:
+      - ./nginx/nginx.local.conf:/etc/nginx/nginx.conf:ro
+    networks:
+      - cde-net-local
+
+volumes:
+  pgdata-local:
+  redisdata-local:
+  uploads-local:
+  fragments-local:
+
+networks:
+  cde-net-local:
+    driver: bridge

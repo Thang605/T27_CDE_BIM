@@ -6,12 +6,15 @@ export const authRouter = Router();
 // POST /api/auth/register
 authRouter.post('/register', async (req, res) => {
   try {
-    const { email, password, name, role } = req.body;
+    const { email, password, name } = req.body;
+    // Note: role is intentionally NOT accepted from public registration
+    // to prevent privilege escalation. All new users default to VIEWER.
+    // Only ADMIN can assign roles via user management.
     if (!email || !password || !name) {
       res.status(400).json({ error: 'Email, password, and name are required' });
       return;
     }
-    const result = await authService.register(email, password, name, role);
+    const result = await authService.register(email, password, name);
     res.status(201).json(result);
   } catch (err: any) {
     res.status(400).json({ error: err.message });

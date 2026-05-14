@@ -2,13 +2,15 @@ import { Router } from 'express';
 import { authMiddleware, requireRole, requirePermission, type AuthRequest } from '../middleware/auth.middleware.js';
 import { namingService } from '../services/naming.service.js';
 import { fragmentService } from '../services/fragment-converter.service.js';
+import { workflowService } from '../services/workflow.service.js';
 import prisma from '../config/database.js';
 import type { Discipline, DocumentStatus } from '@prisma/client';
+import { z } from 'zod';
 import multer from 'multer';
 import path from 'path';
 import fs from 'fs/promises';
 
-const UPLOADS_DIR = path.resolve(process.cwd(), '../uploads/documents');
+const UPLOADS_DIR = path.resolve(process.cwd(), 'uploads/documents');
 
 // Configure multer for file storage
 const storage = multer.diskStorage({
@@ -38,7 +40,7 @@ documentRouter.get('/', async (req: AuthRequest, res) => {
     const { projectId, discipline, status, page = '1', limit = '20' } = req.query;
     const skip = (Number(page) - 1) * Number(limit);
 
-    const where: any = {};
+    const where: Record<string, unknown> = {};
     if (projectId) where.projectId = projectId;
     if (discipline) where.discipline = discipline;
     if (status) where.status = status;
@@ -99,9 +101,19 @@ documentRouter.post('/', async (req: AuthRequest, res) => {
       return;
     }
 
+    let finalProjectId = projectId;
+    if (!finalProjectId) {
+      const defaultProject = await prisma.project.findFirst();
+      if (!defaultProject) {
+        res.status(400).json({ error: 'No project found in database' });
+        return;
+      }
+      finalProjectId = defaultProject.id;
+    }
+
     const document = await prisma.document.create({
       data: {
-        projectId,
+        projectId: finalProjectId,
         zoneId,
         nameCode,
         discipline: discipline as Discipline,
@@ -145,6 +157,16 @@ documentRouter.post('/upload', upload.single('file'), async (req: AuthRequest, r
       return;
     }
 
+    let finalProjectId = projectId;
+    if (!finalProjectId) {
+      const defaultProject = await prisma.project.findFirst();
+      if (!defaultProject) {
+        res.status(400).json({ error: 'No project found in database' });
+        return;
+      }
+      finalProjectId = defaultProject.id;
+    }
+
     // Rename file to ISO 19650 name
     const ext = path.extname(file.originalname);
     const newFilename = `${nameCode}${ext}`;
@@ -164,7 +186,7 @@ documentRouter.post('/upload', upload.single('file'), async (req: AuthRequest, r
 
     const document = await prisma.document.create({
       data: {
-        projectId,
+        projectId: finalProjectId,
         nameCode,
         discipline: discipline as Discipline,
         level: level || 'L00',
@@ -246,21 +268,35 @@ documentRouter.get('/:id/download', async (req: AuthRequest, res) => {
 
 // PATCH /api/documents/:id/status - Update document status (approval workflow)
 // Requires 'document:approve' permission (BIM_MANAGER, ADMIN only)
+const statusUpdateSchema = z.object({
+  status: z.enum(['WIP', 'PENDING', 'APPROVED', 'PUBLISHED', 'REJECTED']),
+  reason: z.string().optional(),
+});
+
 documentRouter.patch('/:id/status', requirePermission('document:approve') as any, async (req: AuthRequest, res) => {
   try {
     const id = req.params.id as string;
-    const { status } = req.body as { status: DocumentStatus };
+    const parsed = statusUpdateSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: 'Invalid status', details: parsed.error.flatten() });
+      return;
+    }
+    const { status, reason } = parsed.data;
 
-    const document = await prisma.document.update({
-      where: { id },
-      data: {
-        status,
-        updatedAt: new Date(),
-      },
-    });
-
-    // TODO: If status === 'APPROVED', move file from 01_WIP to 02_SHARED on Google Drive
-    // TODO: Send email notification
+    // Use workflow service for proper state validation + side effects
+    let document;
+    if (status === 'APPROVED') {
+      document = await workflowService.approveDocument(id, req.user!.userId);
+    } else if (status === 'REJECTED') {
+      document = await workflowService.rejectDocument(id, req.user!.userId, reason || 'Không đạt yêu cầu');
+    } else if (status === 'PENDING') {
+      document = await workflowService.submitForReview(id, req.user!.userId);
+    } else if (status === 'PUBLISHED') {
+      document = await workflowService.publishDocument(id);
+    } else {
+      // Direct update for WIP
+      document = await prisma.document.update({ where: { id }, data: { status } });
+    }
 
     res.json(document);
   } catch (err: any) {
@@ -398,16 +434,9 @@ documentRouter.post('/:id/convert', async (req: AuthRequest, res) => {
   }
 });
 
-// DELETE /api/documents/:id - Delete document (Admin/BIM_MANAGER only)
-documentRouter.delete('/:id', async (req: AuthRequest, res) => {
+// DELETE /api/documents/:id - Delete document (BIM_MANAGER/ADMIN only)
+documentRouter.delete('/:id', requirePermission('document:delete') as any, async (req: AuthRequest, res) => {
   try {
-    // Permission check via requirePermission middleware instead of inline
-    const userRole = req.user?.role;
-    if (userRole !== 'ADMIN' && userRole !== 'BIM_MANAGER') {
-      res.status(403).json({ error: 'Permission denied: document:delete', required: 'document:delete', yourRole: userRole });
-      return;
-    }
-
     const doc = await prisma.document.findUnique({ where: { id: req.params.id as string } });
     if (!doc) { res.status(404).json({ error: 'Document not found' }); return; }
 

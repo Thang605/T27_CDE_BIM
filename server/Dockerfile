@@ -14,8 +14,8 @@ RUN apk add --no-cache dumb-init
 COPY --from=builder /app/node_modules ./node_modules
 COPY --from=builder /app/server/dist ./dist
 COPY --from=builder /app/server/prisma ./prisma
-COPY --from=builder /app/server/node_modules/.prisma ./node_modules/.prisma
-RUN mkdir -p /app/uploads /app/fragments
+
+RUN mkdir -p /app/uploads /app/fragments && chown -R node:node /app/uploads /app/fragments
 EXPOSE 3001
 USER node
 ENTRYPOINT ["dumb-init", "--"]

@@ -12,7 +12,7 @@ import { fileURLToPath } from 'url';
  */
 
 
-const PROJECT_ROOT = path.resolve(__dirname, '../../..');
+const PROJECT_ROOT = process.cwd();
 const FRAGMENTS_DIR = path.resolve(PROJECT_ROOT, 'fragments');
 
 function colorKey(r: number, g: number, b: number, a: number): string {
@@ -83,10 +83,14 @@ function batchedToGlb(batches: ReturnType<GeometryBatcher['getBatches']>): Buffe
     gltf.materials.push(mat);
 
     const posBV = addBuf(batch.position.buffer, 34962);
-    const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
+    let min = [batch.position[0]||0, batch.position[1]||0, batch.position[2]||0];
+    let max = [batch.position[0]||0, batch.position[1]||0, batch.position[2]||0];
     for (let v = 0; v < vc; v++) for (let c = 0; c < 3; c++) {
       const val = batch.position[v * 3 + c];
-      if (val < min[c]) min[c] = val; if (val > max[c]) max[c] = val;
+      if (!isNaN(val) && isFinite(val)) {
+        if (val < min[c]) min[c] = val; 
+        if (val > max[c]) max[c] = val;
+      }
     }
     const posAcc = gltf.accessors.length;
     gltf.accessors.push({ bufferView: posBV, componentType: 5126, count: vc, type: 'VEC3', min, max });
@@ -139,53 +143,72 @@ export const fragmentService = {
     const ifcAPI = new WebIFC.IfcAPI();
     await ifcAPI.Init();
     const modelID = ifcAPI.OpenModel(new Uint8Array(ifcData), {
-      COORDINATE_TO_ORIGIN: true,   // Let C++ core use Float64 to subtract origin, preventing Float32 truncation
-      CIRCLE_SEGMENTS: 64,          // Increase from default to make pipes/curves look high quality instead of "compressed"
+      COORDINATE_TO_ORIGIN: false,  // Must be false to get true placement matrices
+      CIRCLE_SEGMENTS: 64,
       BOOLEAN_UNION_THRESHOLD: 10,
     });
 
-    // --- Pass 1: Find Local Origin using Median to avoid garbage points ---
-    const centers: THREE.Vector3[] = [];
+    // --- Pass 1: Find Local Origin from actual vertices to bypass Identity matrix bugs ---
+    let localOrigin = new THREE.Vector3();
+    let found = false;
     ifcAPI.StreamAllMeshes(modelID, (mesh: any) => {
+      if (found) return;
       for (let i = 0; i < mesh.geometries.size(); i++) {
         const pg = mesh.geometries.get(i);
         const mat = new THREE.Matrix4(); mat.fromArray(Array.from(pg.flatTransformation));
-        centers.push(new THREE.Vector3().setFromMatrixPosition(mat));
+        if (mat.elements.some(e => isNaN(e) || !isFinite(e))) continue;
+        
+        const geom = ifcAPI.GetGeometry(modelID, pg.geometryExpressID);
+        const rawVerts = ifcAPI.GetVertexArray(geom.GetVertexData(), geom.GetVertexDataSize());
+        if (rawVerts.length >= 3) {
+          const tv = new THREE.Vector3(rawVerts[0], rawVerts[1], rawVerts[2]).applyMatrix4(mat);
+          if (!isNaN(tv.x) && isFinite(tv.x) && (Math.abs(tv.x) > 100 || Math.abs(tv.y) > 100)) {
+            localOrigin.copy(tv);
+            found = true;
+            geom.delete();
+            break;
+          }
+        }
+        geom.delete();
       }
     });
 
-    let localOrigin = new THREE.Vector3();
-    if (centers.length > 0) {
-      const xs = centers.map(c => c.x).sort((a, b) => a - b);
-      const ys = centers.map(c => c.y).sort((a, b) => a - b);
-      const zs = centers.map(c => c.z).sort((a, b) => a - b);
-      localOrigin.set(
-        xs[Math.floor(xs.length / 2)],
-        ys[Math.floor(ys.length / 2)],
-        zs[Math.floor(zs.length / 2)]
-      );
-      console.log(`[Fragment] 🌍 Computed Local Origin (Median): X=${localOrigin.x.toFixed(2)}, Y=${localOrigin.y.toFixed(2)}, Z=${localOrigin.z.toFixed(2)}`);
+    if (found) {
+      console.log(`[Fragment] 🌍 Computed Local Origin (First Vertex): X=${localOrigin.x.toFixed(2)}, Y=${localOrigin.y.toFixed(2)}, Z=${localOrigin.z.toFixed(2)}`);
     }
 
     // --- Pass 2: Extract geometry, shift to local origin, filter outliers ---
     const batcher = new GeometryBatcher();
     let filteredCount = 0;
+    const extractedGeoms = new Map<number, { verts: Float32Array, indices: Uint32Array }>();
+
     ifcAPI.StreamAllMeshes(modelID, (mesh: any) => {
       for (let i = 0; i < mesh.geometries.size(); i++) {
         const pg = mesh.geometries.get(i);
         
-        // Distance filter: Skip objects more than 50km from the median center
+        // Filter invalid matrices
         const mat = new THREE.Matrix4(); mat.fromArray(Array.from(pg.flatTransformation));
-        const center = new THREE.Vector3().setFromMatrixPosition(mat);
-        if (center.distanceTo(localOrigin) > 50000) { // 50km threshold
+        if (mat.elements.some(e => isNaN(e) || !isFinite(e))) {
           filteredCount++;
           continue;
         }
 
-        const geom = ifcAPI.GetGeometry(modelID, pg.geometryExpressID);
-        const verts = ifcAPI.GetVertexArray(geom.GetVertexData(), geom.GetVertexDataSize());
-        const indices = ifcAPI.GetIndexArray(geom.GetIndexData(), geom.GetIndexDataSize());
-        if (verts.length === 0) { geom.delete(); continue; }
+        let rawData = extractedGeoms.get(pg.geometryExpressID);
+        if (!rawData) {
+          const geom = ifcAPI.GetGeometry(modelID, pg.geometryExpressID);
+          const rawVerts = ifcAPI.GetVertexArray(geom.GetVertexData(), geom.GetVertexDataSize());
+          const rawIdx = ifcAPI.GetIndexArray(geom.GetIndexData(), geom.GetIndexDataSize());
+          rawData = {
+            verts: new Float32Array(rawVerts),
+            indices: new Uint32Array(rawIdx)
+          };
+          extractedGeoms.set(pg.geometryExpressID, rawData);
+          geom.delete();
+        }
+
+        const { verts, indices } = rawData;
+        if (verts.length === 0 || indices.length % 3 !== 0) continue; // Skip empty or non-triangle geometries
+
         const vc = verts.length / 6;
         const pos = new Float32Array(vc * 3), norm = new Float32Array(vc * 3);
         const nMat = new THREE.Matrix3().getNormalMatrix(mat);
@@ -198,8 +221,7 @@ export const fragmentService = {
           tn.set(verts[v*6+3], verts[v*6+4], verts[v*6+5]).applyMatrix3(nMat).normalize();
           norm[v*3]=tn.x; norm[v*3+1]=tn.y; norm[v*3+2]=tn.z;
         }
-        batcher.add(pos, norm, new Uint32Array(indices), pg.color.x, pg.color.y, pg.color.z, pg.color.w);
-        geom.delete();
+        batcher.add(pos, norm, indices, pg.color.x, pg.color.y, pg.color.z, pg.color.w);
       }
     });
     ifcAPI.CloseModel(modelID);

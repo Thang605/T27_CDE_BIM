@@ -16,6 +16,7 @@ build/
 # IDE
 .vscode/
 .idea/
+.gemini/
 
 # OS
 .DS_Store
@@ -38,3 +39,12 @@ client/public/sample.ifc
 
 # Vite
 client/node_modules/.vite/
+
+# Binaries
+*.exe
+ngrok*
+
+# Input Files
+INPUT/
+INPUT 2/
+

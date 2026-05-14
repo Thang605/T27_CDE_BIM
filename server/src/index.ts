@@ -2,12 +2,10 @@ import dotenv from 'dotenv';
 dotenv.config({ path: '../.env' });
 dotenv.config(); // Also try local .env
 
-// BigInt JSON serialization
-(BigInt.prototype as any).toJSON = function () {
-  return Number(this);
-};
 import express from 'express';
 import cors from 'cors';
+import path from 'path';
+import fs from 'fs';
 import { authRouter } from './routes/auth.routes.js';
 import { documentRouter } from './routes/document.routes.js';
 import { issueRouter } from './routes/issue.routes.js';
@@ -15,6 +13,10 @@ import { fragmentRouter } from './routes/fragment.routes.js';
 import { dashboardRouter } from './routes/dashboard.routes.js';
 import { projectRouter } from './routes/project.routes.js';
 import prisma from './config/database.js';
+
+// BigInt JSON serialization — safe replacer instead of prototype mutation
+const bigIntReplacer = (_key: string, value: unknown) =>
+  typeof value === 'bigint' ? Number(value) : value;
 
 const app = express();
 const PORT = process.env.PORT || 3001;
@@ -27,6 +29,15 @@ app.use(cors({
 }));
 app.use(express.json({ limit: '50mb' }));
 app.use(express.urlencoded({ extended: true }));
+
+// Override res.json to handle BigInt serialization
+app.use((_req, res, next) => {
+  const originalJson = res.json.bind(res);
+  res.json = (body: unknown) => {
+    return originalJson(JSON.parse(JSON.stringify(body, bigIntReplacer)));
+  };
+  next();
+});
 
 // Health check with database ping
 app.get('/api/health', async (_req, res) => {
@@ -53,14 +64,13 @@ app.use('/api/issues', issueRouter);
 app.use('/api/fragments', fragmentRouter);
 app.use('/api/dashboard', dashboardRouter);
 app.use('/api/projects', projectRouter);
+
 // Serve uploads directory
-import path from 'path';
-app.use('/uploads', express.static(path.resolve(process.cwd(), '../uploads')));
+app.use('/uploads', express.static(path.resolve(process.cwd(), 'uploads')));
 
 // Production: serve frontend static files from client/dist
 // This allows single-port deployment (API + Frontend on port 3001)
 const clientDist = path.resolve(process.cwd(), '../client/dist');
-import fs from 'fs';
 if (fs.existsSync(clientDist)) {
   console.log(`📦 Serving frontend from ${clientDist}`);
   app.use(express.static(clientDist));

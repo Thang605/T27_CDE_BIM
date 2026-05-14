@@ -40,34 +40,18 @@ export function useViewer(containerRef: React.RefObject<HTMLDivElement | null>) 
     localOrigins: {},
   });
 
-  // Auto zoom helper - handles models of any size (buildings to 10km roads)
+  // Keep a ref to localOrigins to avoid stale closure in the click handler
+  const localOriginsRef = useRef(state.localOrigins);
+  useEffect(() => {
+    localOriginsRef.current = state.localOrigins;
+  }, [state.localOrigins]);
+
+  // Auto zoom helper
   const autoZoomToModel = useCallback((object: THREE.Object3D) => {
     if (!worldRef.current) return;
     try {
-      const box = new THREE.Box3().setFromObject(object);
-      if (!box.isEmpty()) {
-        const center = box.getCenter(new THREE.Vector3());
-        const size = box.getSize(new THREE.Vector3());
-        const maxDim = Math.max(size.x, size.y, size.z);
-        const distance = maxDim * 1.5;
-
-        // Dynamically adjust camera clipping planes based on model size
-        const threeCamera = worldRef.current.camera.three as THREE.PerspectiveCamera;
-        threeCamera.near = Math.max(0.1, maxDim * 0.001); // 0.1% of model size
-        threeCamera.far = Math.max(200000, maxDim * 10);   // 10x model size minimum
-        threeCamera.updateProjectionMatrix();
-
-        if (worldRef.current.camera.controls) {
-          worldRef.current.camera.controls.setLookAt(
-            center.x + distance * 0.7,
-            center.y + distance * 0.5,
-            center.z + distance * 0.7,
-            center.x, center.y, center.z, true
-          );
-        }
-        console.log(`📐 Model bounds: ${size.x.toFixed(1)} x ${size.y.toFixed(1)} x ${size.z.toFixed(1)} m`);
-        console.log(`📷 Camera: near=${threeCamera.near.toFixed(2)}, far=${threeCamera.far.toFixed(0)}, distance=${distance.toFixed(0)}`);
-      }
+      worldRef.current.camera.controls.fitToSphere(object, true);
+      console.log('📐 Auto-zoomed to model');
     } catch (e) { console.warn('Auto-zoom failed:', e); }
   }, []);
 
@@ -225,15 +209,16 @@ export function useViewer(containerRef: React.RefObject<HTMLDivElement | null>) 
               // Try to find if we have a local origin offset to show real VN-2000 coordinates
               let offset = { x: 0, y: 0, z: 0 };
               // We usually only load one main model. If there's an origin, use the first one available
-              const origins = Object.values(state.localOrigins);
+              const origins = Object.values(localOriginsRef.current);
               if (origins.length > 0) {
                 offset = origins[0];
               }
 
-              // Revert the X/Y/Z mapping and apply offset
+              // Compute true position in Three.js space, then map back to IFC space
+              // Three.js Y is IFC Z (Elevation). Three.js -Z is IFC Y (North).
               const realX = hit.point.x + offset.x;
-              const realY = hit.point.z + offset.y;
-              const realZ = hit.point.y + offset.z;
+              const realY = -(hit.point.z + offset.z);
+              const realZ = hit.point.y + offset.y;
 
               props['X'] = realX.toFixed(3);
               props['Y'] = realY.toFixed(3);
@@ -582,15 +567,20 @@ export function useViewer(containerRef: React.RefObject<HTMLDivElement | null>) 
     if (!worldRef.current) return null;
     const camera = worldRef.current.camera.three as THREE.PerspectiveCamera;
     const target = worldRef.current.camera.controls.getTarget(new THREE.Vector3());
+
+    let offset = { x: 0, y: 0, z: 0 };
+    const origins = Object.values(state.localOrigins);
+    if (origins.length > 0) offset = origins[0];
+
     return {
-      x: camera.position.x,
-      y: camera.position.y,
-      z: camera.position.z,
-      tx: target.x,
-      ty: target.y,
-      tz: target.z,
+      x: camera.position.x + offset.x,
+      y: -(camera.position.z + offset.z),
+      z: camera.position.y + offset.y,
+      tx: target.x + offset.x,
+      ty: -(target.z + offset.z),
+      tz: target.y + offset.y,
     };
-  }, []);
+  }, [state.localOrigins]);
 
   // Take screenshot
   const takeScreenshot = useCallback(() => {

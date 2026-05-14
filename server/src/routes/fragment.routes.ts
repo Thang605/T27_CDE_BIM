@@ -10,7 +10,7 @@ const router = Router();
 
 // Temp upload directory
 const upload = multer({
-  dest: path.resolve(process.cwd(), '../uploads/temp'),
+  dest: path.resolve(process.cwd(), 'uploads/temp'),
   limits: { fileSize: 500 * 1024 * 1024 }, // 500MB max
   fileFilter: (_req, file, cb) => {
     if (file.originalname.toLowerCase().endsWith('.ifc')) {
@@ -47,6 +47,7 @@ router.post('/convert', authMiddleware, upload.single('file'), async (req, res) 
         fragPath: result.fragPath,
         sizeReduction: result.sizeReduction,
         durationMs: result.durationMs,
+        localOrigin: result.localOrigin,
       },
     });
   } catch (err: any) {
@@ -109,7 +110,7 @@ router.get('/with-documents', async (_req, res) => {
  */
 router.get('/:name/metadata', async (req, res) => {
   const name = req.params.name as string;
-  const jsonPath = path.resolve(process.cwd(), '../fragments', `${name}.json`);
+  const jsonPath = path.resolve(process.cwd(), 'fragments', `${name}.json`);
   try {
     await fs.access(jsonPath);
     const data = await fs.readFile(jsonPath, 'utf-8');
@@ -125,8 +126,8 @@ router.get('/:name/metadata', async (req, res) => {
  */
 router.get('/:name', async (req, res) => {
   const name = req.params.name as string;
-  const glbPath = path.resolve(process.cwd(), '../fragments', `${name}.glb`);
-  const ifcPath = path.resolve(process.cwd(), '../fragments', `${name}.ifc`);
+  const glbPath = path.resolve(process.cwd(), 'fragments', `${name}.glb`);
+  const ifcPath = path.resolve(process.cwd(), 'fragments', `${name}.ifc`);
   
   try {
     let targetPath = '';

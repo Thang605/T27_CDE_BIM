@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { BrowserRouter, Routes, Route, NavLink, Navigate } from 'react-router-dom'
 import { LayoutDashboard, FileText, Box, AlertTriangle, Settings, LogOut } from 'lucide-react'
+import ErrorBoundary from './components/ErrorBoundary'
 import DashboardPage from './pages/DashboardPage'
 import DocumentsPage from './pages/DocumentsPage'
 import ViewerPage from './pages/ViewerPage'
@@ -64,16 +65,6 @@ function Sidebar({ onLogout }: { onLogout: () => void }) {
 
 export default function App() {
   const [isAuthenticated, setIsAuthenticated] = useState(() => {
-    // DEV MODE: Auto-login with bim@abc-design.vn
-    if (import.meta.env.DEV && !localStorage.getItem('accessToken')) {
-      localStorage.setItem('accessToken', 'dev-auto-token')
-      localStorage.setItem('user', JSON.stringify({
-        name: 'BIM Manager',
-        role: 'BIM_MANAGER',
-        email: 'bim@abc-design.vn',
-      }))
-      return true
-    }
     return !!localStorage.getItem('accessToken')
   })
 
@@ -90,20 +81,22 @@ export default function App() {
   }
 
   return (
-    <BrowserRouter>
-      <div className="app-layout">
-        <Sidebar onLogout={handleLogout} />
-        <main className="main-content">
-          <Routes>
-            <Route path="/" element={<Navigate to="/dashboard" replace />} />
-            <Route path="/dashboard" element={<DashboardPage />} />
-            <Route path="/documents" element={<DocumentsPage />} />
-            <Route path="/viewer" element={<ViewerPage />} />
-            <Route path="/issues" element={<IssuesPage />} />
-            <Route path="/settings" element={<SettingsPage />} />
-          </Routes>
-        </main>
-      </div>
-    </BrowserRouter>
+    <ErrorBoundary>
+      <BrowserRouter>
+        <div className="app-layout">
+          <Sidebar onLogout={handleLogout} />
+          <main className="main-content">
+            <Routes>
+              <Route path="/" element={<Navigate to="/dashboard" replace />} />
+              <Route path="/dashboard" element={<DashboardPage />} />
+              <Route path="/documents" element={<DocumentsPage />} />
+              <Route path="/viewer" element={<ViewerPage />} />
+              <Route path="/issues" element={<IssuesPage />} />
+              <Route path="/settings" element={<SettingsPage />} />
+            </Routes>
+          </main>
+        </div>
+      </BrowserRouter>
+    </ErrorBoundary>
   )
 }

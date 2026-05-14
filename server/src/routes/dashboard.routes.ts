@@ -1,7 +1,9 @@
 import { Router } from 'express';
 import prisma from '../config/database.js';
+import { authMiddleware } from '../middleware/auth.middleware.js';
 
 const router = Router();
+router.use(authMiddleware as any);
 
 /**
  * GET /api/dashboard/stats

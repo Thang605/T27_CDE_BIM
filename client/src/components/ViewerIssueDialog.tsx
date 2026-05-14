@@ -139,11 +139,11 @@ export default function ViewerIssueDialog({ open, onClose, screenshot, cameraPos
                     />
                     {cameraPosition && (
                       <div style={{
-                        position: 'absolute', bottom: 6, right: 6,
-                        fontSize: 9, padding: '3px 8px', borderRadius: 4,
+                        position: 'absolute', bottom: 8, right: 8,
+                        fontSize: 14, padding: '6px 12px', borderRadius: 6,
                         background: 'rgba(0,0,0,0.7)', color: '#10b981', fontFamily: 'monospace',
                       }}>
-                        📍 X={cameraPosition.x.toFixed(3)}, Y={(-cameraPosition.z).toFixed(3)}, Z={cameraPosition.y.toFixed(3)}
+                        📍 X={cameraPosition.x.toFixed(3)}, Y={cameraPosition.y.toFixed(3)}, Z={cameraPosition.z.toFixed(3)}
                       </div>
                     )}
                   </div>
