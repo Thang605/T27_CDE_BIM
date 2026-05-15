@@ -4,6 +4,7 @@ dotenv.config(); // Also try local .env
 
 import express from 'express';
 import cors from 'cors';
+import helmet from 'helmet';
 import path from 'path';
 import fs from 'fs';
 import { authRouter } from './routes/auth.routes.js';
@@ -12,6 +13,11 @@ import { issueRouter } from './routes/issue.routes.js';
 import { fragmentRouter } from './routes/fragment.routes.js';
 import { dashboardRouter } from './routes/dashboard.routes.js';
 import { projectRouter } from './routes/project.routes.js';
+import { notificationRouter } from './routes/notification.routes.js';
+import { auditRouter } from './routes/audit.routes.js';
+import { publicApiRouter } from './routes/public-api.routes.js';
+import { companyRouter } from './routes/company.routes.js';
+import { userRouter } from './routes/user.routes.js';
 import prisma from './config/database.js';
 
 // BigInt JSON serialization — safe replacer instead of prototype mutation
@@ -22,6 +28,10 @@ const app = express();
 const PORT = process.env.PORT || 3001;
 
 // Middleware
+app.use(helmet({
+  crossOriginResourcePolicy: { policy: 'cross-origin' },
+  contentSecurityPolicy: false, // CSP is complex with 3D/WebGL - configure manually in production
+}));
 app.use(cors({
   origin: process.env.CLIENT_URL || true, // true = allow all origins (needed for Cloudflare Tunnel)
   credentials: true,
@@ -59,11 +69,16 @@ app.get('/api/health', async (_req, res) => {
 
 // Routes
 app.use('/api/auth', authRouter);
+app.use('/api/companies', companyRouter);
+app.use('/api/users', userRouter);
 app.use('/api/documents', documentRouter);
 app.use('/api/issues', issueRouter);
 app.use('/api/fragments', fragmentRouter);
 app.use('/api/dashboard', dashboardRouter);
 app.use('/api/projects', projectRouter);
+app.use('/api/notifications', notificationRouter);
+app.use('/api/audit-logs', auditRouter);
+app.use('/api/v1', publicApiRouter);
 
 // Serve uploads directory
 app.use('/uploads', express.static(path.resolve(process.cwd(), 'uploads')));
@@ -84,12 +99,30 @@ if (fs.existsSync(clientDist)) {
 
 // Error handler
 app.use((err: Error, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
-  console.error('Server error:', err.message);
-  res.status(500).json({ error: 'Internal server error' });
+  const isDev = process.env.NODE_ENV !== 'production';
+  console.error('Server error:', isDev ? err.stack : err.message);
+  res.status(500).json({
+    error: 'Internal server error',
+    ...(isDev && { detail: err.message }),
+  });
 });
 
-app.listen(PORT, () => {
+const server = app.listen(PORT, () => {
   console.log(`🚀 CDE-OpenBIM Server running on http://localhost:${PORT}`);
 });
+
+// Graceful shutdown
+const shutdown = async (signal: string) => {
+  console.log(`\n🛑 ${signal} received. Shutting down gracefully...`);
+  server.close(() => {
+    console.log('✅ HTTP server closed');
+  });
+  await prisma.$disconnect();
+  console.log('✅ Database disconnected');
+  process.exit(0);
+};
+
+process.on('SIGTERM', () => shutdown('SIGTERM'));
+process.on('SIGINT', () => shutdown('SIGINT'));
 
 export default app;

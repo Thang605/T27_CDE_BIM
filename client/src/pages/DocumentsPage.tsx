@@ -50,7 +50,8 @@ export default function DocumentsPage() {
     const token = localStorage.getItem('accessToken')
     if (!token || token === 'demo-token') return
 
-    documentsApi.list().then(data => {
+    const activeProjectId = localStorage.getItem('activeProjectId') || undefined
+    documentsApi.list({ projectId: activeProjectId }).then(data => {
       if (data.documents?.length > 0) {
         setDocs(data.documents)
         setIsLive(true)
@@ -228,7 +229,7 @@ export default function DocumentsPage() {
       </div>
 
       <UploadDialog open={showUpload} onClose={() => setShowUpload(false)} onUploaded={fetchDocs} />
-      <FolderUploadDialog open={showFolderUpload} onClose={() => setShowFolderUpload(false)} onUploaded={fetchDocs} />
+      <FolderUploadDialog open={showFolderUpload} onClose={() => setShowFolderUpload(false)} onUploaded={fetchDocs} projectId={localStorage.getItem('activeProjectId') || undefined} />
 
       {/* Document Detail Drawer */}
       {selectedDoc && (

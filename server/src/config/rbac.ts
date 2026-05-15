@@ -49,6 +49,15 @@ export const PERMISSIONS = {
   'user:read':        ['BIM_MANAGER', 'ADMIN'] as UserRole[],
   'user:manage':      ['ADMIN'] as UserRole[],
 
+  // Notifications
+  'notification:read': ['VIEWER', 'ENGINEER', 'BIM_MANAGER', 'ADMIN'] as UserRole[],
+
+  // Audit Logs
+  'audit:read':       ['BIM_MANAGER', 'ADMIN'] as UserRole[],
+
+  // API Keys
+  'api:manage':       ['BIM_MANAGER', 'ADMIN'] as UserRole[],
+
   // System
   'system:settings':  ['ADMIN'] as UserRole[],
   'system:health':    ['ADMIN'] as UserRole[],

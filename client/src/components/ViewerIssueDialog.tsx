@@ -38,11 +38,13 @@ export default function ViewerIssueDialog({ open, onClose, screenshot, cameraPos
 
     try {
       // Get default project
-      let projectId: string | null = null
-      try {
-        const projects = await projectsApi.list()
-        if (projects.length > 0) projectId = projects[0].id
-      } catch {}
+      let projectId: string | null = localStorage.getItem('activeProjectId') || null
+      if (!projectId) {
+        try {
+          const projects = await projectsApi.list()
+          if (projects.length > 0) projectId = projects[0].id
+        } catch {}
+      }
 
       if (!projectId) {
         setResult('error')

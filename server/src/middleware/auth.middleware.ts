@@ -24,10 +24,11 @@ export function authMiddleware(req: AuthRequest, res: Response, next: NextFuncti
 
   const token = authHeader.split(' ')[1];
 
-  // DEMO MODE: bypass auth for dev/demo tokens (ONLY in non-production)
+  // DEMO MODE: bypass auth for dev/demo tokens
+  // Requires explicit DEMO_MODE=true env var (never in production)
   if (token === 'dev-auto-token' || token === 'demo-token') {
-    if (process.env.NODE_ENV === 'production') {
-      res.status(401).json({ error: 'Demo tokens are not allowed in production' });
+    if (process.env.NODE_ENV === 'production' || process.env.DEMO_MODE !== 'true') {
+      res.status(401).json({ error: 'Demo tokens are disabled. Set DEMO_MODE=true in .env to enable.' });
       return;
     }
     // Find or create the dev user in DB (async but we handle it)
@@ -41,7 +42,7 @@ export function authMiddleware(req: AuthRequest, res: Response, next: NextFuncti
 
         let user = await prisma.user.findFirst({ where: { email: 'bim@abc-design.vn' } });
         if (!user) {
-          // Auto-create dev user
+          // Auto-create dev user with BIM_MANAGER role (not ADMIN for safety)
           const bcrypt = await import('bcryptjs');
           const hashFn = bcrypt.hash || (bcrypt.default && bcrypt.default.hash);
           user = await prisma.user.create({

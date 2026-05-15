@@ -1,14 +1,17 @@
 import { Router } from 'express';
-import { authMiddleware, requireRole, requirePermission, type AuthRequest } from '../middleware/auth.middleware.js';
+import { authMiddleware, requirePermission, type AuthRequest } from '../middleware/auth.middleware.js';
 import { namingService } from '../services/naming.service.js';
 import { fragmentService } from '../services/fragment-converter.service.js';
 import { workflowService } from '../services/workflow.service.js';
+import { auditService } from '../services/audit.service.js';
+import { notificationService } from '../services/notification.service.js';
 import prisma from '../config/database.js';
 import type { Discipline, DocumentStatus } from '@prisma/client';
 import { z } from 'zod';
 import multer from 'multer';
 import path from 'path';
 import fs from 'fs/promises';
+
 
 const UPLOADS_DIR = path.resolve(process.cwd(), 'uploads/documents');
 
@@ -246,21 +249,27 @@ documentRouter.get('/:id/download', async (req: AuthRequest, res) => {
     const doc = await prisma.document.findUnique({ where: { id: req.params.id as string } });
     if (!doc) { res.status(404).json({ error: 'Not found' }); return; }
 
-    const filePath = (doc as any).filePath;
+    const filePath = doc.filePath;
     if (!filePath) { res.status(404).json({ error: 'File not on disk' }); return; }
 
+    // Security: prevent path traversal
+    const resolvedPath = path.resolve(filePath);
+    if (!resolvedPath.startsWith(path.resolve(UPLOADS_DIR))) {
+      res.status(403).json({ error: 'Access denied' }); return;
+    }
+
     try {
-      await fs.access(filePath);
+      await fs.access(resolvedPath);
     } catch {
       res.status(404).json({ error: 'File missing' }); return;
     }
 
-    const ext = path.extname(filePath);
+    const ext = path.extname(resolvedPath);
     res.setHeader('Content-Disposition', `attachment; filename="${doc.nameCode}${ext}"`);
     res.setHeader('Content-Type', doc.mimeType || 'application/octet-stream');
 
     const { createReadStream } = await import('fs');
-    createReadStream(filePath).pipe(res);
+    createReadStream(resolvedPath).pipe(res);
   } catch (err: any) {
     res.status(500).json({ error: err.message });
   }
@@ -285,10 +294,15 @@ documentRouter.patch('/:id/status', requirePermission('document:approve') as any
 
     // Use workflow service for proper state validation + side effects
     let document;
+    const doc = await prisma.document.findUnique({ where: { id }, select: { nameCode: true, uploaderId: true } });
     if (status === 'APPROVED') {
       document = await workflowService.approveDocument(id, req.user!.userId);
+      auditService.logDocumentApprove(req.user!.userId, id, doc?.nameCode || '');
+      if (doc) notificationService.notifyDocumentApproved(req.user!.userId, { id, nameCode: doc.nameCode, uploaderId: doc.uploaderId });
     } else if (status === 'REJECTED') {
       document = await workflowService.rejectDocument(id, req.user!.userId, reason || 'Không đạt yêu cầu');
+      auditService.logDocumentReject(req.user!.userId, id, doc?.nameCode || '', reason || '');
+      if (doc) notificationService.notifyDocumentRejected(req.user!.userId, { id, nameCode: doc.nameCode, uploaderId: doc.uploaderId }, reason || '');
     } else if (status === 'PENDING') {
       document = await workflowService.submitForReview(id, req.user!.userId);
     } else if (status === 'PUBLISHED') {
@@ -402,7 +416,7 @@ documentRouter.post('/:id/convert', async (req: AuthRequest, res) => {
     const doc = await prisma.document.findUnique({ where: { id: req.params.id as string } });
     if (!doc) { res.status(404).json({ error: 'Document not found' }); return; }
 
-    const filePath = (doc as any).filePath;
+    const filePath = doc.filePath;
     if (!filePath) { res.status(400).json({ error: 'No file on disk to convert' }); return; }
 
     if (!doc.fileName.toLowerCase().endsWith('.ifc')) {
@@ -441,7 +455,7 @@ documentRouter.delete('/:id', requirePermission('document:delete') as any, async
     if (!doc) { res.status(404).json({ error: 'Document not found' }); return; }
 
     // Delete file from disk if exists
-    const filePath = (doc as any).filePath;
+    const filePath = doc.filePath;
     if (filePath) {
       await fs.unlink(filePath).catch(() => {});
     }
@@ -452,6 +466,7 @@ documentRouter.delete('/:id', requirePermission('document:delete') as any, async
     }
 
     await prisma.document.delete({ where: { id: req.params.id as string } });
+    auditService.logDocumentDelete(req.user!.userId, req.params.id as string, doc.nameCode);
     res.json({ deleted: true });
   } catch (err: any) {
     res.status(500).json({ error: err.message });

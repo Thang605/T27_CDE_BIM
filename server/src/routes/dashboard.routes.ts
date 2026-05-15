@@ -9,18 +9,23 @@ router.use(authMiddleware as any);
  * GET /api/dashboard/stats
  * Get project overview statistics
  */
-router.get('/stats', async (_req, res) => {
+router.get('/stats', async (req, res) => {
   try {
+    const { projectId } = req.query;
+    const baseWhere = projectId ? { projectId: String(projectId) } : {};
+
     const [docCount, issueCount, userCount, recentDocs, recentIssues] = await Promise.all([
-      prisma.document.count(),
-      prisma.issue.count({ where: { status: { in: ['OPEN', 'IN_PROGRESS'] } } }),
+      prisma.document.count({ where: baseWhere }),
+      prisma.issue.count({ where: { ...baseWhere, status: { in: ['OPEN', 'IN_PROGRESS'] } } }),
       prisma.user.count(),
       prisma.document.findMany({
+        where: baseWhere,
         take: 5,
         orderBy: { updatedAt: 'desc' },
         include: { uploader: { select: { name: true } } },
       }),
       prisma.issue.findMany({
+        where: baseWhere,
         take: 5,
         orderBy: { createdAt: 'desc' },
         include: { creator: { select: { name: true } } },
@@ -29,19 +34,21 @@ router.get('/stats', async (_req, res) => {
 
     // Count by discipline
     const byDiscipline = await prisma.document.groupBy({
+      where: baseWhere,
       by: ['discipline'],
       _count: { id: true },
     });
 
     // Count by status
     const byStatus = await prisma.document.groupBy({
+      where: baseWhere,
       by: ['status'],
       _count: { id: true },
     });
 
     // Count IFC models
     const ifcCount = await prisma.document.count({
-      where: { mimeType: 'application/x-step' },
+      where: { ...baseWhere, mimeType: 'application/x-step' },
     });
 
     // Build combined activity feed

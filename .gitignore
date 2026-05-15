@@ -12,6 +12,7 @@ build/
 .env
 .env.local
 .env.production
+server/.env
 
 # IDE
 .vscode/
@@ -28,6 +29,8 @@ npm-debug.log*
 
 # Database
 prisma/migrations/
+prisma/*.db
+*.db
 
 # Uploads
 uploads/

@@ -10,6 +10,7 @@ export default defineConfig({
   plugins: [react()],
   cacheDir,
   server: {
+    host: true, // Listen on all local IPs (0.0.0.0) for LAN access
     port: 5173,
     allowedHosts: true,
     proxy: {

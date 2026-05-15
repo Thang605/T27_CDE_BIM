@@ -69,11 +69,15 @@ router.get('/', async (_req, res) => {
  * GET /api/fragments/with-documents
  * List fragments with their associated document info
  */
-router.get('/with-documents', async (_req, res) => {
+router.get('/with-documents', async (req, res) => {
   try {
+    const { projectId } = req.query;
+    const where: any = { isFragReady: true };
+    if (projectId) where.projectId = String(projectId);
+
     // Get all documents that have fragments ready
     const documents = await prisma.document.findMany({
-      where: { isFragReady: true },
+      where,
       select: {
         id: true,
         nameCode: true,

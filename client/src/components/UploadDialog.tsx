@@ -64,8 +64,10 @@ export default function UploadDialog({ open, onClose, onUploaded }: Props) {
       .then(data => {
         setProjects(data)
         if (data.length > 0 && !projectId) {
-          setProject(data[0].code)
-          setProjectId(data[0].id)
+          const activeId = localStorage.getItem('activeProjectId');
+          const p = data.find((x: any) => x.id === activeId) || data[0];
+          setProject(p.code)
+          setProjectId(p.id)
         }
       })
       .catch(() => {

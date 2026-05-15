@@ -62,7 +62,9 @@ export default function DashboardPage() {
       return
     }
 
-    fetch('/api/dashboard/stats', { headers: { Authorization: `Bearer ${token}` } })
+    const activeProjectId = localStorage.getItem('activeProjectId') || ''
+    const url = `/api/dashboard/stats${activeProjectId ? `?projectId=${activeProjectId}` : ''}`
+    fetch(url, { headers: { Authorization: `Bearer ${token}` } })
       .then(r => r.json())
       .then(data => {
         if (data.stats) {

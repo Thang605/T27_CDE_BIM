@@ -6,8 +6,8 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
+  provider = "sqlite"
+  url      = "file:./dev.db"
 }
 
 // ============================
@@ -33,12 +33,20 @@ model User {
   createdAt     DateTime @default(now()) @map("created_at")
   updatedAt     DateTime @updatedAt @map("updated_at")
 
-  company       Company?          @relation(fields: [companyId], references: [id])
-  documents     Document[]
+  company        Company?          @relation(fields: [companyId], references: [id])
+  documents      Document[]
   assignedIssues Issue[]          @relation("AssignedIssues")
   createdIssues  Issue[]          @relation("CreatedIssues")
-  comments      Comment[]
+  comments       Comment[]
   projectMembers ProjectMember[]
+  notifications  Notification[]
+  auditLogs      AuditLog[]
+  apiKeys        ApiKey[]
+
+  createdRfis    Rfi[]            @relation("CreatedRfis")
+  assignedRfis   Rfi[]            @relation("AssignedRfis")
+  managedRfis    Rfi[]            @relation("ManagedRfis")
+  rfiComments    RfiComment[]
 
   @@map("users")
 }
@@ -49,8 +57,9 @@ model Company {
   logoUrl   String?  @map("logo_url")
   createdAt DateTime @default(now()) @map("created_at")
 
-  users    User[]
-  projects Project[]
+  users                 User[]
+  projects              Project[] // Các dự án công ty này khởi tạo (Host)
+  participatingProjects ProjectCompany[] // Các dự án công ty tham gia với tư cách Guest
 
   @@map("companies")
 }
@@ -76,11 +85,13 @@ model Project {
   createdAt   DateTime      @default(now()) @map("created_at")
   updatedAt   DateTime      @updatedAt @map("updated_at")
 
-  company     Company         @relation(fields: [companyId], references: [id])
-  documents   Document[]
-  issues      Issue[]
-  members     ProjectMember[]
-  zones       Zone[]
+  company                Company          @relation(fields: [companyId], references: [id])
+  participatingCompanies ProjectCompany[]
+  documents              Document[]
+  issues                 Issue[]
+  members                ProjectMember[]
+  zones                  Zone[]
+  rfis                   Rfi[]
 
   @@map("projects")
 }
@@ -96,6 +107,27 @@ model ProjectMember {
 
   @@unique([projectId, userId])
   @@map("project_members")
+}
+
+enum CompanyRole {
+  OWNER         // Chủ đầu tư
+  CONSULTANT    // Tư vấn thiết kế/giám sát
+  CONTRACTOR    // Nhà thầu chính
+  SUBCONTRACTOR // Nhà thầu phụ
+}
+
+model ProjectCompany {
+  id        String      @id @default(uuid())
+  projectId String      @map("project_id")
+  companyId String      @map("company_id")
+  role      CompanyRole @default(CONTRACTOR)
+  joinedAt  DateTime    @default(now()) @map("joined_at")
+
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  company   Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, companyId])
+  @@map("project_companies")
 }
 
 model Zone {
@@ -169,8 +201,13 @@ model Document {
   zone          Zone?             @relation(fields: [zoneId], references: [id])
   uploader      User              @relation(fields: [uploaderId], references: [id])
   versions      DocumentVersion[]
+  rfis          Rfi[]
 
   @@unique([projectId, nameCode])
+  @@index([projectId])
+  @@index([discipline])
+  @@index([status])
+  @@index([uploaderId])
   @@map("documents")
 }
 
@@ -216,13 +253,14 @@ model Issue {
   status        IssueStatus   @default(OPEN)
   priority      IssuePriority @default(MEDIUM)
   
-  // 3D Viewer camera position
+  // 3D Viewer context
   cameraX       Float?        @map("camera_x")
   cameraY       Float?        @map("camera_y")
   cameraZ       Float?        @map("camera_z")
   targetX       Float?        @map("target_x")
   targetY       Float?        @map("target_y")
   targetZ       Float?        @map("target_z")
+  elementId     String?       @map("element_id")   // IFC element expressID
   
   // Screenshot
   screenshotUrl String?       @map("screenshot_url")
@@ -240,6 +278,10 @@ model Issue {
   assignee      User?    @relation("AssignedIssues", fields: [assigneeId], references: [id])
   comments      Comment[]
 
+  @@index([projectId])
+  @@index([status])
+  @@index([assigneeId])
+  @@index([creatorId])
   @@map("issues")
 }
 
@@ -254,4 +296,118 @@ model Comment {
   user      User  @relation(fields: [userId], references: [id])
 
   @@map("comments")
+}
+
+// ============================
+// Notifications & Audit
+// ============================
+
+model Notification {
+  id        String   @id @default(uuid())
+  userId    String   @map("user_id")
+  type      String   // "DOCUMENT_APPROVED", "ISSUE_ASSIGNED", "COMMENT_NEW", etc.
+  title     String
+  message   String
+  isRead    Boolean  @default(false) @map("is_read")
+  metadata  Json?    // { documentId, issueId, etc. }
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user      User @relation(fields: [userId], references: [id])
+
+  @@index([userId, isRead])
+  @@index([userId, createdAt])
+  @@map("notifications")
+}
+
+model AuditLog {
+  id        String   @id @default(uuid())
+  userId    String   @map("user_id")
+  action    String   // "CREATE", "UPDATE", "DELETE", "APPROVE", "REJECT", "LOGIN"
+  entity    String   // "document", "issue", "user", "project"
+  entityId  String   @map("entity_id")
+  details   Json?    // Additional context
+  ipAddress String?  @map("ip_address")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user      User @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+  @@index([entity])
+  @@index([createdAt])
+  @@map("audit_logs")
+}
+
+// ============================
+// API Keys (Public API)
+// ============================
+
+model ApiKey {
+  id        String    @id @default(uuid())
+  userId    String    @map("user_id")
+  name      String
+  key       String    @unique
+  isActive  Boolean   @default(true) @map("is_active")
+  lastUsed  DateTime? @map("last_used")
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  user      User @relation(fields: [userId], references: [id])
+
+  @@map("api_keys")
+}
+
+// ============================
+// RFI (Request for Information)
+// ============================
+
+enum RfiStatus {
+  DRAFT
+  OPEN
+  ANSWERED
+  CLOSED
+  REJECTED
+}
+
+model Rfi {
+  id               String        @id @default(uuid())
+  projectId        String        @map("project_id")
+  code             String
+  title            String
+  question         String
+  status           RfiStatus     @default(OPEN)
+  priority         IssuePriority @default(MEDIUM) // Re-use IssuePriority
+  
+  creatorId        String        @map("creator_id")
+  assigneeId       String?       @map("assignee_id")
+  managerId        String?       @map("manager_id")
+  dueDate          DateTime?     @map("due_date")
+  
+  linkedDocumentId String?       @map("linked_document_id")
+  elementId        String?       @map("element_id")
+  
+  createdAt        DateTime      @default(now()) @map("created_at")
+  updatedAt        DateTime      @updatedAt @map("updated_at")
+
+  project          Project       @relation(fields: [projectId], references: [id])
+  creator          User          @relation("CreatedRfis", fields: [creatorId], references: [id])
+  assignee         User?         @relation("AssignedRfis", fields: [assigneeId], references: [id])
+  manager          User?         @relation("ManagedRfis", fields: [managerId], references: [id])
+  linkedDocument   Document?     @relation(fields: [linkedDocumentId], references: [id])
+  comments         RfiComment[]
+
+  @@unique([projectId, code])
+  @@map("rfis")
+}
+
+model RfiComment {
+  id               String   @id @default(uuid())
+  rfiId            String   @map("rfi_id")
+  userId           String   @map("user_id")
+  content          String
+  isOfficialAnswer Boolean  @default(false) @map("is_official_answer")
+  createdAt        DateTime @default(now()) @map("created_at")
+
+  rfi              Rfi      @relation(fields: [rfiId], references: [id], onDelete: Cascade)
+  user             User     @relation(fields: [userId], references: [id])
+
+  @@map("rfi_comments")
 }

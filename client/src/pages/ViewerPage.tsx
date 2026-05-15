@@ -1,11 +1,14 @@
 import { useState, useRef, useCallback, useEffect } from 'react'
-import { Box, Scissors, MousePointer, RotateCcw, Maximize, Info, Upload, Camera, AlertTriangle, Zap, Layers, RefreshCw, Database, MapPin, FolderOpen, List } from 'lucide-react'
+import { Box, Scissors, MousePointer, RotateCcw, Maximize, Info, Upload, Camera, AlertTriangle, Zap, Layers, RefreshCw, Database, MapPin, FolderOpen, List, Search, GitCompare } from 'lucide-react'
 import { useViewer } from '../hooks/useViewer'
 import { fragmentsApi } from '../services/api'
 import { useSearchParams } from 'react-router-dom'
 import ViewerIssueDialog from '../components/ViewerIssueDialog'
 import FolderUploadDialog from '../components/FolderUploadDialog'
 import ElementExplorer from '../components/ElementExplorer'
+import ClashPanel from '../components/ClashPanel'
+import SearchBar from '../components/SearchBar'
+import ModelComparePanel from '../components/ModelComparePanel'
 
 interface FragmentDoc {
   id: string
@@ -46,6 +49,11 @@ export default function ViewerPage() {
   // Element Explorer
   const [showElementExplorer, setShowElementExplorer] = useState(false)
 
+  // Phase 2C panels
+  const [showClash, setShowClash] = useState(false)
+  const [showSearch, setShowSearch] = useState(false)
+  const [showCompare, setShowCompare] = useState(false)
+
   // Server fragments
   const [availableModels, setAvailableModels] = useState<FragmentDoc[]>([])
   const [loadingModels, setLoadingModels] = useState(false)
@@ -54,7 +62,8 @@ export default function ViewerPage() {
   const fetchModels = useCallback(async () => {
     setLoadingModels(true)
     try {
-      const data = await fragmentsApi.listWithDocuments()
+      const activeProjectId = localStorage.getItem('activeProjectId') || undefined;
+      const data = await fragmentsApi.listWithDocuments(activeProjectId);
       setAvailableModels(data.documents || [])
     } catch (err) {
       console.warn('Could not fetch fragments:', err)
@@ -146,6 +155,9 @@ export default function ViewerPage() {
       case 'clip-y': actions.toggleClipping('y'); break
       case 'clip-z': actions.toggleClipping('z'); break
       case 'issue': handleCreateIssue(); break
+      case 'search': setShowSearch(s => !s); setShowClash(false); setShowCompare(false); break
+      case 'clash': setShowClash(s => !s); setShowSearch(false); setShowCompare(false); break
+      case 'compare': setShowCompare(s => !s); setShowSearch(false); setShowClash(false); break
       case 'reset': actions.resetView(); break
       case 'fit': actions.zoomToFit(); break
       case 'screenshot': {
@@ -186,6 +198,9 @@ export default function ViewerPage() {
     { id: 'clip-y', icon: Scissors, label: 'Cắt theo Y' },
     { id: 'clip-z', icon: Scissors, label: 'Cắt theo Z' },
     { id: 'issue', icon: MapPin, label: 'Tạo Issue tại đây' },
+    { id: 'search', icon: Search, label: 'Tìm cấu kiện' },
+    { id: 'clash', icon: Zap, label: 'Clash Detection' },
+    { id: 'compare', icon: GitCompare, label: 'So sánh Model' },
     { id: 'reset', icon: RotateCcw, label: 'Reset view' },
     { id: 'fit', icon: Maximize, label: 'Zoom vừa khung' },
     { id: 'screenshot', icon: Camera, label: 'Chụp màn hình' },
@@ -562,6 +577,26 @@ export default function ViewerPage() {
         world={worldRef.current}
         open={showElementExplorer}
         onClose={() => setShowElementExplorer(false)}
+      />
+
+      {/* Phase 2C: Clash Detection Panel */}
+      <ClashPanel
+        open={showClash}
+        onClose={() => setShowClash(false)}
+        loadedModels={state.loadedModels}
+      />
+
+      {/* Phase 2C: IFC Search Bar */}
+      <SearchBar
+        open={showSearch}
+        onClose={() => setShowSearch(false)}
+      />
+
+      {/* Phase 2C: Model Comparison */}
+      <ModelComparePanel
+        open={showCompare}
+        onClose={() => setShowCompare(false)}
+        loadedModels={state.loadedModels}
       />
 
       {/* Issue Toast */}

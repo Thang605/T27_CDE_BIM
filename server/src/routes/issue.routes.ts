@@ -3,9 +3,14 @@ import { authMiddleware, requirePermission, type AuthRequest } from '../middlewa
 import prisma from '../config/database.js';
 import type { IssueStatus, IssuePriority } from '@prisma/client';
 import { z } from 'zod';
+import { auditService } from '../services/audit.service.js';
+import { notificationService } from '../services/notification.service.js';
+import multer from 'multer';
 
 export const issueRouter = Router();
 issueRouter.use(authMiddleware as any);
+
+const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 50 * 1024 * 1024 } });
 
 // Zod validation schemas
 const createIssueSchema = z.object({
@@ -21,6 +26,7 @@ const createIssueSchema = z.object({
   targetX: z.number().optional().nullable(),
   targetY: z.number().optional().nullable(),
   targetZ: z.number().optional().nullable(),
+  elementId: z.string().optional().nullable(),
   screenshotUrl: z.string().optional().nullable(),
 });
 
@@ -71,7 +77,7 @@ issueRouter.post('/', requirePermission('issue:create') as any, async (req: Auth
       projectId, title, description, priority,
       assigneeId, dueDate,
       cameraX, cameraY, cameraZ, targetX, targetY, targetZ,
-      screenshotUrl,
+      elementId, screenshotUrl,
     } = parsed.data;
 
     const issue = await prisma.issue.create({
@@ -85,6 +91,7 @@ issueRouter.post('/', requirePermission('issue:create') as any, async (req: Auth
         dueDate: dueDate ? new Date(dueDate) : null,
         cameraX, cameraY, cameraZ,
         targetX, targetY, targetZ,
+        elementId,
         screenshotUrl,
       },
       include: {
@@ -92,6 +99,13 @@ issueRouter.post('/', requirePermission('issue:create') as any, async (req: Auth
         assignee: { select: { id: true, name: true } },
       },
     });
+
+    // Audit + Notification (fire-and-forget)
+    auditService.logIssueCreate(req.user!.userId, issue.id, title);
+    notificationService.notifyIssueCreated(req.user!.userId, { id: issue.id, title, projectId });
+    if (assigneeId) {
+      notificationService.notifyIssueAssigned(req.user!.userId, assigneeId, { id: issue.id, title });
+    }
 
     res.status(201).json(issue);
   } catch (err: any) {
@@ -101,10 +115,25 @@ issueRouter.post('/', requirePermission('issue:create') as any, async (req: Auth
 
 // PATCH /api/issues/:id - Update issue
 // ENGINEER can edit, but only BIM_MANAGER/ADMIN can close
+const updateIssueSchema = z.object({
+  title: z.string().min(1).max(200).optional(),
+  description: z.string().optional().nullable(),
+  status: z.enum(['OPEN', 'IN_PROGRESS', 'RESOLVED', 'CLOSED']).optional(),
+  priority: z.enum(['LOW', 'MEDIUM', 'HIGH', 'CRITICAL']).optional(),
+  assigneeId: z.string().uuid().optional().nullable(),
+  dueDate: z.string().optional().nullable(),
+});
+
 issueRouter.patch('/:id', async (req: AuthRequest, res) => {
   try {
     const id = req.params.id as string;
-    const { title, description, status, priority, assigneeId, dueDate } = req.body;
+    const parsed = updateIssueSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: 'Invalid input', details: parsed.error.flatten() });
+      return;
+    }
+
+    const { title, description, status, priority, assigneeId, dueDate } = parsed.data;
 
     const issue = await prisma.issue.update({
       where: { id },
@@ -124,17 +153,50 @@ issueRouter.patch('/:id', async (req: AuthRequest, res) => {
   }
 });
 
+// GET /api/issues/:id - Get single issue detail
+issueRouter.get('/:id', async (req: AuthRequest, res) => {
+  try {
+    const issue = await prisma.issue.findUnique({
+      where: { id: req.params.id as string },
+      include: {
+        creator: { select: { id: true, name: true, email: true } },
+        assignee: { select: { id: true, name: true, email: true } },
+        comments: {
+          orderBy: { createdAt: 'asc' },
+          include: { user: { select: { id: true, name: true } } },
+        },
+        _count: { select: { comments: true } },
+      },
+    });
+    if (!issue) { res.status(404).json({ error: 'Issue not found' }); return; }
+    res.json(issue);
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // POST /api/issues/:id/comments - Add comment
 issueRouter.post('/:id/comments', async (req: AuthRequest, res) => {
   try {
+    const issueId = req.params.id as string;
     const comment = await prisma.comment.create({
       data: {
-        issueId: req.params.id as string,
+        issueId,
         userId: req.user!.userId,
         content: req.body.content,
       },
       include: { user: { select: { id: true, name: true } } },
     });
+
+    // Notify issue creator and assignee about new comment
+    const issue = await prisma.issue.findUnique({
+      where: { id: issueId },
+      select: { id: true, title: true, creatorId: true, assigneeId: true },
+    });
+    if (issue) {
+      notificationService.notifyCommentAdded(req.user!.userId, issue);
+    }
+
     res.status(201).json(comment);
   } catch (err: any) {
     res.status(400).json({ error: err.message });
@@ -154,3 +216,88 @@ issueRouter.get('/:id/comments', async (req: AuthRequest, res) => {
     res.status(500).json({ error: err.message });
   }
 });
+
+// POST /api/issues/import-bcf - Import BCF file (batch create issues)
+issueRouter.post('/import-bcf', requirePermission('issue:create') as any, upload.single('bcfFile'), async (req: AuthRequest, res) => {
+  try {
+    if (!req.file) { res.status(400).json({ error: 'No BCF file provided' }); return; }
+
+    const { projectId } = req.body;
+    if (!projectId) { res.status(400).json({ error: 'projectId is required' }); return; }
+
+    // Parse BCF XML from buffer
+    const content = req.file.buffer.toString('utf-8');
+    const topics = parseBcfXml(content);
+
+    if (topics.length === 0) {
+      res.status(400).json({ error: 'No topics found in BCF file' });
+      return;
+    }
+
+    // Batch create issues from BCF topics
+    const created = [];
+    for (const topic of topics) {
+      const issue = await prisma.issue.create({
+        data: {
+          projectId,
+          title: topic.title,
+          description: topic.description || null,
+          priority: mapBcfPriority(topic.priority),
+          status: mapBcfStatus(topic.status),
+          creatorId: req.user!.userId,
+        },
+      });
+      created.push(issue);
+    }
+
+    auditService.logAction({
+      userId: req.user!.userId,
+      action: 'IMPORT_BCF',
+      entity: 'issue',
+      entityId: projectId,
+      details: { count: created.length, fileName: req.file.originalname },
+    });
+
+    res.status(201).json({ imported: created.length, issues: created });
+  } catch (err: any) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+// Simple BCF XML parser
+function parseBcfXml(xml: string): { title: string; description?: string; priority?: string; status?: string }[] {
+  const topics: { title: string; description?: string; priority?: string; status?: string }[] = [];
+  const topicRegex = /<Topic[^>]*>(.*?)<\/Topic>/gs;
+  let match;
+  while ((match = topicRegex.exec(xml)) !== null) {
+    const block = match[1];
+    const title = block.match(/<Title>(.*?)<\/Title>/)?.[1] || 'Untitled';
+    const description = block.match(/<Description>(.*?)<\/Description>/)?.[1];
+    const priority = block.match(/<Priority>(.*?)<\/Priority>/)?.[1];
+    const status = block.match(/TopicStatus="([^"]*)"/)?.[1] || block.match(/<TopicStatus>(.*?)<\/TopicStatus>/)?.[1];
+    topics.push({ title: decodeXmlEntities(title), description: description ? decodeXmlEntities(description) : undefined, priority, status });
+  }
+  return topics;
+}
+
+function decodeXmlEntities(s: string): string {
+  return s.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"');
+}
+
+function mapBcfPriority(p?: string): IssuePriority {
+  if (!p) return 'MEDIUM';
+  const lower = p.toLowerCase();
+  if (lower.includes('critical') || lower.includes('very high')) return 'CRITICAL';
+  if (lower.includes('high')) return 'HIGH';
+  if (lower.includes('low')) return 'LOW';
+  return 'MEDIUM';
+}
+
+function mapBcfStatus(s?: string): IssueStatus {
+  if (!s) return 'OPEN';
+  const lower = s.toLowerCase();
+  if (lower.includes('closed') || lower.includes('done')) return 'CLOSED';
+  if (lower.includes('resolved') || lower.includes('fixed')) return 'RESOLVED';
+  if (lower.includes('progress') || lower.includes('active')) return 'IN_PROGRESS';
+  return 'OPEN';
+}

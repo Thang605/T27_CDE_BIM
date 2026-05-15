@@ -35,6 +35,25 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   return data;
 }
 
+/**
+ * Upload request (multipart/form-data)
+ */
+async function uploadRequest<T>(path: string, formData: FormData): Promise<T> {
+  const token = getToken();
+  const headers: Record<string, string> = {};
+  if (token) headers['Authorization'] = `Bearer ${token}`;
+
+  const res = await fetch(`${BASE_URL}${path}`, {
+    method: 'POST',
+    headers,
+    body: formData,
+  });
+
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || 'Upload Error');
+  return data;
+}
+
 // Auth
 export const authApi = {
   login: (email: string, password: string) =>
@@ -48,6 +67,29 @@ export const authApi = {
       method: 'POST',
       body: JSON.stringify(data),
     }),
+};
+
+// Companies
+export const companiesApi = {
+  list: () => request<any[]>('/companies'),
+  create: (data: any) => request<any>('/companies', { method: 'POST', body: JSON.stringify(data) }),
+  delete: (id: string) => request(`/companies/${id}`, { method: 'DELETE' }),
+};
+
+// Users (Admin)
+export const usersApi = {
+  list: (params?: { companyId?: string; role?: string }) => {
+    const query = new URLSearchParams();
+    if (params?.companyId) query.set('companyId', params.companyId);
+    if (params?.role) query.set('role', params.role);
+    return request<any[]>(`/users?${query}`);
+  },
+  create: (data: { email: string; name: string; password?: string; role?: string; companyId?: string }) =>
+    request<any>('/users', { method: 'POST', body: JSON.stringify(data) }),
+  update: (id: string, data: any) =>
+    request<any>(`/users/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
+  delete: (id: string) =>
+    request<any>(`/users/${id}`, { method: 'DELETE' }),
 };
 
 // Documents
@@ -70,10 +112,10 @@ export const documentsApi = {
       body: JSON.stringify(data),
     }),
 
-  updateStatus: (id: string, status: string) =>
+  updateStatus: (id: string, status: string, reason?: string) =>
     request(`/documents/${id}/status`, {
       method: 'PATCH',
-      body: JSON.stringify({ status }),
+      body: JSON.stringify({ status, reason }),
     }),
 
   getVersions: (id: string) =>
@@ -103,8 +145,8 @@ export const fragmentsApi = {
   list: () =>
     request<{ fragments: { name: string; size: number; created: string }[]; total: number }>('/fragments'),
 
-  listWithDocuments: () =>
-    request<{ documents: any[]; fragmentFiles: any[]; total: number }>('/fragments/with-documents'),
+  listWithDocuments: (projectId?: string) =>
+    request<{ documents: any[]; fragmentFiles: any[]; total: number }>(`/fragments/with-documents${projectId ? `?projectId=${projectId}` : ''}`),
 
   check: (name: string) =>
     request<{ exists: boolean }>(`/fragments/${name}/check`),
@@ -123,6 +165,9 @@ export const issuesApi = {
     return request<{ issues: any[]; total: number }>(`/issues?${query}`);
   },
 
+  get: (id: string) =>
+    request<any>(`/issues/${id}`),
+
   create: (data: any) =>
     request('/issues', { method: 'POST', body: JSON.stringify(data) }),
 
@@ -134,10 +179,101 @@ export const issuesApi = {
       method: 'POST',
       body: JSON.stringify({ content }),
     }),
+
+  getComments: (issueId: string) =>
+    request<any[]>(`/issues/${issueId}/comments`),
+
+  importBcf: (file: File, projectId: string) => {
+    const formData = new FormData();
+    formData.append('bcfFile', file);
+    formData.append('projectId', projectId);
+    return uploadRequest<{ imported: number; issues: any[] }>('/issues/import-bcf', formData);
+  },
+};
+
+// RFI (Request for Information)
+export const rfiApi = {
+  list: (projectId: string, params?: { status?: string; assigneeId?: string }) => {
+    const query = new URLSearchParams();
+    if (params?.status) query.set('status', params.status);
+    if (params?.assigneeId) query.set('assigneeId', params.assigneeId);
+    return request<any[]>(`/projects/${projectId}/rfis?${query}`);
+  },
+
+  get: (projectId: string, rfiId: string) =>
+    request<any>(`/projects/${projectId}/rfis/${rfiId}`),
+
+  create: (projectId: string, data: {
+    code: string; title: string; question: string;
+    priority?: string; assigneeId?: string; managerId?: string;
+    dueDate?: string; linkedDocumentId?: string; elementId?: string;
+  }) =>
+    request<any>(`/projects/${projectId}/rfis`, {
+      method: 'POST', body: JSON.stringify(data),
+    }),
+
+  update: (projectId: string, rfiId: string, data: any) =>
+    request<any>(`/projects/${projectId}/rfis/${rfiId}`, {
+      method: 'PATCH', body: JSON.stringify(data),
+    }),
+
+  addComment: (projectId: string, rfiId: string, content: string, isOfficialAnswer = false) =>
+    request<any>(`/projects/${projectId}/rfis/${rfiId}/comments`, {
+      method: 'POST', body: JSON.stringify({ content, isOfficialAnswer }),
+    }),
 };
 
 // Projects
 export const projectsApi = {
   list: () => request<any[]>('/projects'),
   get: (id: string) => request<any>(`/projects/${id}`),
+  create: (data: { name: string; code: string; description?: string }) =>
+    request<any>('/projects', { method: 'POST', body: JSON.stringify(data) }),
+  update: (id: string, data: any) =>
+    request<any>(`/projects/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
+  delete: (id: string) =>
+    request<any>(`/projects/${id}`, { method: 'DELETE' }),
+  getStats: (id: string) =>
+    request<any>(`/projects/${id}/stats`),
+  addMember: (id: string, userId: string, role?: string) =>
+    request<any>(`/projects/${id}/members`, { method: 'POST', body: JSON.stringify({ userId, role }) }),
+  removeMember: (id: string, userId: string) =>
+    request<any>(`/projects/${id}/members/${userId}`, { method: 'DELETE' }),
+  getCompanies: (id: string) =>
+    request<any[]>(`/projects/${id}/companies`),
+  addCompany: (id: string, companyId: string, role?: string) =>
+    request<any>(`/projects/${id}/companies`, { method: 'POST', body: JSON.stringify({ companyId, role }) }),
+  removeCompany: (id: string, companyId: string) =>
+    request<any>(`/projects/${id}/companies/${companyId}`, { method: 'DELETE' }),
+};
+
+// Notifications
+export const notificationsApi = {
+  list: (page = 1) =>
+    request<{ notifications: any[]; total: number; unreadCount: number; page: number }>(`/notifications?page=${page}`),
+
+  unreadCount: () =>
+    request<{ count: number }>('/notifications/unread-count'),
+
+  markRead: (id: string) =>
+    request(`/notifications/${id}/read`, { method: 'PATCH' }),
+
+  markAllRead: () =>
+    request('/notifications/read-all', { method: 'PATCH' }),
+};
+
+// Audit Logs
+export const auditApi = {
+  list: (filters?: { entity?: string; action?: string; page?: number }) => {
+    const query = new URLSearchParams();
+    if (filters?.entity) query.set('entity', filters.entity);
+    if (filters?.action) query.set('action', filters.action);
+    if (filters?.page) query.set('page', String(filters.page));
+    return request<{ logs: any[]; total: number; page: number; totalPages: number }>(`/audit-logs?${query}`);
+  },
+};
+
+// Dashboard
+export const dashboardApi = {
+  stats: () => request<any>('/dashboard/stats'),
 };

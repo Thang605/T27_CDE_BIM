@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react'
-import { AlertTriangle, Plus, Download, MessageSquare, X, Send, RefreshCw, ChevronDown } from 'lucide-react'
+import { AlertTriangle, Plus, Download, MessageSquare, X, Send, RefreshCw, ChevronDown, Upload, Eye } from 'lucide-react'
 import { issuesApi, projectsApi } from '../services/api'
+import { useNavigate } from 'react-router-dom'
 
 interface Issue {
   id: string
@@ -13,6 +14,11 @@ interface Issue {
   creator: { id: string; name: string } | null
   assignee: { id: string; name: string } | null
   _count?: { comments: number }
+  cameraX?: number | null
+  cameraY?: number | null
+  cameraZ?: number | null
+  elementId?: string | null
+  screenshotUrl?: string | null
 }
 
 const PRI_MAP: Record<string, { label: string; color: string }> = {
@@ -67,6 +73,9 @@ export default function IssuesPage() {
   const [selectedIssue, setSelectedIssue] = useState<Issue | null>(null)
   const [statusMenu, setStatusMenu] = useState<string | null>(null)
   const [defaultProjectId, setDefaultProjectId] = useState<string | null>(null)
+  const [comments, setComments] = useState<any[]>([])
+  const [commentInput, setCommentInput] = useState('')
+  const navigate = useNavigate()
 
   // Fetch default project on mount
   useEffect(() => {
@@ -79,7 +88,8 @@ export default function IssuesPage() {
   const fetchIssues = useCallback(async () => {
     setLoading(true)
     try {
-      const params: any = {}
+      const activeProjectId = localStorage.getItem('activeProjectId')
+      const params: any = { projectId: activeProjectId || undefined }
       if (filter) params.status = filter
       const data = await issuesApi.list(params)
       setIssues(data.issues)
@@ -92,6 +102,14 @@ export default function IssuesPage() {
   }, [filter])
 
   useEffect(() => { fetchIssues() }, [fetchIssues])
+
+  // Fetch comments when issue is selected
+  useEffect(() => {
+    if (!selectedIssue) { setComments([]); return }
+    issuesApi.getComments(selectedIssue.id)
+      .then(data => setComments(data))
+      .catch(() => setComments([]))
+  }, [selectedIssue?.id])
 
   // Update issue status
   const updateStatus = async (issueId: string, newStatus: string) => {
@@ -164,6 +182,18 @@ export default function IssuesPage() {
             setToast('✅ BCF exported successfully')
             setTimeout(() => setToast(null), 3000)
           }}><Download size={14} /> Export BCF</button>
+          <label className="btn btn-secondary btn-sm" style={{ cursor: 'pointer' }}>
+            <Upload size={14} /> Import BCF
+            <input type="file" accept=".bcf,.bcfzip,.xml" style={{ display: 'none' }} onChange={async (e) => {
+              const file = e.target.files?.[0]; if (!file || !defaultProjectId) return
+              try {
+                const result = await issuesApi.importBcf(file, defaultProjectId)
+                setToast(`✅ Imported ${result.imported} issues from BCF`)
+                fetchIssues()
+              } catch { setToast('❌ BCF import failed') }
+              setTimeout(() => setToast(null), 3000)
+            }} />
+          </label>
           <button className="btn btn-primary btn-sm" onClick={() => setShowCreate(true)}>
             <Plus size={14} /> Tạo Issue
           </button>
@@ -367,6 +397,11 @@ export default function IssuesPage() {
               ))}
             </div>
             <div style={{ marginTop: 20, display: 'flex', gap: 8 }}>
+              {selectedIssue.cameraX != null && (
+                <button className="btn btn-primary btn-sm" onClick={() => navigate(`/viewer?issueId=${selectedIssue.id}`)}>
+                  <Eye size={14} /> Xem trong 3D
+                </button>
+              )}
               {Object.entries(STS_MAP)
                 .filter(([k]) => k !== selectedIssue.status)
                 .map(([k, v]) => (
@@ -377,6 +412,38 @@ export default function IssuesPage() {
                     → {v.label}
                   </button>
                 ))}
+            </div>
+
+            {/* Comment Thread */}
+            <div style={{ marginTop: 20, borderTop: '1px solid var(--border-primary)', paddingTop: 16 }}>
+              <div style={{ fontSize: 14, fontWeight: 700, marginBottom: 12, display: 'flex', alignItems: 'center', gap: 6 }}>
+                <MessageSquare size={14} /> Bình luận ({selectedIssue._count?.comments ?? 0})
+              </div>
+              {comments.length > 0 ? comments.map(c => (
+                <div key={c.id} style={{ marginBottom: 12, display: 'flex', gap: 10 }}>
+                  <div style={{ width: 28, height: 28, borderRadius: '50%', background: 'linear-gradient(135deg, #3b82f6, #8b5cf6)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, fontWeight: 700, color: 'white', flexShrink: 0 }}>
+                    {c.user?.name?.charAt(0) || '?'}
+                  </div>
+                  <div style={{ flex: 1 }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12 }}>
+                      <span style={{ fontWeight: 600 }}>{c.user?.name}</span>
+                      <span style={{ color: 'var(--text-muted)', fontSize: 11 }}>{new Date(c.createdAt).toLocaleString('vi-VN')}</span>
+                    </div>
+                    <div style={{ fontSize: 13, color: 'var(--text-secondary)', marginTop: 4, lineHeight: 1.5 }}>{c.content}</div>
+                  </div>
+                </div>
+              )) : (
+                <div style={{ fontSize: 12, color: 'var(--text-muted)', textAlign: 'center', padding: 12 }}>Chưa có bình luận</div>
+              )}
+              <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
+                <input value={commentInput} onChange={e => setCommentInput(e.target.value)}
+                  onKeyDown={e => { if (e.key === 'Enter' && commentInput.trim()) { issuesApi.addComment(selectedIssue.id, commentInput); setComments(prev => [...prev, { id: Date.now(), content: commentInput, user: { name: 'Bạn' }, createdAt: new Date().toISOString() }]); setCommentInput('') } }}
+                  placeholder="Viết bình luận..."
+                  style={{ flex: 1, padding: '8px 12px', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border-primary)', background: 'var(--bg-secondary)', color: 'var(--text-primary)', fontSize: 13 }} />
+                <button className="btn btn-primary btn-sm" onClick={() => { if (!commentInput.trim()) return; issuesApi.addComment(selectedIssue.id, commentInput); setComments(prev => [...prev, { id: Date.now(), content: commentInput, user: { name: 'Bạn' }, createdAt: new Date().toISOString() }]); setCommentInput('') }}>
+                  <Send size={14} />
+                </button>
+              </div>
             </div>
           </div>
         </div>
