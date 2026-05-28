@@ -32,13 +32,27 @@ app.use(helmet({
   crossOriginResourcePolicy: { policy: 'cross-origin' },
   contentSecurityPolicy: false, // CSP is complex with 3D/WebGL - configure manually in production
 }));
+// CORS: whitelist origins. `CLIENT_URL` accepts comma-separated list.
+// In dev, also allow localhost variants. Wildcard `*` is rejected when credentials are set.
+const allowedOrigins = (process.env.CLIENT_URL ?? 'http://localhost:5173')
+  .split(',')
+  .map(s => s.trim())
+  .filter(Boolean);
+const isDev = process.env.NODE_ENV !== 'production';
 app.use(cors({
-  origin: process.env.CLIENT_URL || true, // true = allow all origins (needed for Cloudflare Tunnel)
+  origin: (origin, cb) => {
+    if (!origin) return cb(null, true); // same-origin / curl / mobile apps
+    if (allowedOrigins.includes(origin)) return cb(null, true);
+    if (isDev && /^https?:\/\/(localhost|127\.0\.0\.1|192\.168\.|10\.)/.test(origin)) {
+      return cb(null, true);
+    }
+    cb(new Error(`CORS: origin not allowed: ${origin}`));
+  },
   credentials: true,
   exposedHeaders: ['X-Fragment-Format', 'Content-Length'],
 }));
-app.use(express.json({ limit: '50mb' }));
-app.use(express.urlencoded({ extended: true }));
+app.use(express.json({ limit: '1mb' })); // file uploads use multer (multipart)
+app.use(express.urlencoded({ extended: true, limit: '1mb' }));
 
 // Override res.json to handle BigInt serialization
 app.use((_req, res, next) => {
@@ -107,8 +121,17 @@ app.use((err: Error, _req: express.Request, res: express.Response, _next: expres
   });
 });
 
+// Fail fast on production misconfiguration
+if (process.env.NODE_ENV === 'production' && process.env.DEMO_MODE === 'true') {
+  throw new Error('DEMO_MODE=true is not permitted with NODE_ENV=production. Disable it before deploying.');
+}
+
 const server = app.listen(PORT, () => {
   console.log(`🚀 CDE-OpenBIM Server running on http://localhost:${PORT}`);
+  console.log(`   CORS allowed origins: ${allowedOrigins.join(', ')}${isDev ? ' (+ local LAN)' : ''}`);
+  if (isDev && process.env.DEMO_MODE === 'true') {
+    console.warn('⚠️  DEMO_MODE is ON — demo-token / dev-auto-token bypass auth. Disable in production.');
+  }
 });
 
 // Graceful shutdown

@@ -1,10 +1,26 @@
 import { Router } from 'express';
 import { authService } from '../services/auth.service.js';
+import { createRateLimit } from '../middleware/rate-limit.middleware.js';
 
 export const authRouter = Router();
 
+// Rate limits to mitigate brute-force / credential stuffing.
+// Keyed by IP+email so attackers can't share quota across emails.
+const loginLimiter = createRateLimit({
+  windowMs: 15 * 60_000,
+  max: 8,
+  keyFn: (req) => `${req.ip}:${(req.body?.email ?? '').toString().toLowerCase()}`,
+  message: 'Quá nhiều lần đăng nhập sai. Vui lòng thử lại sau ít phút.',
+});
+const registerLimiter = createRateLimit({
+  windowMs: 60 * 60_000,
+  max: 5,
+  message: 'Quá nhiều yêu cầu đăng ký từ địa chỉ này.',
+});
+const refreshLimiter = createRateLimit({ windowMs: 15 * 60_000, max: 30 });
+
 // POST /api/auth/register
-authRouter.post('/register', async (req, res) => {
+authRouter.post('/register', registerLimiter, async (req, res) => {
   try {
     const { email, password, name } = req.body;
     // Note: role is intentionally NOT accepted from public registration
@@ -22,7 +38,7 @@ authRouter.post('/register', async (req, res) => {
 });
 
 // POST /api/auth/login
-authRouter.post('/login', async (req, res) => {
+authRouter.post('/login', loginLimiter, async (req, res) => {
   try {
     const { email, password } = req.body;
     if (!email || !password) {
@@ -37,7 +53,7 @@ authRouter.post('/login', async (req, res) => {
 });
 
 // POST /api/auth/refresh
-authRouter.post('/refresh', async (req, res) => {
+authRouter.post('/refresh', refreshLimiter, async (req, res) => {
   try {
     const { refreshToken } = req.body;
     if (!refreshToken) {

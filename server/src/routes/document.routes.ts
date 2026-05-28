@@ -93,9 +93,31 @@ documentRouter.post('/generate-name', async (req: AuthRequest, res) => {
 });
 
 // POST /api/documents - Upload new document
+const createDocumentSchema = z.object({
+  projectId: z.string().uuid().optional(),
+  zoneId: z.string().uuid().optional().nullable(),
+  nameCode: z.string().min(1).max(200),
+  discipline: z.enum(['ARC','STR','MEP','ELE','PLB','FPR','LDS','CIV','GEN']),
+  level: z.string().max(20).default('L00'),
+  docType: z.string().max(10).default('DR'),
+  fileName: z.string().min(1).max(255),
+  fileSize: z.union([z.number().nonnegative(), z.string().regex(/^\d+$/)]).optional(),
+  mimeType: z.string().max(100).optional(),
+  driveFileId: z.string().max(200).optional().nullable(),
+});
+
 documentRouter.post('/', async (req: AuthRequest, res) => {
   try {
-    const { projectId, zoneId, nameCode, discipline, level, docType, fileName, fileSize, mimeType, driveFileId } = req.body;
+    if (req.user?.role === 'VIEWER') {
+      res.status(403).json({ error: 'Permission denied: VIEWERS cannot create/upload documents' });
+      return;
+    }
+    const parsed = createDocumentSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: 'Invalid input', details: parsed.error.flatten() });
+      return;
+    }
+    const { projectId, zoneId, nameCode, discipline, level, docType, fileName, fileSize, mimeType, driveFileId } = parsed.data;
 
     // Validate naming
     const validation = namingService.validate(nameCode);
@@ -114,16 +136,26 @@ documentRouter.post('/', async (req: AuthRequest, res) => {
       finalProjectId = defaultProject.id;
     }
 
+    // Require project membership to create documents
+    const member = await prisma.projectMember.findUnique({
+      where: { projectId_userId: { projectId: finalProjectId, userId: req.user!.userId } },
+      select: { id: true },
+    });
+    if (!member) {
+      res.status(403).json({ error: 'Forbidden: bạn không phải thành viên của dự án này' });
+      return;
+    }
+
     const document = await prisma.document.create({
       data: {
         projectId: finalProjectId,
-        zoneId,
+        zoneId: zoneId ?? null,
         nameCode,
         discipline: discipline as Discipline,
         level,
         docType,
         fileName,
-        fileSize: BigInt(fileSize || 0),
+        fileSize: BigInt(fileSize ?? 0),
         mimeType,
         driveFileId,
         uploaderId: req.user!.userId,
@@ -152,6 +184,10 @@ documentRouter.post('/', async (req: AuthRequest, res) => {
 // POST /api/documents/upload - Upload with actual file
 documentRouter.post('/upload', upload.single('file'), async (req: AuthRequest, res) => {
   try {
+    if (req.user?.role === 'VIEWER') {
+      res.status(403).json({ error: 'Permission denied: VIEWERS cannot upload files' });
+      return;
+    }
     const { projectId, nameCode, discipline, level, docType } = req.body;
     const file = req.file;
 
@@ -168,6 +204,17 @@ documentRouter.post('/upload', upload.single('file'), async (req: AuthRequest, r
         return;
       }
       finalProjectId = defaultProject.id;
+    }
+
+    // Require project membership to upload
+    const uploadMember = await prisma.projectMember.findUnique({
+      where: { projectId_userId: { projectId: finalProjectId, userId: req.user!.userId } },
+      select: { id: true },
+    });
+    if (!uploadMember) {
+      await fs.unlink(file.path).catch(() => {});
+      res.status(403).json({ error: 'Forbidden: bạn không phải thành viên của dự án này' });
+      return;
     }
 
     // Rename file to ISO 19650 name
@@ -276,13 +323,13 @@ documentRouter.get('/:id/download', async (req: AuthRequest, res) => {
 });
 
 // PATCH /api/documents/:id/status - Update document status (approval workflow)
-// Requires 'document:approve' permission (BIM_MANAGER, ADMIN only)
+// Requires dynamic permission check
 const statusUpdateSchema = z.object({
-  status: z.enum(['WIP', 'PENDING', 'APPROVED', 'PUBLISHED', 'REJECTED']),
+  status: z.enum(['WIP', 'PENDING', 'APPROVED', 'PUBLISHED', 'REJECTED', 'ARCHIVED']),
   reason: z.string().optional(),
 });
 
-documentRouter.patch('/:id/status', requirePermission('document:approve') as any, async (req: AuthRequest, res) => {
+documentRouter.patch('/:id/status', async (req: AuthRequest, res) => {
   try {
     const id = req.params.id as string;
     const parsed = statusUpdateSchema.safeParse(req.body);
@@ -292,21 +339,55 @@ documentRouter.patch('/:id/status', requirePermission('document:approve') as any
     }
     const { status, reason } = parsed.data;
 
+    // Retrieve document to check its project ID
+    const doc = await prisma.document.findUnique({ where: { id }, select: { nameCode: true, uploaderId: true, projectId: true } });
+    if (!doc) {
+      res.status(404).json({ error: 'Document not found' });
+      return;
+    }
+
+    // Dynamic permission check: check that ENGINEER can only change status to PENDING
+    const userRole = req.user!.role;
+    if (userRole === 'ENGINEER' && status !== 'PENDING') {
+      res.status(403).json({ error: 'Engineers can only submit documents for review (status: PENDING)' });
+      return;
+    }
+    if (userRole === 'VIEWER') {
+      res.status(403).json({ error: 'Viewers are not allowed to update status' });
+      return;
+    }
+
+    // Verify project membership
+    const isMember = await prisma.projectMember.findUnique({
+      where: {
+        projectId_userId: {
+          projectId: doc.projectId,
+          userId: req.user!.userId,
+        },
+      },
+    });
+    if (!isMember) {
+      res.status(403).json({ error: 'Forbidden: You are not a member of this project' });
+      return;
+    }
+
     // Use workflow service for proper state validation + side effects
     let document;
-    const doc = await prisma.document.findUnique({ where: { id }, select: { nameCode: true, uploaderId: true } });
     if (status === 'APPROVED') {
       document = await workflowService.approveDocument(id, req.user!.userId);
-      auditService.logDocumentApprove(req.user!.userId, id, doc?.nameCode || '');
+      await auditService.logDocumentApprove(req.user!.userId, id, doc?.nameCode || '');
       if (doc) notificationService.notifyDocumentApproved(req.user!.userId, { id, nameCode: doc.nameCode, uploaderId: doc.uploaderId });
     } else if (status === 'REJECTED') {
       document = await workflowService.rejectDocument(id, req.user!.userId, reason || 'Không đạt yêu cầu');
-      auditService.logDocumentReject(req.user!.userId, id, doc?.nameCode || '', reason || '');
+      await auditService.logDocumentReject(req.user!.userId, id, doc?.nameCode || '', reason || '');
       if (doc) notificationService.notifyDocumentRejected(req.user!.userId, { id, nameCode: doc.nameCode, uploaderId: doc.uploaderId }, reason || '');
     } else if (status === 'PENDING') {
       document = await workflowService.submitForReview(id, req.user!.userId);
     } else if (status === 'PUBLISHED') {
       document = await workflowService.publishDocument(id);
+    } else if (status === 'ARCHIVED') {
+      document = await workflowService.archiveDocument(id, req.user!.userId);
+      await auditService.logDocumentArchive(req.user!.userId, id, doc?.nameCode || '');
     } else {
       // Direct update for WIP
       document = await prisma.document.update({ where: { id }, data: { status } });
@@ -334,6 +415,10 @@ documentRouter.get('/:id/versions', async (req: AuthRequest, res) => {
 // POST /api/documents/:id/revise - Upload new revision
 documentRouter.post('/:id/revise', async (req: AuthRequest, res) => {
   try {
+    if (req.user?.role === 'VIEWER') {
+      res.status(403).json({ error: 'Permission denied: VIEWERS cannot revise documents' });
+      return;
+    }
     const id = req.params.id as string;
     const { driveFileId, fileSize, comment } = req.body;
 

@@ -3,16 +3,19 @@ import jwt from 'jsonwebtoken';
 import prisma from '../config/database.js';
 import type { UserRole } from '@prisma/client';
 
-function getSecret(name: string, fallback: string): string {
+function requireSecret(name: string): string {
   const value = process.env[name];
-  if (!value && process.env.NODE_ENV === 'production') {
-    throw new Error(`${name} is required in production environment`);
+  if (!value || value.length < 16) {
+    throw new Error(
+      `${name} must be set to a strong value (≥16 chars) in .env. ` +
+      `See .env.example. Refusing to start with weak/missing secrets.`
+    );
   }
-  return value || fallback;
+  return value;
 }
 
-const JWT_SECRET = getSecret('JWT_SECRET', 'dev-secret');
-const JWT_REFRESH_SECRET = getSecret('JWT_REFRESH_SECRET', 'dev-refresh-secret');
+const JWT_SECRET = requireSecret('JWT_SECRET');
+const JWT_REFRESH_SECRET = requireSecret('JWT_REFRESH_SECRET');
 
 export interface TokenPayload {
   userId: string;
