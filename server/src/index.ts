@@ -1,12 +1,19 @@
 import dotenv from 'dotenv';
-dotenv.config({ path: '../.env' });
-dotenv.config(); // Also try local .env
+import path from 'path';
+import fs from 'fs';
+
+// Load .env from server/, falling back to repo root. Local takes precedence.
+const localEnv = path.resolve(process.cwd(), '.env');
+const rootEnv = path.resolve(process.cwd(), '..', '.env');
+if (fs.existsSync(localEnv)) {
+  dotenv.config({ path: localEnv });
+} else if (fs.existsSync(rootEnv)) {
+  dotenv.config({ path: rootEnv });
+}
 
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
-import path from 'path';
-import fs from 'fs';
 import { authRouter } from './routes/auth.routes.js';
 import { documentRouter } from './routes/document.routes.js';
 import { issueRouter } from './routes/issue.routes.js';

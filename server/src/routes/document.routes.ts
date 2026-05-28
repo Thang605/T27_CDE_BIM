@@ -106,12 +106,8 @@ const createDocumentSchema = z.object({
   driveFileId: z.string().max(200).optional().nullable(),
 });
 
-documentRouter.post('/', async (req: AuthRequest, res) => {
+documentRouter.post('/', requirePermission('document:upload') as any, async (req: AuthRequest, res) => {
   try {
-    if (req.user?.role === 'VIEWER') {
-      res.status(403).json({ error: 'Permission denied: VIEWERS cannot create/upload documents' });
-      return;
-    }
     const parsed = createDocumentSchema.safeParse(req.body);
     if (!parsed.success) {
       res.status(400).json({ error: 'Invalid input', details: parsed.error.flatten() });
@@ -182,12 +178,8 @@ documentRouter.post('/', async (req: AuthRequest, res) => {
 });
 
 // POST /api/documents/upload - Upload with actual file
-documentRouter.post('/upload', upload.single('file'), async (req: AuthRequest, res) => {
+documentRouter.post('/upload', requirePermission('document:upload') as any, upload.single('file'), async (req: AuthRequest, res) => {
   try {
-    if (req.user?.role === 'VIEWER') {
-      res.status(403).json({ error: 'Permission denied: VIEWERS cannot upload files' });
-      return;
-    }
     const { projectId, nameCode, discipline, level, docType } = req.body;
     const file = req.file;
 
@@ -413,12 +405,8 @@ documentRouter.get('/:id/versions', async (req: AuthRequest, res) => {
 });
 
 // POST /api/documents/:id/revise - Upload new revision
-documentRouter.post('/:id/revise', async (req: AuthRequest, res) => {
+documentRouter.post('/:id/revise', requirePermission('document:edit') as any, async (req: AuthRequest, res) => {
   try {
-    if (req.user?.role === 'VIEWER') {
-      res.status(403).json({ error: 'Permission denied: VIEWERS cannot revise documents' });
-      return;
-    }
     const id = req.params.id as string;
     const { driveFileId, fileSize, comment } = req.body;
 
