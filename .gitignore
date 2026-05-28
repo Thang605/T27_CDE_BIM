@@ -51,3 +51,22 @@ ngrok*
 INPUT/
 INPUT 2/
 
+# Scratch / ad-hoc scripts — not part of the project
+**/scratch/
+**/verify_*.cjs
+server/verify_m*_tests.ts
+server/test_*.ts
+server/query*.ts
+server/force_delete.ts
+server/reset_passwords.ts
+server/assign_users.ts
+server/check_*.ts
+server/cleanup_*.ts
+server/list_*.ts
+count.ts
+
+# Plaintext seed data — never commit
+DanhSachNguoiDung.csv
+*_passwords.csv
+*_passwords.txt
+
