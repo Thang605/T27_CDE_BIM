@@ -53,6 +53,10 @@ class AuditService {
     return this.logAction({ userId, action: 'DELETE', entity: 'document', entityId: docId, details: { nameCode }, ipAddress: ip });
   }
 
+  async logDocumentArchive(userId: string, docId: string, nameCode: string, ip?: string) {
+    return this.logAction({ userId, action: 'ARCHIVE', entity: 'document', entityId: docId, details: { nameCode }, ipAddress: ip });
+  }
+
   async logIssueCreate(userId: string, issueId: string, title: string, ip?: string) {
     return this.logAction({ userId, action: 'CREATE', entity: 'issue', entityId: issueId, details: { title }, ipAddress: ip });
   }

@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { authMiddleware, requirePermission, type AuthRequest } from '../middleware/auth.middleware.js';
 import prisma from '../config/database.js';
+import { hasPermission } from '../config/rbac.js';
 import type { IssueStatus, IssuePriority } from '@prisma/client';
 import { z } from 'zod';
 import { auditService } from '../services/audit.service.js';
@@ -80,6 +81,20 @@ issueRouter.post('/', requirePermission('issue:create') as any, async (req: Auth
       elementId, screenshotUrl,
     } = parsed.data;
 
+    // Verify project membership
+    const isMember = await prisma.projectMember.findUnique({
+      where: {
+        projectId_userId: {
+          projectId,
+          userId: req.user!.userId,
+        },
+      },
+    });
+    if (!isMember) {
+      res.status(403).json({ error: 'Forbidden: You are not a member of this project' });
+      return;
+    }
+
     const issue = await prisma.issue.create({
       data: {
         projectId,
@@ -126,7 +141,23 @@ const updateIssueSchema = z.object({
 
 issueRouter.patch('/:id', async (req: AuthRequest, res) => {
   try {
+    if (!req.user) {
+      res.status(401).json({ error: 'Authentication required' });
+      return;
+    }
+
     const id = req.params.id as string;
+
+    // Retrieve issue to check its project ID
+    const issueToUpdate = await prisma.issue.findUnique({
+      where: { id },
+      select: { projectId: true },
+    });
+    if (!issueToUpdate) {
+      res.status(404).json({ error: 'Issue not found' });
+      return;
+    }
+
     const parsed = updateIssueSchema.safeParse(req.body);
     if (!parsed.success) {
       res.status(400).json({ error: 'Invalid input', details: parsed.error.flatten() });
@@ -134,6 +165,32 @@ issueRouter.patch('/:id', async (req: AuthRequest, res) => {
     }
 
     const { title, description, status, priority, assigneeId, dueDate } = parsed.data;
+
+    if (status === 'CLOSED') {
+      if (!hasPermission(req.user.role, 'issue:close')) {
+        res.status(403).json({ error: 'Permission denied: issue:close' });
+        return;
+      }
+    } else {
+      if (!hasPermission(req.user.role, 'issue:edit')) {
+        res.status(403).json({ error: 'Permission denied: issue:edit' });
+        return;
+      }
+    }
+
+    // Verify project membership
+    const isMember = await prisma.projectMember.findUnique({
+      where: {
+        projectId_userId: {
+          projectId: issueToUpdate.projectId,
+          userId: req.user!.userId,
+        },
+      },
+    });
+    if (!isMember) {
+      res.status(403).json({ error: 'Forbidden: You are not a member of this project' });
+      return;
+    }
 
     const issue = await prisma.issue.update({
       where: { id },

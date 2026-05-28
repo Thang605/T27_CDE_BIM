@@ -20,7 +20,7 @@ export const workflowService = {
     });
 
     if (!doc) throw new Error('Document not found');
-    if (doc.status !== 'WIP') throw new Error('Document must be in WIP status to submit for review');
+    if (doc.status !== 'WIP' && doc.status !== 'REJECTED') throw new Error('Document must be in WIP or REJECTED status to submit for review');
 
     return prisma.document.update({
       where: { id: documentId },
@@ -106,6 +106,27 @@ export const workflowService = {
     return prisma.document.update({
       where: { id: documentId },
       data: { status: 'PUBLISHED' },
+    });
+  },
+
+  /**
+   * Archive document (APPROVED or PUBLISHED → ARCHIVED)
+   */
+  async archiveDocument(documentId: string, userId: string) {
+    const doc = await prisma.document.findUnique({ where: { id: documentId } });
+    if (!doc) throw new Error('Document not found');
+    if (doc.status !== 'APPROVED' && doc.status !== 'PUBLISHED') {
+      throw new Error('Document must be APPROVED or PUBLISHED to be archived');
+    }
+
+    const user = await prisma.user.findUnique({ where: { id: userId } });
+    if (!user || !['BIM_MANAGER', 'ADMIN'].includes(user.role)) {
+      throw new Error('Only BIM Manager or Admin can archive documents');
+    }
+
+    return prisma.document.update({
+      where: { id: documentId },
+      data: { status: 'ARCHIVED' },
     });
   },
 };

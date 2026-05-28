@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react'
-import { Upload, Search, Filter, Download, CheckCircle, XCircle, Eye, RefreshCw, Database, HardDrive, Box, X, Clock, FileText, GitBranch, Zap, FolderOpen } from 'lucide-react'
+import { Upload, Search, Filter, Download, CheckCircle, XCircle, Eye, RefreshCw, Database, HardDrive, Box, X, Clock, FileText, GitBranch, Zap, FolderOpen, Archive, Send } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import UploadDialog from '../components/UploadDialog'
 import FolderUploadDialog from '../components/FolderUploadDialog'
@@ -24,6 +24,7 @@ const STATUS_MAP: Record<string, { label: string; class: string }> = {
   APPROVED: { label: 'Đã duyệt', class: 'badge-approved' },
   PUBLISHED: { label: 'Xuất bản', class: 'badge-published' },
   REJECTED: { label: 'Từ chối', class: 'badge-rejected' },
+  ARCHIVED: { label: 'Lưu trữ', class: 'badge-archived' },
 }
 
 const DISCIPLINE_COLORS: Record<string, string> = {
@@ -39,7 +40,11 @@ export default function DocumentsPage() {
   const [isLive, setIsLive] = useState(false)
   const [toast, setToast] = useState<{ msg: string; type: 'success' | 'error' } | null>(null)
   const [selectedDoc, setSelectedDoc] = useState<any | null>(null)
+  const [activeTab, setActiveTab] = useState<'WIP' | 'Shared' | 'Published' | 'Archived'>('WIP')
   const navigate = useNavigate()
+
+  const user = JSON.parse(localStorage.getItem('user') || '{"name":"Demo User","role":"BIM_MANAGER"}')
+  const userRole = user.role
 
   const showToast = (msg: string, type: 'success' | 'error' = 'success') => {
     setToast({ msg, type })
@@ -52,7 +57,7 @@ export default function DocumentsPage() {
 
     const activeProjectId = localStorage.getItem('activeProjectId') || undefined
     documentsApi.list({ projectId: activeProjectId }).then(data => {
-      if (data.documents?.length > 0) {
+      if (data.documents) {
         setDocs(data.documents)
         setIsLive(true)
       }
@@ -60,6 +65,16 @@ export default function DocumentsPage() {
   }, [])
 
   useEffect(() => { fetchDocs() }, [fetchDocs])
+
+  const handleRequestReview = async (docId: string, nameCode: string) => {
+    try {
+      await documentsApi.updateStatus(docId, 'PENDING')
+      showToast(`📤 Đã gửi yêu cầu duyệt: ${nameCode}`)
+      fetchDocs()
+    } catch (err: any) {
+      showToast(err.message, 'error')
+    }
+  }
 
   const handleApprove = async (docId: string, nameCode: string) => {
     try {
@@ -75,7 +90,7 @@ export default function DocumentsPage() {
     const reason = prompt('Lý do từ chối:')
     if (!reason) return
     try {
-      await documentsApi.updateStatus(docId, 'REJECTED')
+      await documentsApi.updateStatus(docId, 'REJECTED', reason)
       showToast(`❌ Đã từ chối: ${nameCode}`)
       fetchDocs()
     } catch (err: any) {
@@ -83,10 +98,41 @@ export default function DocumentsPage() {
     }
   }
 
+  const handlePublish = async (docId: string, nameCode: string) => {
+    try {
+      await documentsApi.updateStatus(docId, 'PUBLISHED')
+      showToast(`📤 Đã xuất bản: ${nameCode}`)
+      fetchDocs()
+    } catch (err: any) {
+      showToast(err.message, 'error')
+    }
+  }
+
+  const handleArchive = async (docId: string, nameCode: string) => {
+    try {
+      await documentsApi.updateStatus(docId, 'ARCHIVED')
+      showToast(`📦 Đã lưu trữ: ${nameCode}`)
+      fetchDocs()
+    } catch (err: any) {
+      showToast(err.message, 'error')
+    }
+  }
+
   const filtered = docs.filter(d => {
+    let matchTab = false
+    if (activeTab === 'WIP') {
+      matchTab = ['WIP', 'PENDING', 'REJECTED'].includes(d.status)
+    } else if (activeTab === 'Shared') {
+      matchTab = d.status === 'APPROVED'
+    } else if (activeTab === 'Published') {
+      matchTab = d.status === 'PUBLISHED'
+    } else if (activeTab === 'Archived') {
+      matchTab = d.status === 'ARCHIVED'
+    }
+
     const matchSearch = !search || d.nameCode.toLowerCase().includes(search.toLowerCase()) || d.fileName.toLowerCase().includes(search.toLowerCase())
     const matchDisc = !filterDiscipline || d.discipline === filterDiscipline
-    return matchSearch && matchDisc
+    return matchTab && matchSearch && matchDisc
   })
 
   return (
@@ -114,31 +160,53 @@ export default function DocumentsPage() {
         </div>
       </header>
       <div className="page-content animate-fadeIn">
-        {/* Status Summary */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 12, marginBottom: 20 }}>
+        {/* Folder-like Tabs */}
+        <div style={{ display: 'flex', gap: 4, borderBottom: '1px solid var(--border-primary)', marginBottom: 20 }}>
           {[
-            { status: '', label: 'Tất cả', count: docs.length, color: '#3b82f6', icon: '📁' },
-            { status: 'WIP', label: 'Đang làm', count: docs.filter(d => d.status === 'WIP').length, color: '#f59e0b', icon: '🔨' },
-            { status: 'PENDING', label: 'Chờ duyệt', count: docs.filter(d => d.status === 'PENDING').length, color: '#f97316', icon: '⏳' },
-            { status: 'APPROVED', label: 'Đã duyệt', count: docs.filter(d => d.status === 'APPROVED').length, color: '#10b981', icon: '✅' },
-            { status: 'PUBLISHED', label: 'Xuất bản', count: docs.filter(d => d.status === 'PUBLISHED').length, color: '#8b5cf6', icon: '📤' },
-          ].map(s => (
-            <button key={s.label} onClick={() => setFilterDiscipline('')}
-              style={{
-                display: 'flex', alignItems: 'center', gap: 10, padding: '12px 16px',
-                background: 'var(--bg-card)', border: '1px solid var(--border-primary)',
-                borderRadius: 'var(--radius-md)', cursor: 'pointer', transition: 'all 0.2s',
-              }}
-              onMouseEnter={e => (e.currentTarget.style.borderColor = s.color)}
-              onMouseLeave={e => (e.currentTarget.style.borderColor = 'var(--border-primary)')}
-            >
-              <span style={{ fontSize: 22 }}>{s.icon}</span>
-              <div style={{ textAlign: 'left' }}>
-                <div style={{ fontSize: 18, fontWeight: 700, color: s.color }}>{s.count}</div>
-                <div style={{ fontSize: 11, color: 'var(--text-muted)', fontWeight: 500 }}>{s.label}</div>
-              </div>
-            </button>
-          ))}
+            { id: 'WIP', label: 'WIP (Đang làm)', statuses: ['WIP', 'PENDING', 'REJECTED'], count: docs.filter(d => ['WIP', 'PENDING', 'REJECTED'].includes(d.status)).length, color: '#f59e0b', icon: '🔨' },
+            { id: 'Shared', label: 'Shared (Đã duyệt)', statuses: ['APPROVED'], count: docs.filter(d => d.status === 'APPROVED').length, color: '#10b981', icon: '✅' },
+            { id: 'Published', label: 'Published (Xuất bản)', statuses: ['PUBLISHED'], count: docs.filter(d => d.status === 'PUBLISHED').length, color: '#3b82f6', icon: '📤' },
+            { id: 'Archived', label: 'Archived (Lưu trữ)', statuses: ['ARCHIVED'], count: docs.filter(d => d.status === 'ARCHIVED').length, color: '#a855f7', icon: '📁' },
+          ].map(tab => {
+            const isActive = activeTab === tab.id
+            return (
+              <button
+                key={tab.id}
+                onClick={() => setActiveTab(tab.id as any)}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 8,
+                  padding: '12px 20px',
+                  background: isActive ? 'var(--bg-secondary)' : 'transparent',
+                  border: '1px solid ' + (isActive ? 'var(--border-primary)' : 'transparent'),
+                  borderBottom: isActive ? '1px solid var(--bg-secondary)' : '1px solid var(--border-primary)',
+                  borderTopLeftRadius: 'var(--radius-md)',
+                  borderTopRightRadius: 'var(--radius-md)',
+                  marginBottom: -1,
+                  cursor: 'pointer',
+                  transition: 'all 0.2s',
+                  color: isActive ? 'var(--text-primary)' : 'var(--text-secondary)',
+                  fontWeight: isActive ? 600 : 500,
+                  fontSize: 13,
+                }}
+              >
+                <span>{tab.icon}</span>
+                <span>{tab.label}</span>
+                <span style={{
+                  background: isActive ? tab.color + '30' : 'var(--bg-tertiary)',
+                  color: isActive ? tab.color : 'var(--text-muted)',
+                  padding: '2px 8px',
+                  borderRadius: 10,
+                  fontSize: 10,
+                  fontWeight: 700,
+                  marginLeft: 4,
+                }}>
+                  {tab.count}
+                </span>
+              </button>
+            )
+          })}
         </div>
 
         {/* Filter Bar */}
@@ -207,7 +275,13 @@ export default function DocumentsPage() {
                         )
                       )}
                       <button className="btn btn-ghost btn-sm" title="Download"><Download size={14} /></button>
-                      {doc.status === 'PENDING' && (
+                      {userRole === 'ENGINEER' && ['WIP', 'REJECTED'].includes(doc.status) && (
+                        <button className="btn btn-ghost btn-sm" title="Gửi duyệt" style={{ color: 'var(--color-primary)' }}
+                          onClick={() => handleRequestReview(doc.id, doc.nameCode)}>
+                          <Send size={14} />
+                        </button>
+                      )}
+                      {['ADMIN', 'BIM_MANAGER'].includes(userRole) && doc.status === 'PENDING' && (
                         <>
                           <button className="btn btn-ghost btn-sm" title="Duyệt" style={{ color: 'var(--color-success)' }}
                             onClick={() => handleApprove(doc.id, doc.nameCode)}>
@@ -218,6 +292,24 @@ export default function DocumentsPage() {
                             <XCircle size={14} />
                           </button>
                         </>
+                      )}
+                      {['ADMIN', 'BIM_MANAGER'].includes(userRole) && doc.status === 'APPROVED' && (
+                        <>
+                          <button className="btn btn-ghost btn-sm" title="Xuất bản" style={{ color: 'var(--color-primary)' }}
+                            onClick={() => handlePublish(doc.id, doc.nameCode)}>
+                            <Send size={14} />
+                          </button>
+                          <button className="btn btn-ghost btn-sm" title="Lưu trữ" style={{ color: 'var(--status-archived)' }}
+                            onClick={() => handleArchive(doc.id, doc.nameCode)}>
+                            <Archive size={14} />
+                          </button>
+                        </>
+                      )}
+                      {['ADMIN', 'BIM_MANAGER'].includes(userRole) && doc.status === 'PUBLISHED' && (
+                        <button className="btn btn-ghost btn-sm" title="Lưu trữ" style={{ color: 'var(--status-archived)' }}
+                          onClick={() => handleArchive(doc.id, doc.nameCode)}>
+                          <Archive size={14} />
+                        </button>
                       )}
                     </div>
                   </td>
@@ -340,10 +432,40 @@ export default function DocumentsPage() {
                   )
                 )}
                 <button className="btn btn-secondary btn-sm"><Download size={14} /> Tải xuống</button>
-                {selectedDoc.status === 'PENDING' && (
-                  <button className="btn btn-sm" style={{ background: 'rgba(16,185,129,0.15)', color: '#10b981', border: 'none' }}
-                    onClick={() => { handleApprove(selectedDoc.id, selectedDoc.nameCode); setSelectedDoc(null) }}>
-                    <CheckCircle size={14} /> Duyệt
+                {userRole === 'ENGINEER' && ['WIP', 'REJECTED'].includes(selectedDoc.status) && (
+                  <button className="btn btn-sm" style={{ background: 'rgba(59,130,246,0.15)', color: '#3b82f6', border: 'none' }}
+                    onClick={() => { handleRequestReview(selectedDoc.id, selectedDoc.nameCode); setSelectedDoc(null) }}>
+                    <Send size={14} /> Gửi duyệt
+                  </button>
+                )}
+                {['ADMIN', 'BIM_MANAGER'].includes(userRole) && selectedDoc.status === 'PENDING' && (
+                  <>
+                    <button className="btn btn-sm" style={{ background: 'rgba(16,185,129,0.15)', color: '#10b981', border: 'none' }}
+                      onClick={() => { handleApprove(selectedDoc.id, selectedDoc.nameCode); setSelectedDoc(null) }}>
+                      <CheckCircle size={14} /> Duyệt
+                    </button>
+                    <button className="btn btn-sm" style={{ background: 'rgba(239,68,68,0.15)', color: '#ef4444', border: 'none' }}
+                      onClick={() => { handleReject(selectedDoc.id, selectedDoc.nameCode); setSelectedDoc(null) }}>
+                      <XCircle size={14} /> Từ chối
+                    </button>
+                  </>
+                )}
+                {['ADMIN', 'BIM_MANAGER'].includes(userRole) && selectedDoc.status === 'APPROVED' && (
+                  <>
+                    <button className="btn btn-sm" style={{ background: 'rgba(59,130,246,0.15)', color: '#3b82f6', border: 'none' }}
+                      onClick={() => { handlePublish(selectedDoc.id, selectedDoc.nameCode); setSelectedDoc(null) }}>
+                      <Send size={14} /> Xuất bản
+                    </button>
+                    <button className="btn btn-sm" style={{ background: 'rgba(168,85,247,0.15)', color: '#a855f7', border: 'none' }}
+                      onClick={() => { handleArchive(selectedDoc.id, selectedDoc.nameCode); setSelectedDoc(null) }}>
+                      <Archive size={14} /> Lưu trữ
+                    </button>
+                  </>
+                )}
+                {['ADMIN', 'BIM_MANAGER'].includes(userRole) && selectedDoc.status === 'PUBLISHED' && (
+                  <button className="btn btn-sm" style={{ background: 'rgba(168,85,247,0.15)', color: '#a855f7', border: 'none' }}
+                    onClick={() => { handleArchive(selectedDoc.id, selectedDoc.nameCode); setSelectedDoc(null) }}>
+                    <Archive size={14} /> Lưu trữ
                   </button>
                 )}
               </div>

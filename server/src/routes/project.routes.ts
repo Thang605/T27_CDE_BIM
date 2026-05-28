@@ -42,7 +42,7 @@ projectRouter.get('/:id', async (req: AuthRequest, res) => {
         company: { select: { id: true, name: true } },
         participatingCompanies: { include: { company: { select: { id: true, name: true, logoUrl: true } } } },
         members: {
-          include: { user: { select: { id: true, name: true, email: true, role: true } } },
+          include: { user: { select: { id: true, name: true, email: true, role: true, company: { select: { name: true } } } } },
         },
         _count: { select: { documents: true, issues: true, members: true, zones: true } },
       },
@@ -59,6 +59,16 @@ const createProjectSchema = z.object({
   code: z.string().min(2).max(20).regex(/^[A-Z0-9]+$/, 'Code must be uppercase alphanumeric'),
   description: z.string().optional(),
   companyId: z.string().uuid(),
+  latitude: z.preprocess((val) => (val === '' || val === null || val === undefined) ? null : Number(val), z.number().min(-90).max(90).nullable()).optional(),
+  longitude: z.preprocess((val) => (val === '' || val === null || val === undefined) ? null : Number(val), z.number().min(-180).max(180).nullable()).optional(),
+});
+
+const updateProjectSchema = z.object({
+  name: z.string().min(1).max(200).optional(),
+  description: z.string().optional().nullable(),
+  status: z.enum(['ACTIVE', 'ARCHIVED', 'COMPLETED']).optional(),
+  latitude: z.preprocess((val) => (val === '' || val === null || val === undefined) ? null : Number(val), z.number().min(-90).max(90).nullable()).optional(),
+  longitude: z.preprocess((val) => (val === '' || val === null || val === undefined) ? null : Number(val), z.number().min(-180).max(180).nullable()).optional(),
 });
 
 // POST /api/projects — create project
@@ -82,6 +92,8 @@ projectRouter.post('/', requirePermission('project:create') as any, async (req: 
         code: parsed.data.code,
         description: parsed.data.description,
         companyId,
+        latitude: parsed.data.latitude,
+        longitude: parsed.data.longitude,
       },
     });
 
@@ -100,15 +112,32 @@ projectRouter.post('/', requirePermission('project:create') as any, async (req: 
 // PATCH /api/projects/:id — update project
 projectRouter.patch('/:id', requirePermission('project:edit') as any, async (req: AuthRequest, res) => {
   try {
-    const { name, description, status } = req.body;
+    const parsed = updateProjectSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: 'Invalid input', details: parsed.error.flatten() });
+      return;
+    }
+
+    const { name, description, status, latitude, longitude } = parsed.data;
     const project = await prisma.project.update({
       where: { id: req.params.id as string },
       data: {
-        ...(name && { name }),
+        ...(name !== undefined && { name }),
         ...(description !== undefined && { description }),
-        ...(status && { status }),
+        ...(status !== undefined && { status }),
+        ...(latitude !== undefined && { latitude }),
+        ...(longitude !== undefined && { longitude }),
       },
     });
+
+    await auditService.logAction({
+      userId: req.user!.userId,
+      action: 'UPDATE',
+      entity: 'project',
+      entityId: project.id,
+      details: { name, status, latitude, longitude },
+    });
+
     res.json(project);
   } catch (err: any) {
     res.status(400).json({ error: err.message });
@@ -122,16 +151,18 @@ projectRouter.delete('/:id', requirePermission('system:settings') as any, async 
     const projectId = req.params.id as string;
 
     // Check for dependent data before deleting
-    const [docCount, issueCount] = await Promise.all([
+    const [docCount, issueCount, rfiCount] = await Promise.all([
       prisma.document.count({ where: { projectId } }),
       prisma.issue.count({ where: { projectId } }),
+      prisma.rfi.count({ where: { projectId } }),
     ]);
 
-    if (docCount > 0 || issueCount > 0) {
+    if (docCount > 0 || issueCount > 0 || rfiCount > 0) {
       res.status(400).json({
-        error: `Không thể xóa dự án có ${docCount} tài liệu và ${issueCount} issues. Hãy xóa hoặc chuyển dữ liệu trước.`,
+        error: `Không thể xóa dự án có ${docCount} tài liệu, ${issueCount} issues và ${rfiCount} RFIs. Hãy xóa hoặc chuyển dữ liệu trước.`,
         documents: docCount,
         issues: issueCount,
+        rfis: rfiCount,
       });
       return;
     }
@@ -160,7 +191,7 @@ projectRouter.post('/:id/members', requirePermission('project:edit') as any, asy
         where: { projectId_companyId: { projectId: req.params.id as string, companyId: user.companyId } }
       });
       if (!isHost && !isGuest) {
-        res.status(403).json({ error: 'User company is not part of this project' });
+        res.status(403).json({ error: 'Công ty của người dùng chưa tham gia dự án này. Vui lòng thêm công ty vào tab Đối tác trước.' });
         return;
       }
     }

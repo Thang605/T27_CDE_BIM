@@ -129,26 +129,31 @@ if (process.env.NODE_ENV === 'production' && process.env.DEMO_MODE === 'true') {
   throw new Error('DEMO_MODE=true is not permitted with NODE_ENV=production. Disable it before deploying.');
 }
 
-const server = app.listen(PORT, () => {
-  console.log(`🚀 CDE-OpenBIM Server running on http://localhost:${PORT}`);
-  console.log(`   CORS allowed origins: ${allowedOrigins.join(', ')}${isDev ? ' (+ local LAN)' : ''}`);
-  if (isDev && process.env.DEMO_MODE === 'true') {
-    console.warn('⚠️  DEMO_MODE is ON — demo-token / dev-auto-token bypass auth. Disable in production.');
-  }
-});
-
-// Graceful shutdown
-const shutdown = async (signal: string) => {
-  console.log(`\n🛑 ${signal} received. Shutting down gracefully...`);
-  server.close(() => {
-    console.log('✅ HTTP server closed');
+// In Vercel serverless the function runtime handles the HTTP lifecycle — skip
+// binding a port and registering OS-level signal handlers.  The VERCEL env var
+// is automatically set to "1" by the platform.
+if (!process.env.VERCEL) {
+  const server = app.listen(PORT, () => {
+    console.log(`🚀 CDE-OpenBIM Server running on http://localhost:${PORT}`);
+    console.log(`   CORS allowed origins: ${allowedOrigins.join(', ')}${isDev ? ' (+ local LAN)' : ''}`);
+    if (isDev && process.env.DEMO_MODE === 'true') {
+      console.warn('⚠️  DEMO_MODE is ON — demo-token / dev-auto-token bypass auth. Disable in production.');
+    }
   });
-  await prisma.$disconnect();
-  console.log('✅ Database disconnected');
-  process.exit(0);
-};
 
-process.on('SIGTERM', () => shutdown('SIGTERM'));
-process.on('SIGINT', () => shutdown('SIGINT'));
+  // Graceful shutdown
+  const shutdown = async (signal: string) => {
+    console.log(`\n🛑 ${signal} received. Shutting down gracefully...`);
+    server.close(() => {
+      console.log('✅ HTTP server closed');
+    });
+    await prisma.$disconnect();
+    console.log('✅ Database disconnected');
+    process.exit(0);
+  };
+
+  process.on('SIGTERM', () => shutdown('SIGTERM'));
+  process.on('SIGINT', () => shutdown('SIGINT'));
+}
 
 export default app;

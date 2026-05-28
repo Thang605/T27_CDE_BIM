@@ -54,6 +54,21 @@ rfiRouter.get('/', async (req: AuthRequest, res) => {
 rfiRouter.post('/', requirePermission('issue:create') as any, async (req: AuthRequest, res) => {
   try {
     const projectId = req.params.projectId as string;
+
+    // Verify project membership
+    const isMember = await prisma.projectMember.findUnique({
+      where: {
+        projectId_userId: {
+          projectId,
+          userId: req.user!.userId,
+        },
+      },
+    });
+    if (!isMember) {
+      res.status(403).json({ error: 'Forbidden: You are not a member of this project' });
+      return;
+    }
+
     const parsed = createRfiSchema.safeParse(req.body);
     
     if (!parsed.success) {
@@ -138,6 +153,22 @@ rfiRouter.get('/:rfiId', async (req: AuthRequest, res) => {
 // PATCH /projects/:projectId/rfis/:rfiId - Update RFI
 rfiRouter.patch('/:rfiId', async (req: AuthRequest, res) => {
   try {
+    const projectId = req.params.projectId as string;
+
+    // Verify project membership
+    const isMember = await prisma.projectMember.findUnique({
+      where: {
+        projectId_userId: {
+          projectId,
+          userId: req.user!.userId,
+        },
+      },
+    });
+    if (!isMember) {
+      res.status(403).json({ error: 'Forbidden: You are not a member of this project' });
+      return;
+    }
+
     const id = req.params.rfiId as string;
     const { title, status, priority, assigneeId, managerId, dueDate } = req.body;
 

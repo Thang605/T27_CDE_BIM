@@ -382,6 +382,15 @@ export default function IssuesPage() {
                 {selectedIssue.description}
               </div>
             )}
+            {selectedIssue.screenshotUrl && (
+              <div style={{ marginBottom: 20, borderRadius: 'var(--radius-md)', overflow: 'hidden', border: '1px solid var(--border-primary)' }}>
+                <img
+                  src={selectedIssue.screenshotUrl}
+                  alt="Issue Screenshot"
+                  style={{ width: '100%', height: 'auto', display: 'block' }}
+                />
+              </div>
+            )}
             <div style={{ borderTop: '1px solid var(--border-primary)', paddingTop: 16 }}>
               {[
                 { label: 'Người tạo', value: selectedIssue.creator?.name || '—' },

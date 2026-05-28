@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { FileText, Box, AlertTriangle, Users, TrendingUp, Clock, Database, RefreshCw, ArrowUpRight } from 'lucide-react'
+import { FileText, Box, AlertTriangle, Users, Building, TrendingUp, Clock, Database, RefreshCw, ArrowUpRight } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 
 interface DashboardStats {
@@ -7,6 +7,7 @@ interface DashboardStats {
   totalModels: number
   openIssues: number
   totalMembers: number
+  totalCompanies: number
 }
 
 interface ActivityItem {
@@ -38,10 +39,11 @@ const STATUS_INFO: Record<string, { label: string; color: string; icon: string }
 }
 
 export default function DashboardPage() {
-  const [stats, setStats] = useState<DashboardStats>({ totalDocuments: 0, totalModels: 0, openIssues: 0, totalMembers: 0 })
+  const [stats, setStats] = useState<DashboardStats>({ totalDocuments: 0, totalModels: 0, openIssues: 0, totalMembers: 0, totalCompanies: 0 })
   const [activity, setActivity] = useState<ActivityItem[]>([])
   const [disciplineProgress, setDisciplineProgress] = useState<{ discipline: string; count: number }[]>([])
   const [statusBreakdown, setStatusBreakdown] = useState<{ status: string; count: number }[]>([])
+  const [projectName, setProjectName] = useState('Dự án chung')
   const [isLive, setIsLive] = useState(false)
   const [loading, setLoading] = useState(true)
   const navigate = useNavigate()
@@ -50,7 +52,7 @@ export default function DashboardPage() {
     const token = localStorage.getItem('accessToken')
     if (!token || token === 'demo-token') {
       // Demo mode fallback
-      setStats({ totalDocuments: 2847, totalModels: 156, openIssues: 23, totalMembers: 48 })
+      setStats({ totalDocuments: 2847, totalModels: 156, openIssues: 23, totalMembers: 48, totalCompanies: 12 })
       setActivity([
         { type: 'document', user: 'Nguyễn Văn A', action: 'đã upload', target: 'PRJ01-ZN01-ARC-L01-MO-A-0015.ifc', status: 'WIP', time: '5 phút trước' },
         { type: 'document', user: 'Trần Thị B', action: 'đã duyệt', target: 'PRJ01-ZN01-STR-L02-DR-S-0008.pdf', status: 'APPROVED', time: '12 phút trước' },
@@ -70,6 +72,9 @@ export default function DashboardPage() {
         if (data.stats) {
           setStats(data.stats)
           setIsLive(true)
+        }
+        if (data.projectName) {
+          setProjectName(data.projectName)
         }
         if (data.recentActivity?.length > 0) {
           setActivity(data.recentActivity.map((a: any) => ({
@@ -101,7 +106,8 @@ export default function DashboardPage() {
     { label: 'Tổng tài liệu', value: stats.totalDocuments.toLocaleString(), icon: FileText, color: 'blue', path: '/documents' },
     { label: 'Mô hình 3D', value: String(stats.totalModels), icon: Box, color: 'green', path: '/viewer' },
     { label: 'Issues mở', value: String(stats.openIssues), icon: AlertTriangle, color: 'amber', path: '/issues' },
-    { label: 'Thành viên', value: String(stats.totalMembers), icon: Users, color: 'red', path: '/settings' },
+    { label: 'Thành viên', value: String(stats.totalMembers), icon: Users, color: 'red', path: '/settings', state: { tab: 'project_members' } },
+    { label: 'Đối tác', value: String(stats.totalCompanies), icon: Building, color: 'purple', path: '/settings', state: { tab: 'companies' } },
   ]
 
   return (
@@ -118,10 +124,7 @@ export default function DashboardPage() {
           </span>
         </h1>
         <div className="topbar-actions">
-          <span style={{ fontSize: 13, color: 'var(--text-secondary)' }}>Dự án: Khu đô thị Sunrise - Phase 1</span>
-          <span style={{ fontSize: 11, padding: '3px 8px', borderRadius: 4, background: 'rgba(59,130,246,0.1)', color: '#3b82f6', fontWeight: 600, marginLeft: 8 }}>
-            <Database size={10} style={{ verticalAlign: 'middle', marginRight: 4 }} />PostgreSQL
-          </span>
+          {/* Global topbar handles project name now */}
         </div>
       </header>
       <div className="page-content animate-fadeIn">
@@ -130,7 +133,7 @@ export default function DashboardPage() {
           {STAT_CARDS.map((stat) => (
             <div className="stat-card" key={stat.label}
               style={{ '--stat-color': `var(--color-${stat.color === 'amber' ? 'warning' : stat.color === 'red' ? 'danger' : stat.color === 'green' ? 'success' : 'primary'})`, cursor: 'pointer' } as React.CSSProperties}
-              onClick={() => navigate(stat.path)}>
+              onClick={() => navigate(stat.path, { state: (stat as any).state })}>
               <div className={`stat-icon ${stat.color}`}>
                 <stat.icon size={22} />
               </div>

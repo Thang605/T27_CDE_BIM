@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { Building, Plus, Trash2, X } from 'lucide-react'
+import { Building, Plus, Trash2, X, AlertTriangle } from 'lucide-react'
 import { companiesApi } from '../services/api'
 
 export default function CompaniesPage() {
@@ -7,6 +7,7 @@ export default function CompaniesPage() {
   const [loading, setLoading] = useState(true)
   const [showCreate, setShowCreate] = useState(false)
   const [toast, setToast] = useState<string | null>(null)
+  const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string } | null>(null)
 
   const fetchCompanies = async () => {
     setLoading(true)
@@ -29,15 +30,16 @@ export default function CompaniesPage() {
     setTimeout(() => setToast(null), 3000)
   }
 
-  const handleDelete = async (id: string) => {
-    if (!confirm('Bạn có chắc muốn xóa đơn vị này?')) return;
+  const confirmDelete = async () => {
+    if (!deleteTarget) return;
     try {
-      await companiesApi.delete(id);
+      await companiesApi.delete(deleteTarget.id);
       setToast('✅ Đã xóa đơn vị');
       fetchCompanies();
     } catch (err: any) {
       setToast(`❌ ${err.message}`);
     }
+    setDeleteTarget(null);
     setTimeout(() => setToast(null), 3000);
   }
 
@@ -83,7 +85,7 @@ export default function CompaniesPage() {
                     <td>{c._count?.users || 0}</td>
                     <td>{new Date(c.createdAt).toLocaleDateString()}</td>
                     <td>
-                      <button className="btn btn-ghost btn-sm" style={{ color: '#ef4444' }} onClick={() => handleDelete(c.id)}>
+                      <button className="btn btn-ghost btn-sm" style={{ color: '#ef4444' }} onClick={() => setDeleteTarget({ id: c.id, name: c.name })}>
                         <Trash2 size={14} />
                       </button>
                     </td>
@@ -94,6 +96,29 @@ export default function CompaniesPage() {
           </div>
         )}
       </div>
+
+      {/* Modal xác nhận xóa */}
+      {deleteTarget && (
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.6)', zIndex: 100, display: 'flex', alignItems: 'center', justifyContent: 'center' }} onClick={() => setDeleteTarget(null)}>
+          <div className="card animate-fadeIn" style={{ width: 400, padding: 0 }} onClick={e => e.stopPropagation()}>
+            <div style={{ padding: '16px 20px', borderBottom: '1px solid var(--border-primary)', display: 'flex', alignItems: 'center', gap: 10 }}>
+              <AlertTriangle size={20} style={{ color: '#ef4444' }} />
+              <h3 style={{ margin: 0, fontSize: 16 }}>Xác nhận xóa</h3>
+            </div>
+            <div style={{ padding: 20 }}>
+              <p style={{ margin: '0 0 20px', color: 'var(--text-secondary)', lineHeight: 1.6 }}>
+                Bạn có chắc chắn muốn xóa đơn vị <strong style={{ color: 'var(--text-primary)' }}>"{deleteTarget.name}"</strong> không? Hành động này không thể hoàn tác.
+              </p>
+              <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+                <button className="btn btn-secondary btn-sm" onClick={() => setDeleteTarget(null)}>Hủy</button>
+                <button className="btn btn-sm" style={{ background: '#ef4444', color: 'white', border: 'none' }} onClick={confirmDelete}>
+                  <Trash2 size={14} /> Xóa đơn vị
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {showCreate && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.6)', zIndex: 100, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -129,3 +154,4 @@ export default function CompaniesPage() {
     </>
   )
 }
+

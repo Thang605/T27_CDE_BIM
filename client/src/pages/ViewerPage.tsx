@@ -1,7 +1,8 @@
 import { useState, useRef, useCallback, useEffect } from 'react'
-import { Box, Scissors, MousePointer, RotateCcw, Maximize, Info, Upload, Camera, AlertTriangle, Zap, Layers, RefreshCw, Database, MapPin, FolderOpen, List, Search, GitCompare } from 'lucide-react'
+import { Box, Scissors, MousePointer, RotateCcw, Maximize, Info, Upload, Camera, AlertTriangle, Zap, Layers, RefreshCw, Database, MapPin, FolderOpen, List, Search, GitCompare, Type, Square, Circle, Cloud, ArrowUpRight, Edit3, Trash2, PenTool, Undo, Compass, Footprints } from 'lucide-react'
 import { useViewer } from '../hooks/useViewer'
-import { fragmentsApi } from '../services/api'
+import ViewCube from '../components/ViewCube'
+import { fragmentsApi, issuesApi } from '../services/api'
 import { useSearchParams } from 'react-router-dom'
 import ViewerIssueDialog from '../components/ViewerIssueDialog'
 import FolderUploadDialog from '../components/FolderUploadDialog'
@@ -9,6 +10,7 @@ import ElementExplorer from '../components/ElementExplorer'
 import ClashPanel from '../components/ClashPanel'
 import SearchBar from '../components/SearchBar'
 import ModelComparePanel from '../components/ModelComparePanel'
+import CanvasMarkupOverlay, { type CanvasMarkupRef } from '../components/CanvasMarkupOverlay'
 
 interface FragmentDoc {
   id: string
@@ -36,6 +38,9 @@ export default function ViewerPage() {
   const [showProps, setShowProps] = useState(false)
   const [showModelPanel, setShowModelPanel] = useState(true)
   const [searchParams] = useSearchParams()
+
+  const markupRef = useRef<CanvasMarkupRef>(null)
+  const restoredIssueIdRef = useRef<string | null>(null)
 
   // Issue creation from viewer
   const [showIssueDialog, setShowIssueDialog] = useState(false)
@@ -112,6 +117,36 @@ export default function ViewerPage() {
     }
   }, [searchParams, state.isReady]);
 
+  // Load viewpoint from issueId query param
+  useEffect(() => {
+    const issueId = searchParams.get('issueId')
+    if (!issueId) {
+      restoredIssueIdRef.current = null
+      return
+    }
+    if (!state.isReady || state.isLoading) return
+    if (restoredIssueIdRef.current === issueId) return
+
+    issuesApi.get(issueId)
+      .then(issue => {
+        if (issue && typeof issue.cameraX === 'number' && typeof issue.cameraY === 'number') {
+          actions.setCameraPosition({
+            x: issue.cameraX,
+            y: issue.cameraY,
+            z: issue.cameraZ ?? 0,
+            tx: issue.targetX ?? 0,
+            ty: issue.targetY ?? 0,
+            tz: issue.targetZ ?? 0,
+          })
+          restoredIssueIdRef.current = issueId
+          console.log('🎥 Restored camera viewpoint from issue:', issueId)
+        }
+      })
+      .catch(err => {
+        console.warn('Failed to load issue camera position:', err)
+      })
+  }, [searchParams, state.isReady, state.isLoading, actions])
+
   const handleFileUpload = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
     if (!file) return
@@ -148,8 +183,73 @@ export default function ViewerPage() {
     }
   }, [availableModels, state.loadedModels, handleLoadFragment])
 
+  const getMergedScreenshot = useCallback((): Promise<string | null> => {
+    return new Promise((resolve) => {
+      const screenshot = actions.takeScreenshot()
+      if (!screenshot) {
+        resolve(null)
+        return
+      }
+
+      const img = new Image()
+      img.crossOrigin = 'anonymous'
+      img.onload = () => {
+        try {
+          const tempCanvas = document.createElement('canvas')
+          tempCanvas.width = img.width
+          tempCanvas.height = img.height
+          const tempCtx = tempCanvas.getContext('2d')
+          if (!tempCtx) {
+            resolve(screenshot)
+            return
+          }
+
+          // Draw WebGL screenshot
+          tempCtx.drawImage(img, 0, 0)
+
+          // Draw markup canvas if exists
+          const markupCanvas = markupRef.current?.getCanvas()
+          if (markupCanvas) {
+            tempCtx.drawImage(markupCanvas, 0, 0, img.width, img.height)
+          }
+
+          resolve(tempCanvas.toDataURL('image/png'))
+        } catch (e) {
+          console.error('Failed to merge screenshot:', e)
+          resolve(screenshot)
+        }
+      }
+      img.onerror = () => {
+        resolve(screenshot)
+      }
+      img.src = screenshot
+    })
+  }, [actions])
+
+  // Manual issue creation button
+  const handleCreateIssue = useCallback(async () => {
+    const screenshot = await getMergedScreenshot()
+    const camPos = actions.getCameraPosition()
+    setIssueScreenshot(screenshot)
+    setIssueCameraPos(camPos)
+    setShowIssueDialog(true)
+  }, [actions, getMergedScreenshot])
+
+  // Handle double-click on canvas → create issue
+  const handleCanvasDoubleClick = useCallback(async () => {
+    if (state.loadedModels.length === 0) return
+    if (state.navigationMode === 'FirstPerson') return
+    const screenshot = await getMergedScreenshot()
+    const camPos = actions.getCameraPosition()
+    setIssueScreenshot(screenshot)
+    setIssueCameraPos(camPos)
+    setShowIssueDialog(true)
+  }, [actions, state.loadedModels, state.navigationMode, getMergedScreenshot])
+
   const handleToolClick = useCallback((toolId: string) => {
-    setActiveTool(toolId)
+    if (!['clear-drawings', 'undo-drawing', 'reset', 'fit', 'screenshot'].includes(toolId)) {
+      setActiveTool(toolId)
+    }
     switch (toolId) {
       case 'clip-x': actions.toggleClipping('x'); break
       case 'clip-y': actions.toggleClipping('y'); break
@@ -160,40 +260,32 @@ export default function ViewerPage() {
       case 'compare': setShowCompare(s => !s); setShowSearch(false); setShowClash(false); break
       case 'reset': actions.resetView(); break
       case 'fit': actions.zoomToFit(); break
+      case 'undo-drawing': markupRef.current?.undo(); break
+      case 'clear-drawings': markupRef.current?.clear(); break
       case 'screenshot': {
-        const img = actions.takeScreenshot()
-        if (img) {
-          const a = document.createElement('a')
-          a.href = img
-          a.download = `CDE-screenshot-${Date.now()}.png`
-          a.click()
-        }
+        getMergedScreenshot().then(img => {
+          if (img) {
+            const a = document.createElement('a')
+            a.href = img
+            a.download = `CDE-screenshot-${Date.now()}.png`
+            a.click()
+          }
+        })
         break
       }
     }
-  }, [actions])
-
-  // Handle double-click on canvas → create issue
-  const handleCanvasDoubleClick = useCallback(() => {
-    if (state.loadedModels.length === 0) return
-    const screenshot = actions.takeScreenshot()
-    const camPos = actions.getCameraPosition()
-    setIssueScreenshot(screenshot)
-    setIssueCameraPos(camPos)
-    setShowIssueDialog(true)
-  }, [actions, state.loadedModels])
-
-  // Manual issue creation button
-  const handleCreateIssue = useCallback(() => {
-    const screenshot = actions.takeScreenshot()
-    const camPos = actions.getCameraPosition()
-    setIssueScreenshot(screenshot)
-    setIssueCameraPos(camPos)
-    setShowIssueDialog(true)
-  }, [actions])
+  }, [actions, handleCreateIssue, getMergedScreenshot])
 
   const tools = [
     { id: 'select', icon: MousePointer, label: 'Chọn cấu kiện' },
+    { id: 'freehand', icon: PenTool, label: 'Vẽ tự do (Freehand)' },
+    { id: 'arrow', icon: ArrowUpRight, label: 'Vẽ mũi tên' },
+    { id: 'rectangle', icon: Square, label: 'Vẽ hình chữ nhật' },
+    { id: 'circle', icon: Circle, label: 'Vẽ hình tròn' },
+    { id: 'cloud', icon: Cloud, label: 'Vẽ revision cloud' },
+    { id: 'text', icon: Type, label: 'Viết chữ' },
+    { id: 'undo-drawing', icon: Undo, label: 'Hoàn tác hình vẽ (Undo)' },
+    { id: 'clear-drawings', icon: Trash2, label: 'Xóa tất cả hình vẽ' },
     { id: 'clip-x', icon: Scissors, label: 'Cắt theo X' },
     { id: 'clip-y', icon: Scissors, label: 'Cắt theo Y' },
     { id: 'clip-z', icon: Scissors, label: 'Cắt theo Z' },
@@ -220,6 +312,23 @@ export default function ViewerPage() {
           )}
         </h1>
         <div className="topbar-actions">
+          <button 
+            className={`btn btn-sm ${state.navigationMode === 'FirstPerson' ? 'btn-primary animate-pulse' : 'btn-secondary'}`}
+            onClick={() => {
+              const nextMode = state.navigationMode === 'FirstPerson' ? 'Orbit' : 'FirstPerson';
+              actions.setNavigationMode(nextMode);
+            }}
+            title="Chế độ đi bộ (First-Person Walk Mode)"
+          >
+            <Footprints size={14} /> {state.navigationMode === 'FirstPerson' ? 'Walk Mode' : 'Orbit Mode'}
+          </button>
+          <button 
+            className="btn btn-secondary btn-sm"
+            onClick={actions.toggleProjection}
+            title="Đổi phép chiếu Perspective/Orthographic"
+          >
+            <Compass size={14} /> {state.projectionMode === 'Orthographic' ? '2D (Ortho)' : '3D (Persp)'}
+          </button>
           <button className="btn btn-secondary btn-sm" onClick={() => setShowModelPanel(!showModelPanel)} title="Models Panel">
             <Layers size={14} /> Models
           </button>
@@ -249,6 +358,16 @@ export default function ViewerPage() {
       <div className="viewer-container">
         {/* Actual 3D Canvas - double-click to create issue */}
         <div ref={containerRef} className="viewer-canvas" onDoubleClick={handleCanvasDoubleClick} />
+
+        <CanvasMarkupOverlay
+          ref={markupRef}
+          tool={activeTool}
+        />
+
+        <ViewCube 
+          world={worldRef.current}
+          onAlign={actions.alignCamera}
+        />
 
         {/* Empty state overlay - only shown when no models loaded */}
         {state.isReady && state.loadedModels.length === 0 && !state.isLoading && (

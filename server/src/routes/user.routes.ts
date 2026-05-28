@@ -37,7 +37,7 @@ const createUserSchema = z.object({
   name: z.string().min(1).max(200),
   password: z.string().min(6).optional(), // defaults to Abc@1234
   role: z.enum(['ADMIN', 'BIM_MANAGER', 'ENGINEER', 'VIEWER']).optional(),
-  companyId: z.string().uuid().optional().nullable(),
+  companyId: z.string().uuid({ message: 'companyId is required and must be a valid UUID' }),
 });
 
 // POST /api/users — Admin creates a user account

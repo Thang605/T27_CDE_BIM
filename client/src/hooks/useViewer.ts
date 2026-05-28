@@ -12,6 +12,8 @@ export interface ViewerState {
   error: string | null;
   loadProgress: string;
   localOrigins: Record<string, {x: number, y: number, z: number}>;
+  navigationMode: 'Orbit' | 'FirstPerson';
+  projectionMode: 'Perspective' | 'Orthographic';
 }
 
 export interface ViewerActions {
@@ -23,8 +25,12 @@ export interface ViewerActions {
   zoomToFit: () => void;
   setBackgroundColor: (color: string) => void;
   getCameraPosition: () => { x: number; y: number; z: number; tx: number; ty: number; tz: number } | null;
+  setCameraPosition: (pos: { x: number; y: number; z: number; tx: number; ty: number; tz: number }) => void;
   takeScreenshot: () => string | null;
   dispose: () => void;
+  setNavigationMode: (mode: 'Orbit' | 'FirstPerson') => void;
+  toggleProjection: () => Promise<void>;
+  alignCamera: (face: 'top' | 'bottom' | 'left' | 'right' | 'front' | 'back') => Promise<void>;
 }
 
 export function useViewer(containerRef: React.RefObject<HTMLDivElement | null>) {
@@ -38,6 +44,8 @@ export function useViewer(containerRef: React.RefObject<HTMLDivElement | null>) 
     error: null,
     loadProgress: '',
     localOrigins: {},
+    navigationMode: 'Orbit',
+    projectionMode: 'Perspective',
   });
 
   // Keep a ref to localOrigins to avoid stale closure in the click handler
@@ -45,6 +53,14 @@ export function useViewer(containerRef: React.RefObject<HTMLDivElement | null>) 
   useEffect(() => {
     localOriginsRef.current = state.localOrigins;
   }, [state.localOrigins]);
+
+  // Setup refs for WASD movement keys
+  const pressedKeys = useRef<Record<string, boolean>>({
+    w: false, a: false, s: false, d: false,
+    q: false, e: false,
+    arrowup: false, arrowdown: false, arrowleft: false, arrowright: false,
+    shift: false
+  });
 
   // Auto zoom helper
   const autoZoomToModel = useCallback((object: THREE.Object3D) => {
@@ -67,13 +83,13 @@ export function useViewer(containerRef: React.RefObject<HTMLDivElement | null>) 
         const worlds = components.get(OBC.Worlds);
         const world = worlds.create<
           OBC.SimpleScene,
-          OBC.SimpleCamera,
+          OBC.OrthoPerspectiveCamera,
           OBC.SimpleRenderer
         >();
 
         world.scene = new OBC.SimpleScene(components);
         world.renderer = new OBC.SimpleRenderer(components, containerRef.current!);
-        world.camera = new OBC.SimpleCamera(components);
+        world.camera = new OBC.OrthoPerspectiveCamera(components);
 
         // MUST init components first before anything else
         components.init();
@@ -83,11 +99,21 @@ export function useViewer(containerRef: React.RefObject<HTMLDivElement | null>) 
         world.scene.three.background = new THREE.Color(0xd4f1f9); // Light cyan
 
         // Setup camera for large infrastructure models (roads can be 10+ km)
-        const threeCamera = world.camera.three as THREE.PerspectiveCamera;
-        threeCamera.near = 0.5;
-        threeCamera.far = 200000; // 200km - enough for any infrastructure project
-        threeCamera.updateProjectionMatrix();
+        world.camera.threePersp.near = 0.5;
+        world.camera.threePersp.far = 200000;
+        world.camera.threePersp.updateProjectionMatrix();
+
+        world.camera.threeOrtho.near = 0.5;
+        world.camera.threeOrtho.far = 200000;
+        world.camera.threeOrtho.updateProjectionMatrix();
+
         world.camera.controls.setLookAt(100, 100, 100, 0, 0, 0);
+
+        // Subscribe to projection changes
+        world.camera.projection.onChanged.add((activeCamera: THREE.Camera) => {
+          const type = activeCamera instanceof THREE.OrthographicCamera ? 'Orthographic' : 'Perspective';
+          setState(prev => ({ ...prev, projectionMode: type }));
+        });
 
         // Tune camera control speeds — extra slow for large infrastructure (km-scale)
         const controls = world.camera.controls as any;
@@ -582,11 +608,169 @@ export function useViewer(containerRef: React.RefObject<HTMLDivElement | null>) 
     };
   }, [state.localOrigins]);
 
+  // Set camera position (BCF coordinate mapping to Three.js)
+  const setCameraPosition = useCallback((pos: { x: number; y: number; z: number; tx: number; ty: number; tz: number }) => {
+    if (!worldRef.current) return;
+    let offset = { x: 0, y: 0, z: 0 };
+    const origins = Object.values(state.localOrigins);
+    if (origins.length > 0) offset = origins[0];
+
+    const threeX = pos.x - offset.x;
+    const threeY = pos.z - offset.y;
+    const threeZ = -pos.y - offset.z;
+
+    const threeTx = pos.tx - offset.x;
+    const threeTy = pos.tz - offset.y;
+    const threeTz = -pos.ty - offset.z;
+
+    worldRef.current.camera.controls.setLookAt(
+      threeX, threeY, threeZ,
+      threeTx, threeTy, threeTz,
+      true
+    );
+  }, [state.localOrigins]);
+
   // Take screenshot
   const takeScreenshot = useCallback(() => {
     if (!worldRef.current) return null;
     const renderer = worldRef.current.renderer.three as THREE.WebGLRenderer;
+    renderer.render(worldRef.current.scene.three, worldRef.current.camera.three);
     return renderer.domElement.toDataURL('image/png');
+  }, []);
+
+  // Keyboard event listeners and update loop for Walk Mode
+  useEffect(() => {
+    if (!state.isReady || !worldRef.current) return;
+    const camera = worldRef.current.camera;
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (camera.mode.id !== 'FirstPerson') return;
+      const activeEl = document.activeElement;
+      if (activeEl && (
+        activeEl.tagName === 'INPUT' || 
+        activeEl.tagName === 'TEXTAREA' || 
+        activeEl.getAttribute('contenteditable') === 'true'
+      )) {
+        return;
+      }
+      const key = e.key.toLowerCase();
+      if (['w', 'a', 's', 'd', 'q', 'e', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'shift'].includes(key)) {
+        pressedKeys.current[key] = true;
+      }
+    };
+
+    const handleKeyUp = (e: KeyboardEvent) => {
+      const key = e.key.toLowerCase();
+      if (['w', 'a', 's', 'd', 'q', 'e', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'shift'].includes(key)) {
+        pressedKeys.current[key] = false;
+      }
+    };
+
+    const handleBlur = () => {
+      pressedKeys.current = {
+        w: false, a: false, s: false, d: false,
+        q: false, e: false,
+        arrowup: false, arrowdown: false, arrowleft: false, arrowright: false,
+        shift: false
+      };
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('keyup', handleKeyUp);
+    window.addEventListener('blur', handleBlur);
+
+    const clock = new THREE.Clock();
+
+    const onBeforeUpdateHandler = () => {
+      if (camera.mode.id !== 'FirstPerson') return;
+
+      const delta = Math.min(clock.getDelta(), 0.1);
+      const walkSpeed = 15;
+      const hasShift = pressedKeys.current.shift;
+      const speed = hasShift ? walkSpeed * 2.5 : walkSpeed;
+      const distance = speed * delta;
+
+      const controls = camera.controls;
+      if (!controls) return;
+
+      if (pressedKeys.current.w || pressedKeys.current.arrowup) {
+        controls.forward(distance, false);
+      }
+      if (pressedKeys.current.s || pressedKeys.current.arrowdown) {
+        controls.forward(-distance, false);
+      }
+      if (pressedKeys.current.d || pressedKeys.current.arrowright) {
+        controls.truck(distance, 0, false);
+      }
+      if (pressedKeys.current.a || pressedKeys.current.arrowleft) {
+        controls.truck(-distance, 0, false);
+      }
+      if (pressedKeys.current.e) {
+        controls.truck(0, distance, false);
+      }
+      if (pressedKeys.current.q) {
+        controls.truck(0, -distance, false);
+      }
+    };
+
+    camera.onBeforeUpdate.add(onBeforeUpdateHandler);
+
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('keyup', handleKeyUp);
+      window.removeEventListener('blur', handleBlur);
+      if (camera && camera.onBeforeUpdate) {
+        camera.onBeforeUpdate.remove(onBeforeUpdateHandler);
+      }
+    };
+  }, [state.isReady]);
+
+  const setNavigationMode = useCallback((mode: 'Orbit' | 'FirstPerson') => {
+    if (!worldRef.current) return;
+    worldRef.current.camera.set(mode);
+    setState(prev => ({ ...prev, navigationMode: mode }));
+  }, []);
+
+  const toggleProjection = useCallback(async () => {
+    if (!worldRef.current) return;
+    await worldRef.current.camera.projection.toggle();
+  }, []);
+
+  const alignCamera = useCallback(async (face: 'top' | 'bottom' | 'left' | 'right' | 'front' | 'back') => {
+    if (!worldRef.current) return;
+    const camera = worldRef.current.camera;
+    const controls = camera.controls;
+
+    // Exit FirstPerson walk mode when aligning views
+    if (camera.mode.id === 'FirstPerson') {
+      camera.set('Orbit');
+      setState(prev => ({ ...prev, navigationMode: 'Orbit' }));
+    }
+
+    const target = new THREE.Vector3();
+    controls.getTarget(target);
+    const distance = controls.distance || 15;
+
+    switch (face) {
+      case 'top':
+        await controls.setLookAt(target.x, target.y + distance, target.z + 0.001, target.x, target.y, target.z, true);
+        break;
+      case 'bottom':
+        await controls.setLookAt(target.x, target.y - distance, target.z - 0.001, target.x, target.y, target.z, true);
+        break;
+      case 'front':
+        await controls.setLookAt(target.x, target.y, target.z + distance, target.x, target.y, target.z, true);
+        break;
+      case 'back':
+        await controls.setLookAt(target.x, target.y, target.z - distance, target.x, target.y, target.z, true);
+        break;
+      case 'left':
+        await controls.setLookAt(target.x - distance, target.y, target.z, target.x, target.y, target.z, true);
+        break;
+      case 'right':
+        await controls.setLookAt(target.x + distance, target.y, target.z, target.x, target.y, target.z, true);
+        break;
+    }
   }, []);
 
   // Dispose
@@ -599,8 +783,9 @@ export function useViewer(containerRef: React.RefObject<HTMLDivElement | null>) 
 
   const actions: ViewerActions = {
     loadIfc, loadIfcFile, loadFragmentFromUrl, resetView, toggleClipping,
-    zoomToFit, setBackgroundColor, getCameraPosition,
+    zoomToFit, setBackgroundColor, getCameraPosition, setCameraPosition,
     takeScreenshot, dispose,
+    setNavigationMode, toggleProjection, alignCamera
   };
 
   return { state, actions, componentsRef, worldRef };

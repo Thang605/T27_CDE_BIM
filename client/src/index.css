@@ -26,6 +26,7 @@
   --status-approved: #22c55e;
   --status-published: #3b82f6;
   --status-rejected: #ef4444;
+  --status-archived: #a855f7;
 
   /* Dark Theme */
   --bg-primary: #0a0e1a;
@@ -214,7 +215,7 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 100px 0 28px;
+  padding: 0 420px 0 28px;
   position: sticky;
   top: 0;
   z-index: 40;
@@ -418,6 +419,7 @@ body {
 .badge-approved { background: rgba(34, 197, 94, 0.15); color: var(--status-approved); }
 .badge-published { background: rgba(59, 130, 246, 0.15); color: var(--status-published); }
 .badge-rejected { background: rgba(239, 68, 68, 0.15); color: var(--status-rejected); }
+.badge-archived { background: rgba(168, 85, 247, 0.15); color: var(--status-archived); }
 
 .badge::before {
   content: '';
@@ -704,3 +706,57 @@ body {
     left: 16px;
   }
 }
+
+/* === ViewCube Styles === */
+.viewcube-container {
+  position: absolute;
+  bottom: 24px;
+  right: 24px;
+  width: 90px;
+  height: 90px;
+  perspective: 400px;
+  z-index: 100;
+  pointer-events: none;
+}
+
+.viewcube {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 0.1s ease-out;
+  pointer-events: auto;
+}
+
+.viewcube-face {
+  position: absolute;
+  width: 80px;
+  height: 80px;
+  background: rgba(17, 24, 39, 0.85);
+  border: 1px solid var(--border-primary);
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  user-select: none;
+  cursor: pointer;
+  backface-visibility: visible;
+  transition: all 0.15s ease;
+  box-shadow: inset 0 0 10px rgba(0,0,0,0.5);
+}
+
+.viewcube-face:hover {
+  background: var(--color-primary);
+  color: white;
+  border-color: var(--color-primary-hover);
+}
+
+/* Face positioning using standard 3D Transforms */
+.face-front  { transform: translateZ(40px); }
+.face-back   { transform: rotateY(180deg) translateZ(40px); }
+.face-left   { transform: rotateY(-90deg) translateZ(40px); }
+.face-right  { transform: rotateY(90deg) translateZ(40px); }
+.face-top    { transform: rotateX(90deg) translateZ(40px); }
+.face-bottom { transform: rotateX(-90deg) translateZ(40px); }

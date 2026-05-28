@@ -52,11 +52,19 @@ companyRouter.post('/', requirePermission('system:settings') as any, async (req:
 companyRouter.delete('/:id', requirePermission('system:settings') as any, async (req: AuthRequest, res) => {
   try {
     // Check if company has projects
-    const count = await prisma.project.count({ where: { companyId: req.params.id as string } });
-    if (count > 0) {
-      res.status(400).json({ error: 'Cannot delete company with active projects' });
+    const projectCount = await prisma.project.count({ where: { companyId: req.params.id as string } });
+    if (projectCount > 0) {
+      res.status(400).json({ error: 'Không thể xóa đơn vị đang sở hữu dự án' });
       return;
     }
+    
+    // Check if company has users
+    const userCount = await prisma.user.count({ where: { companyId: req.params.id as string } });
+    if (userCount > 0) {
+      res.status(400).json({ error: 'Không thể xóa đơn vị đang có thành viên trực thuộc' });
+      return;
+    }
+
     await prisma.company.delete({ where: { id: req.params.id as string } });
     res.json({ deleted: true });
   } catch (err: any) {
