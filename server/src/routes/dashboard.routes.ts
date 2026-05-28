@@ -14,42 +14,55 @@ router.get('/stats', async (req, res) => {
     const { projectId } = req.query;
     const baseWhere = projectId ? { projectId: String(projectId) } : {};
 
-    const [docCount, issueCount, userCount, recentDocs, recentIssues] = await Promise.all([
+    const [
+      docCount,
+      issueCount,
+      userCount,
+      companyCount,
+      recentDocs,
+      recentIssues,
+      byDiscipline,
+      byStatus,
+      ifcCount,
+      project,
+    ] = await Promise.all([
       prisma.document.count({ where: baseWhere }),
       prisma.issue.count({ where: { ...baseWhere, status: { in: ['OPEN', 'IN_PROGRESS'] } } }),
-      prisma.user.count(),
+      prisma.projectMember.count(projectId ? { where: { projectId: String(projectId) } } : undefined),
+      prisma.projectCompany.count(projectId ? { where: { projectId: String(projectId) } } : undefined),
       prisma.document.findMany({
         where: baseWhere,
         take: 5,
         orderBy: { updatedAt: 'desc' },
-        include: { uploader: { select: { name: true } } },
+        select: {
+          nameCode: true, status: true, updatedAt: true,
+          uploader: { select: { name: true } },
+        },
       }),
       prisma.issue.findMany({
         where: baseWhere,
         take: 5,
         orderBy: { createdAt: 'desc' },
-        include: { creator: { select: { name: true } } },
+        select: {
+          title: true, status: true, createdAt: true,
+          creator: { select: { name: true } },
+        },
       }),
+      prisma.document.groupBy({
+        where: baseWhere,
+        by: ['discipline'],
+        _count: { id: true },
+      }),
+      prisma.document.groupBy({
+        where: baseWhere,
+        by: ['status'],
+        _count: { id: true },
+      }),
+      prisma.document.count({ where: { ...baseWhere, mimeType: 'application/x-step' } }),
+      projectId
+        ? prisma.project.findUnique({ where: { id: String(projectId) }, select: { name: true } })
+        : Promise.resolve(null),
     ]);
-
-    // Count by discipline
-    const byDiscipline = await prisma.document.groupBy({
-      where: baseWhere,
-      by: ['discipline'],
-      _count: { id: true },
-    });
-
-    // Count by status
-    const byStatus = await prisma.document.groupBy({
-      where: baseWhere,
-      by: ['status'],
-      _count: { id: true },
-    });
-
-    // Count IFC models
-    const ifcCount = await prisma.document.count({
-      where: { ...baseWhere, mimeType: 'application/x-step' },
-    });
 
     // Build combined activity feed
     const docActivity = recentDocs.map(d => ({
@@ -75,11 +88,13 @@ router.get('/stats', async (req, res) => {
       .slice(0, 8);
 
     res.json({
+      projectName: project?.name ?? null,
       stats: {
         totalDocuments: docCount,
         totalModels: ifcCount,
         openIssues: issueCount,
         totalMembers: userCount,
+        totalCompanies: companyCount,
       },
       disciplineProgress: byDiscipline.map(d => ({
         discipline: d.discipline,

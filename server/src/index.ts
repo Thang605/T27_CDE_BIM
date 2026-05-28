@@ -20,9 +20,14 @@ import { companyRouter } from './routes/company.routes.js';
 import { userRouter } from './routes/user.routes.js';
 import prisma from './config/database.js';
 
-// BigInt JSON serialization — safe replacer instead of prototype mutation
-const bigIntReplacer = (_key: string, value: unknown) =>
-  typeof value === 'bigint' ? Number(value) : value;
+// BigInt JSON serialization: monkeypatch toJSON once at startup so res.json
+// (and any downstream JSON.stringify) serializes BigInt as Number. Prisma
+// returns BigInt for our fileSize columns; values are well within Number range.
+// Trade-off: we accept the global prototype change (limited blast radius: same
+// process, server-only) to avoid double-JSON.parse on every response.
+(BigInt.prototype as unknown as { toJSON: () => number }).toJSON = function () {
+  return Number(this);
+};
 
 const app = express();
 const PORT = process.env.PORT || 3001;
@@ -53,15 +58,6 @@ app.use(cors({
 }));
 app.use(express.json({ limit: '1mb' })); // file uploads use multer (multipart)
 app.use(express.urlencoded({ extended: true, limit: '1mb' }));
-
-// Override res.json to handle BigInt serialization
-app.use((_req, res, next) => {
-  const originalJson = res.json.bind(res);
-  res.json = (body: unknown) => {
-    return originalJson(JSON.parse(JSON.stringify(body, bigIntReplacer)));
-  };
-  next();
-});
 
 // Health check with database ping
 app.get('/api/health', async (_req, res) => {
