@@ -1,7 +1,8 @@
 import { useState, useEffect, useCallback, useMemo } from 'react'
-import { Search, ChevronRight, ChevronDown, Crosshair, Layers, X, Box, Loader } from 'lucide-react'
+import { Search, ChevronRight, ChevronDown, Crosshair, Layers, X, Box, Loader, Eye, EyeOff } from 'lucide-react'
 import * as OBC from '@thatopen/components'
 import * as THREE from 'three'
+import DraggablePanel from './DraggablePanel'
 
 interface ElementGroup {
   category: string
@@ -15,6 +16,12 @@ interface Props {
   world: any
   open: boolean
   onClose: () => void
+  onSelectElement?: (element: any) => void
+  defaultPosition?: { x: number; y: number }
+  ifcProps: any[]
+  actions?: {
+    setElementsVisibility: (modelId: string, localIds: number[], visible: boolean) => Promise<void>
+  }
 }
 
 // IFC type code → readable name
@@ -63,10 +70,12 @@ const CATEGORY_ICONS: Record<string, string> = {
   IFCREINFORCINGBAR: '🔩', IFCFLOWSEGMENT: '🔧',
 }
 
-export default function ElementExplorer({ components, world, open, onClose }: Props) {
+export default function ElementExplorer({ components, world, open, onClose, onSelectElement, defaultPosition, ifcProps, actions }: Props) {
   const [groups, setGroups] = useState<ElementGroup[]>([])
   const [loading, setLoading] = useState(false)
   const [expandedGroups, setExpandedGroups] = useState<Set<string>>(new Set())
+  const [hiddenElements, setHiddenElements] = useState<Set<number>>(new Set())
+  const [hiddenGroups, setHiddenGroups] = useState<Set<string>>(new Set())
   const [search, setSearch] = useState('')
   const [selectedId, setSelectedId] = useState<{ modelId: string; localId: number } | null>(null)
   const [elementNames] = useState<Map<string, string>>(new Map())
@@ -75,6 +84,37 @@ export default function ElementExplorer({ components, world, open, onClose }: Pr
   const loadElements = useCallback(async () => {
     if (!components) return
     setLoading(true)
+
+    if (ifcProps.length > 0) {
+      const fragmentsManager = components.get(OBC.FragmentsManager)
+      const models = fragmentsManager.list
+      const actualModelId = Array.from(models.keys())[0] || 'model'
+      const groupMap = new Map<string, ElementGroup>()
+      
+      ifcProps.forEach(el => {
+        const typeUpper = el.type.toUpperCase()
+        const key = `${actualModelId}::${typeUpper}`
+        if (!groupMap.has(key)) {
+          groupMap.set(key, {
+            category: typeUpper,
+            count: 0,
+            localIds: [],
+            modelId: actualModelId
+          })
+        }
+        const g = groupMap.get(key)!
+        g.count++
+        g.localIds.push(el.expressID)
+      })
+      
+      const result = Array.from(groupMap.values())
+        .filter(g => g.count > 0)
+        .sort((a, b) => b.count - a.count)
+        
+      setGroups(result)
+      setLoading(false)
+      return
+    }
 
     try {
       const fragmentsManager = components.get(OBC.FragmentsManager)
@@ -288,10 +328,17 @@ export default function ElementExplorer({ components, world, open, onClose }: Pr
       }
 
       setSelectedId({ modelId, localId })
+
+      if (onSelectElement) {
+        const element = ifcProps.find(el => el.expressID === localId)
+        if (element) {
+          onSelectElement(element)
+        }
+      }
     } catch (err) {
       console.error('Zoom to element failed:', err)
     }
-  }, [components, world])
+  }, [components, world, ifcProps, onSelectElement])
 
   // Zoom to entire group
   const zoomToGroup = useCallback(async (group: ElementGroup) => {
@@ -351,27 +398,14 @@ export default function ElementExplorer({ components, world, open, onClose }: Pr
     })
   }, [groups, search])
 
-  if (!open) return null
-
   const totalElements = groups.reduce((s, g) => s + g.count, 0)
 
+  if (!open) return null
+
   return (
-    <div style={{
-      position: 'absolute', top: 56, right: 8, bottom: 8,
-      width: 340, background: 'var(--bg-secondary)',
-      border: '1px solid var(--border-primary)',
-      borderRadius: 'var(--radius-lg)',
-      boxShadow: 'var(--shadow-lg)',
-      display: 'flex', flexDirection: 'column',
-      overflow: 'hidden', zIndex: 30,
-    }} className="animate-slideIn">
-      {/* Header */}
-      <div style={{
-        padding: '14px 16px', borderBottom: '1px solid var(--border-primary)',
-        display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-        flexShrink: 0,
-      }}>
-        <h3 style={{ fontSize: 14, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 6 }}>
+    <DraggablePanel
+      title={
+        <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
           <Layers size={16} style={{ color: 'var(--color-primary)' }} />
           Danh sách đối tượng
           {totalElements > 0 && (
@@ -382,11 +416,14 @@ export default function ElementExplorer({ components, world, open, onClose }: Pr
               {totalElements.toLocaleString()}
             </span>
           )}
-        </h3>
-        <button className="btn btn-ghost btn-sm" onClick={onClose} style={{ padding: 4 }}>
-          <X size={16} />
-        </button>
-      </div>
+        </span>
+      }
+      open={open}
+      onClose={onClose}
+      defaultPosition={defaultPosition || { x: 280, y: 16 }}
+      width={340}
+      zIndex={30}
+    >
 
       {/* Search */}
       <div style={{ padding: '8px 12px', flexShrink: 0 }}>
@@ -452,6 +489,34 @@ export default function ElementExplorer({ components, world, open, onClose }: Pr
                   }}>
                     {group.count}
                   </span>
+                  {actions?.setElementsVisibility && (
+                    <button
+                      className="btn btn-ghost btn-sm"
+                      style={{ padding: 2 }}
+                      onClick={async (e) => {
+                        e.stopPropagation();
+                        const isHidden = hiddenGroups.has(key);
+                        const nextHiddenGroups = new Set(hiddenGroups);
+                        const nextHiddenElements = new Set(hiddenElements);
+                        
+                        if (isHidden) {
+                          nextHiddenGroups.delete(key);
+                          group.localIds.forEach(id => nextHiddenElements.delete(id));
+                        } else {
+                          nextHiddenGroups.add(key);
+                          group.localIds.forEach(id => nextHiddenElements.add(id));
+                        }
+                        
+                        setHiddenGroups(nextHiddenGroups);
+                        setHiddenElements(nextHiddenElements);
+                        
+                        await actions.setElementsVisibility(group.modelId, group.localIds, isHidden);
+                      }}
+                      title={hiddenGroups.has(key) ? "Hiện nhóm" : "Ẩn nhóm"}
+                    >
+                      {hiddenGroups.has(key) ? <EyeOff size={12} style={{ color: 'var(--text-muted)' }} /> : <Eye size={12} style={{ color: 'var(--color-primary)' }} />}
+                    </button>
+                  )}
                   <button
                     className="btn btn-ghost btn-sm"
                     style={{ padding: 2 }}
@@ -487,9 +552,38 @@ export default function ElementExplorer({ components, world, open, onClose }: Pr
                           }}
                         >
                           <Crosshair size={10} style={{ color: 'var(--text-muted)', flexShrink: 0 }} />
-                          <span style={{ flex: 1, color: isSelected ? 'var(--color-primary)' : 'var(--text-secondary)' }}>
-                            {elementNames.get(`${group.modelId}:${localId}`) || `Element #${localId}`}
+                          <span style={{ flex: 1, color: isSelected ? 'var(--color-primary)' : 'var(--text-secondary)', opacity: hiddenElements.has(localId) ? 0.5 : 1 }}>
+                            {(() => {
+                              const element = ifcProps.find(el => el.expressID === localId)
+                              if (element) {
+                                const descProp = element.psets.find((p: any) => p.name === 'THAM SỐ ĐỊNH DANH')?.properties.find((pr: any) => pr.name === '105-Mô tả cấu kiện')?.value;
+                                const detailProp = element.psets.find((p: any) => p.name === 'IFC-ĐƯỜNG GIAO THÔNG2')?.properties.find((pr: any) => pr.name === 'Cấu kiện')?.value;
+                                return detailProp || descProp || element.name || `${element.type} #${element.expressID}`;
+                              }
+                              return elementNames.get(`${group.modelId}:${localId}`) || `Element #${localId}`;
+                            })()}
                           </span>
+                          {actions?.setElementsVisibility && (
+                            <button
+                              className="btn btn-ghost btn-sm"
+                              style={{ padding: 2, height: 'auto', display: 'flex', alignItems: 'center' }}
+                              onClick={async (e) => {
+                                e.stopPropagation();
+                                const isHidden = hiddenElements.has(localId);
+                                const nextHidden = new Set(hiddenElements);
+                                if (isHidden) {
+                                  nextHidden.delete(localId);
+                                } else {
+                                  nextHidden.add(localId);
+                                }
+                                setHiddenElements(nextHidden);
+                                await actions.setElementsVisibility(group.modelId, [localId], isHidden);
+                              }}
+                              title={hiddenElements.has(localId) ? "Hiện cấu kiện" : "Ẩn cấu kiện"}
+                            >
+                              {hiddenElements.has(localId) ? <EyeOff size={11} style={{ color: 'var(--text-muted)' }} /> : <Eye size={11} style={{ color: 'var(--color-primary)' }} />}
+                            </button>
+                          )}
                           {isSelected && (
                             <span style={{ fontSize: 9, color: 'var(--color-primary)' }}>●</span>
                           )}
@@ -526,7 +620,7 @@ export default function ElementExplorer({ components, world, open, onClose }: Pr
       )}
 
       <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
-    </div>
+    </DraggablePanel>
   )
 }
 

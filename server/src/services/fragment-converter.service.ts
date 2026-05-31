@@ -23,13 +23,14 @@ class GeometryBatcher {
   private batches = new Map<string, {
     positions: number[]; normals: number[]; indices: number[];
     r: number; g: number; b: number; a: number; vertexOffset: number;
+    expressID: number;
   }>();
 
   add(position: Float32Array, normal: Float32Array, indices: Uint32Array,
-      r: number, g: number, b: number, a: number) {
-    const key = colorKey(r, g, b, a);
+      r: number, g: number, b: number, a: number, expressID: number) {
+    const key = String(expressID);
     if (!this.batches.has(key)) {
-      this.batches.set(key, { positions: [], normals: [], indices: [], r, g, b, a, vertexOffset: 0 });
+      this.batches.set(key, { positions: [], normals: [], indices: [], r, g, b, a, vertexOffset: 0, expressID });
     }
     const batch = this.batches.get(key)!;
     const base = batch.vertexOffset;
@@ -46,6 +47,7 @@ class GeometryBatcher {
       result.push({
         position: new Float32Array(b.positions), normal: new Float32Array(b.normals),
         index: new Uint32Array(b.indices), r: b.r, g: b.g, b: b.b, a: b.a,
+        expressID: b.expressID
       });
     }
     return result;
@@ -104,7 +106,7 @@ function batchedToGlb(batches: ReturnType<GeometryBatcher['getBatches']>): Buffe
     gltf.accessors.push({ bufferView: idxBV, componentType: 5125, count: batch.index.length, type: 'SCALAR' });
 
     gltf.meshes.push({ primitives: [{ attributes: { POSITION: posAcc, NORMAL: normAcc }, indices: idxAcc, material: matIdx }] });
-    gltf.nodes.push({ mesh: gltf.meshes.length - 1 });
+    gltf.nodes.push({ mesh: gltf.meshes.length - 1, name: String(batch.expressID) });
     gltf.scenes[0].nodes.push(gltf.nodes.length - 1);
   }
 
@@ -221,7 +223,7 @@ export const fragmentService = {
           tn.set(verts[v*6+3], verts[v*6+4], verts[v*6+5]).applyMatrix3(nMat).normalize();
           norm[v*3]=tn.x; norm[v*3+1]=tn.y; norm[v*3+2]=tn.z;
         }
-        batcher.add(pos, norm, indices, pg.color.x, pg.color.y, pg.color.z, pg.color.w);
+        batcher.add(pos, norm, indices, pg.color.x, pg.color.y, pg.color.z, pg.color.w, mesh.expressID);
       }
     });
     ifcAPI.CloseModel(modelID);

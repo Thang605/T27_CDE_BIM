@@ -1,0 +1,2 @@
+## 2026-05-30T15:17:40Z
+Your working directory is c:\Dropbox\CDE-OpenBIM\.agents\explorer_m6_2. Analyze the codebase (especially frontend pages and components like ViewerPage.tsx, ElementExplorer.tsx, ClashPanel.tsx, AiAssistantPanel.tsx, etc.) to find and document any React hook violations. Propose a detailed, step-by-step fix strategy to eliminate all hook violations without introducing page crashes when toggling views. Write your analysis to c:\Dropbox\CDE-OpenBIM\.agents\explorer_m6_2\analysis.md and handoff to c:\Dropbox\CDE-OpenBIM\.agents\explorer_m6_2\handoff.md.

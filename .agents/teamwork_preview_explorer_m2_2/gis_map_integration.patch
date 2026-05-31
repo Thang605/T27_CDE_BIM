@@ -1,0 +1,86 @@
+diff --git a/server/prisma/schema.prisma b/server/prisma/schema.prisma
+--- a/server/prisma/schema.prisma
++++ b/server/prisma/schema.prisma
+@@ -82,6 +82,8 @@
+   status      ProjectStatus @default(ACTIVE)
+   companyId   String        @map("company_id")
+   driveRootId String?       @map("drive_root_id") // Google Drive folder ID
++  latitude    Float?
++  longitude   Float?
+   createdAt   DateTime      @default(now()) @map("created_at")
+   updatedAt   DateTime      @updatedAt @map("updated_at")
+ 
+diff --git a/server/src/routes/project.routes.ts b/server/src/routes/project.routes.ts
+--- a/server/src/routes/project.routes.ts
++++ b/server/src/routes/project.routes.ts
+@@ -60,6 +60,8 @@
+   code: z.string().min(2).max(20).regex(/^[A-Z0-9]+$/, 'Code must be uppercase alphanumeric'),
+   description: z.string().optional(),
+   companyId: z.string().uuid(),
++  latitude: z.number().optional().nullable(),
++  longitude: z.number().optional().nullable(),
+ });
+ 
+ // POST /api/projects — create project
+@@ -83,6 +85,8 @@
+         name: parsed.data.name,
+         code: parsed.data.code,
+         description: parsed.data.description,
++        latitude: parsed.data.latitude,
++        longitude: parsed.data.longitude,
+         companyId,
+       },
+     });
+@@ -101,11 +105,13 @@
+ // PATCH /api/projects/:id — update project
+ projectRouter.patch('/:id', requirePermission('project:edit') as any, async (req: AuthRequest, res) => {
+   try {
+-    const { name, description, status } = req.body;
++    const { name, description, status, latitude, longitude } = req.body;
+     const project = await prisma.project.update({
+       where: { id: req.params.id as string },
+       data: {
+         ...(name && { name }),
+         ...(description !== undefined && { description }),
+         ...(status && { status }),
++        ...(latitude !== undefined && { latitude: latitude === null ? null : Number(latitude) }),
++        ...(longitude !== undefined && { longitude: longitude === null ? null : Number(longitude) }),
+       },
+     });
+     res.json(project);
+diff --git a/client/src/App.tsx b/client/src/App.tsx
+--- a/client/src/App.tsx
++++ b/client/src/App.tsx
+@@ -2,7 +2,7 @@
+ import { useState, useEffect } from 'react'
+ import { BrowserRouter, Routes, Route, NavLink, Navigate, useNavigate, useLocation, Outlet } from 'react-router-dom'
+-import { LayoutDashboard, FileText, Box, AlertTriangle, Settings, LogOut, FolderOpen, Bot, Building, FileQuestion } from 'lucide-react'
++import { LayoutDashboard, FileText, Box, AlertTriangle, Settings, LogOut, FolderOpen, Bot, Building, FileQuestion, Globe } from 'lucide-react'
+ import ErrorBoundary from './components/ErrorBoundary'
+ import NotificationBell from './components/NotificationBell'
+ import AiAssistantPanel from './components/AiAssistantPanel'
+@@ -14,6 +14,7 @@
+ import RfiPage from './pages/RfiPage'
+ import LoginPage from './pages/LoginPage'
+ import PortalPage from './pages/PortalPage'
++import MapPage from './pages/MapPage'
+ 
+ function Sidebar({ onLogout }: { onLogout: () => void }) {
+   const user = JSON.parse(localStorage.getItem('user') || '{"name":"Demo User","role":"BIM_MANAGER"}')
+@@ -55,6 +56,9 @@
+         )}
+         <div className="nav-section-label">Hệ thống</div>
++        <NavLink to="/map" className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}>
++          <Globe /> Bản đồ GIS
++        </NavLink>
+         <NavLink to="/projects" className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}>
+           <FolderOpen /> Quản lý Dự án
+         </NavLink>
+@@ -170,6 +174,7 @@
+             <Route path="/issues" element={<IssuesPage />} />
+             <Route path="/rfi" element={<RfiPage />} />
+             <Route path="/settings" element={<SettingsPage />} />
++            <Route path="/map" element={<MapPage />} />
+           </Route>
+         </Routes>
+       </BrowserRouter>

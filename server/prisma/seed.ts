@@ -78,9 +78,24 @@ async function main() {
       description: 'Dự án khu đô thị cao cấp 50 tầng với trung tâm thương mại và căn hộ',
       status: ProjectStatus.ACTIVE,
       companyId: company.id,
+      latitude: 21.0025,
+      longitude: 105.8124,
     },
   });
   console.log('✅ Project created:', project.name);
+
+  const project2 = await prisma.project.create({
+    data: {
+      name: 'Khu đô thị Sunrise - Phase 2',
+      code: 'PRJ02',
+      description: 'Dự án khu đô thị cao cấp Phase 2',
+      status: ProjectStatus.ACTIVE,
+      companyId: company.id,
+      latitude: 10.7416,
+      longitude: 106.7011,
+    },
+  });
+  console.log('✅ Project created:', project2.name);
 
   // Create zones
   const zone1 = await prisma.zone.create({
@@ -98,6 +113,7 @@ async function main() {
       { projectId: project.id, userId: arcEngineer.id, role: UserRole.ENGINEER },
       { projectId: project.id, userId: strEngineer.id, role: UserRole.ENGINEER },
       { projectId: project.id, userId: mepEngineer.id, role: UserRole.ENGINEER },
+      { projectId: project2.id, userId: bimManager.id, role: UserRole.BIM_MANAGER },
     ],
   });
 

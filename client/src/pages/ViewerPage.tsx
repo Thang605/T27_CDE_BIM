@@ -1,12 +1,13 @@
-import { useState, useRef, useCallback, useEffect } from 'react'
-import { Box, Scissors, MousePointer, RotateCcw, Maximize, Info, Upload, Camera, AlertTriangle, Zap, Layers, RefreshCw, Database, MapPin, FolderOpen, List, Search, GitCompare, Type, Square, Circle, Cloud, ArrowUpRight, Edit3, Trash2, PenTool, Undo, Compass, Footprints } from 'lucide-react'
+import { useState, useRef, useCallback, useEffect, useMemo } from 'react'
+import { Box, Scissors, MousePointer, RotateCcw, Maximize, Info, Upload, Camera, AlertTriangle, Zap, Layers, RefreshCw, Database, MapPin, FolderOpen, List, Search, GitCompare, Type, Square, Circle, Cloud, ArrowUpRight, Edit3, Trash2, PenTool, Undo, Compass, Footprints, Eye, EyeOff } from 'lucide-react'
 import { useViewer } from '../hooks/useViewer'
 import ViewCube from '../components/ViewCube'
 import { fragmentsApi, issuesApi } from '../services/api'
-import { useSearchParams } from 'react-router-dom'
+import { useSearchParams, useLocation } from 'react-router-dom'
 import ViewerIssueDialog from '../components/ViewerIssueDialog'
 import FolderUploadDialog from '../components/FolderUploadDialog'
 import ElementExplorer from '../components/ElementExplorer'
+import DraggablePanel from '../components/DraggablePanel'
 import ClashPanel from '../components/ClashPanel'
 import SearchBar from '../components/SearchBar'
 import ModelComparePanel from '../components/ModelComparePanel'
@@ -36,8 +37,10 @@ export default function ViewerPage() {
   const { state, actions, componentsRef, worldRef } = useViewer(containerRef)
   const [activeTool, setActiveTool] = useState('select')
   const [showProps, setShowProps] = useState(false)
-  const [showModelPanel, setShowModelPanel] = useState(true)
+  const [showModelPanel, setShowModelPanel] = useState(false)
+  const [hiddenModels, setHiddenModels] = useState<Set<string>>(new Set())
   const [searchParams] = useSearchParams()
+  const location = useLocation()
 
   const markupRef = useRef<CanvasMarkupRef>(null)
   const restoredIssueIdRef = useRef<string | null>(null)
@@ -53,6 +56,37 @@ export default function ViewerPage() {
 
   // Element Explorer
   const [showElementExplorer, setShowElementExplorer] = useState(false)
+  const [selectedIfcElement, setSelectedIfcElement] = useState<any | null>(null)
+  const [ifcProps, setIfcProps] = useState<any[]>([])
+
+  useEffect(() => {
+    fetch('/ifc_properties.json')
+      .then(res => res.json())
+      .then(data => {
+        setIfcProps(data)
+        console.log('Loaded IFC properties in ViewerPage:', data.length)
+      })
+      .catch(err => console.warn('Could not load ifc_properties.json in ViewerPage:', err))
+  }, [])
+
+  // Synchronize canvas selection with parsed IFC properties
+  useEffect(() => {
+    if (!state.selectedElement) {
+      setSelectedIfcElement(null)
+      return
+    }
+    const expressID = state.selectedElement['Express ID']
+    if (expressID !== undefined) {
+      const element = ifcProps.find(el => el.expressID === expressID)
+      if (element) {
+        setSelectedIfcElement(element)
+      } else {
+        setSelectedIfcElement(null)
+      }
+    } else {
+      setSelectedIfcElement(null)
+    }
+  }, [state.selectedElement, ifcProps])
 
   // Phase 2C panels
   const [showClash, setShowClash] = useState(false)
@@ -77,6 +111,22 @@ export default function ViewerPage() {
     setLoadingModels(false)
   }, [])
 
+  // Dynamically calculate default positions to prevent overlap
+  const defaultPositions = useMemo(() => {
+    const w = typeof window !== 'undefined' ? window.innerWidth : 1200
+    // On screen widths <= 768px, the sidebar is hidden (margin-left: 0)
+    const sidebarWidth = w <= 768 ? 0 : 260
+    const containerWidth = w - sidebarWidth
+    return {
+      elementExplorer: { x: containerWidth - 340 - 16, y: 16 },
+      modelSelector: { x: containerWidth - 320 - 16, y: 16 },
+      properties: { x: containerWidth - 340 - 16, y: 16 },
+      clash: { x: containerWidth - 340 - 16, y: 100 },
+      search: { x: 68, y: 16 },
+      compare: { x: containerWidth - 340 - 16, y: 16 },
+    }
+  }, [state.isReady])
+
   useEffect(() => {
     const token = localStorage.getItem('accessToken')
     if (token && token !== 'demo-token') {
@@ -84,13 +134,24 @@ export default function ViewerPage() {
     }
   }, [fetchModels])
 
+  // Trigger window resize event when the viewer tab becomes active to ensure Three.js canvas sizes correctly
+  useEffect(() => {
+    if (location.pathname === '/viewer') {
+      const timer = setTimeout(() => {
+        window.dispatchEvent(new Event('resize'));
+        console.log('🔄 Triggered window resize for keep-alive 3D canvas');
+      }, 100);
+      return () => clearTimeout(timer);
+    }
+  }, [location.pathname]);
+
   // Auto-load model from URL params (from Documents page "Xem 3D" button)
   useEffect(() => {
-    if (!state.isReady || state.isLoading || state.loadedModels.length > 0) return;
+    if (!state.isReady || state.isLoading) return;
 
     // Case 1: Fragment ready → load from fragment URL
     const modelName = searchParams.get('model');
-    if (modelName) {
+    if (modelName && !state.loadedModels.includes(modelName)) {
       const fragUrl = fragmentsApi.getUrl(modelName);
       actions.loadFragmentFromUrl(fragUrl, modelName);
       return;
@@ -99,7 +160,7 @@ export default function ViewerPage() {
     // Case 2: Direct IFC load from Documents page → download & load
     const docId = searchParams.get('doc');
     const docName = searchParams.get('name') || 'IFC Model';
-    if (docId) {
+    if (docId && !state.loadedModels.includes(docName)) {
       (async () => {
         try {
           const token = localStorage.getItem('accessToken');
@@ -115,7 +176,7 @@ export default function ViewerPage() {
         }
       })();
     }
-  }, [searchParams, state.isReady]);
+  }, [searchParams, state.isReady, state.loadedModels, actions]);
 
   // Load viewpoint from issueId query param
   useEffect(() => {
@@ -255,9 +316,48 @@ export default function ViewerPage() {
       case 'clip-y': actions.toggleClipping('y'); break
       case 'clip-z': actions.toggleClipping('z'); break
       case 'issue': handleCreateIssue(); break
-      case 'search': setShowSearch(s => !s); setShowClash(false); setShowCompare(false); break
-      case 'clash': setShowClash(s => !s); setShowSearch(false); setShowCompare(false); break
-      case 'compare': setShowCompare(s => !s); setShowSearch(false); setShowClash(false); break
+      case 'search': {
+        setShowSearch(prev => {
+          const next = !prev
+          if (next) {
+            setShowClash(false)
+            setShowCompare(false)
+            setShowModelPanel(false)
+            setShowProps(false)
+            setShowElementExplorer(false)
+          }
+          return next
+        })
+        break
+      }
+      case 'clash': {
+        setShowClash(prev => {
+          const next = !prev
+          if (next) {
+            setShowSearch(false)
+            setShowCompare(false)
+            setShowModelPanel(false)
+            setShowProps(false)
+            setShowElementExplorer(false)
+          }
+          return next
+        })
+        break
+      }
+      case 'compare': {
+        setShowCompare(prev => {
+          const next = !prev
+          if (next) {
+            setShowSearch(false)
+            setShowClash(false)
+            setShowModelPanel(false)
+            setShowProps(false)
+            setShowElementExplorer(false)
+          }
+          return next
+        })
+        break
+      }
       case 'reset': actions.resetView(); break
       case 'fit': actions.zoomToFit(); break
       case 'undo-drawing': markupRef.current?.undo(); break
@@ -329,7 +429,30 @@ export default function ViewerPage() {
           >
             <Compass size={14} /> {state.projectionMode === 'Orthographic' ? '2D (Ortho)' : '3D (Persp)'}
           </button>
-          <button className="btn btn-secondary btn-sm" onClick={() => setShowModelPanel(!showModelPanel)} title="Models Panel">
+          <button 
+            className="btn btn-secondary btn-sm"
+            onClick={actions.zoomToFit}
+            title="Khôi phục khung nhìn ban đầu (Zoom to Fit)"
+          >
+            <RotateCcw size={14} /> Khôi phục view
+          </button>
+          <button
+            className={`btn btn-sm ${showModelPanel ? 'btn-primary' : 'btn-secondary'}`}
+            onClick={() => {
+              setShowModelPanel(prev => {
+                const next = !prev
+                if (next) {
+                  setShowProps(false)
+                  setShowElementExplorer(false)
+                  setShowClash(false)
+                  setShowSearch(false)
+                  setShowCompare(false)
+                }
+                return next
+              })
+            }}
+            title="Models Panel"
+          >
             <Layers size={14} /> Models
           </button>
           <button className="btn btn-secondary btn-sm" onClick={() => actions.loadIfc('/small.ifc', 'Demo: Wall+Column+Slab')}>
@@ -342,12 +465,39 @@ export default function ViewerPage() {
           <button className="btn btn-secondary btn-sm" onClick={() => setShowFolderUpload(true)} title="Upload thư mục chứa nhiều file IFC">
             <FolderOpen size={14} /> Load thư mục
           </button>
-          <button className="btn btn-secondary btn-sm" onClick={() => setShowProps(!showProps)}>
+          <button
+            className={`btn btn-sm ${showProps ? 'btn-primary' : 'btn-secondary'}`}
+            onClick={() => {
+              setShowProps(prev => {
+                const next = !prev
+                if (next) {
+                  setShowModelPanel(false)
+                  setShowElementExplorer(false)
+                  setShowClash(false)
+                  setShowSearch(false)
+                  setShowCompare(false)
+                }
+                return next
+              })
+            }}
+          >
             <Info size={14} /> Properties
           </button>
           <button
             className={`btn btn-sm ${showElementExplorer ? 'btn-primary' : 'btn-secondary'}`}
-            onClick={() => setShowElementExplorer(!showElementExplorer)}
+            onClick={() => {
+              setShowElementExplorer(prev => {
+                const next = !prev
+                if (next) {
+                  setShowModelPanel(false)
+                  setShowProps(false)
+                  setShowClash(false)
+                  setShowSearch(false)
+                  setShowCompare(false)
+                }
+                return next
+              })
+            }}
             title="Danh sách đối tượng IFC"
           >
             <List size={14} /> Đối tượng
@@ -451,17 +601,8 @@ export default function ViewerPage() {
 
         {/* Model Selector Panel (Server Fragments) */}
         {showModelPanel && (
-          <div style={{
-            position: 'absolute', top: 12, right: 12, width: 320,
-            background: 'var(--bg-card)', border: '1px solid var(--border-primary)',
-            borderRadius: 'var(--radius-lg)', boxShadow: 'var(--shadow-lg)',
-            zIndex: 15, maxHeight: 'calc(100% - 24px)', display: 'flex', flexDirection: 'column',
-          }}>
-            {/* Panel Header */}
-            <div style={{
-              padding: '12px 16px', borderBottom: '1px solid var(--border-primary)',
-              display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-            }}>
+          <DraggablePanel
+            title={
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 <Layers size={16} style={{ color: 'var(--color-primary)' }} />
                 <span style={{ fontSize: 14, fontWeight: 700 }}>Mô hình 3D</span>
@@ -472,23 +613,32 @@ export default function ViewerPage() {
                   }}>{availableModels.length}</span>
                 )}
               </div>
-              <div style={{ display: 'flex', gap: 4 }}>
-                {availableModels.filter(d => !state.loadedModels.includes(d.nameCode)).length > 0 && (
-                  <button className="btn btn-primary btn-sm" style={{ fontSize: 10, padding: '4px 8px' }}
-                    onClick={handleLoadAll} disabled={state.isLoading}
-                    title="Load tất cả mô hình chưa tải">
-                    <Zap size={10} /> Tất cả
-                  </button>
-                )}
-                <button className="btn btn-ghost btn-sm" onClick={fetchModels} title="Refresh">
-                  <RefreshCw size={12} />
+            }
+            open={showModelPanel}
+            onClose={() => setShowModelPanel(false)}
+            defaultPosition={defaultPositions.modelSelector}
+            width={320}
+            zIndex={15}
+          >
+            {/* Custom refresh and load all buttons in body top bar */}
+            <div style={{
+              padding: '6px 12px', borderBottom: '1px solid var(--border-primary)',
+              display: 'flex', justifyContent: 'flex-end', gap: 6, background: 'rgba(255,255,255,0.01)'
+            }}>
+              {availableModels.filter(d => !state.loadedModels.includes(d.nameCode)).length > 0 && (
+                <button className="btn btn-primary btn-sm" style={{ fontSize: 10, padding: '4px 8px', height: 24 }}
+                  onClick={handleLoadAll} disabled={state.isLoading}
+                  title="Load tất cả mô hình chưa tải">
+                  <Zap size={10} /> Tất cả
                 </button>
-                <button className="btn btn-ghost btn-sm" onClick={() => setShowModelPanel(false)}>✕</button>
-              </div>
+              )}
+              <button className="btn btn-ghost btn-sm" style={{ padding: 4, height: 24, width: 24 }} onClick={fetchModels} title="Refresh">
+                <RefreshCw size={12} />
+              </button>
             </div>
 
             {/* Panel Body */}
-            <div style={{ overflow: 'auto', flex: 1, padding: 8 }}>
+            <div style={{ overflow: 'auto', flex: 1, padding: 8, maxHeight: '350px' }}>
               {/* Loaded Models */}
               {state.loadedModels.length > 0 && (
                 <div style={{ marginBottom: 12 }}>
@@ -508,13 +658,34 @@ export default function ViewerPage() {
                         width: 8, height: 8, borderRadius: 2, flexShrink: 0,
                         background: ['#3b82f6', '#10b981', '#f59e0b', '#8b5cf6'][i % 4],
                       }} />
-                      <span style={{ fontSize: 12, fontWeight: 600, flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      <span style={{ fontSize: 12, fontWeight: 600, flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', opacity: hiddenModels.has(name) ? 0.5 : 1 }}>
                         {name}
                       </span>
+                      <button
+                        className="btn btn-ghost btn-sm"
+                        style={{ padding: '2px 4px', height: 'auto', display: 'flex', alignItems: 'center' }}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          const isHidden = hiddenModels.has(name);
+                          const nextHidden = new Set(hiddenModels);
+                          if (isHidden) {
+                            nextHidden.delete(name);
+                          } else {
+                            nextHidden.add(name);
+                          }
+                          setHiddenModels(nextHidden);
+                          actions.setModelVisibility(name, isHidden); // visible = !isHidden (which is currently isHidden)
+                        }}
+                        title={hiddenModels.has(name) ? "Hiện mô hình" : "Ẩn mô hình"}
+                      >
+                        {hiddenModels.has(name) ? <EyeOff size={14} style={{ color: 'var(--text-muted)' }} /> : <Eye size={14} style={{ color: 'var(--color-primary)' }} />}
+                      </button>
                       <span style={{
                         fontSize: 9, padding: '2px 6px', borderRadius: 4,
-                        background: 'rgba(16,185,129,0.2)', color: '#10b981', fontWeight: 700,
-                      }}>LOADED</span>
+                        background: hiddenModels.has(name) ? 'rgba(255,255,255,0.05)' : 'rgba(16,185,129,0.2)',
+                        color: hiddenModels.has(name) ? 'var(--text-muted)' : '#10b981',
+                        fontWeight: 700,
+                      }}>{hiddenModels.has(name) ? "HIDDEN" : "LOADED"}</span>
                     </div>
                   ))}
                 </div>
@@ -607,18 +778,61 @@ export default function ViewerPage() {
                 <FolderOpen size={12} /> Load thư mục
               </button>
             </div>
-          </div>
+          </DraggablePanel>
         )}
 
         {/* Properties Panel */}
         {showProps && (
-          <div className="properties-panel animate-slideIn">
-            <div className="properties-header">
-              <span>🧱 Thuộc tính cấu kiện</span>
-              <button className="btn btn-ghost btn-sm" onClick={() => setShowProps(false)}>✕</button>
-            </div>
-            <div className="properties-body">
-              {state.selectedElement ? (
+          <DraggablePanel
+            title={<span>🧱 Thuộc tính cấu kiện</span>}
+            open={showProps}
+            onClose={() => setShowProps(false)}
+            defaultPosition={defaultPositions.properties}
+            width={340}
+            zIndex={14}
+          >
+            <div className="properties-body" style={{ maxHeight: 'calc(100vh - 180px)', overflow: 'auto', padding: '12px 16px' }}>
+              {selectedIfcElement ? (
+                <div>
+                  <div className="prop-row" style={{ fontWeight: 'bold', borderBottom: '1px solid var(--border-primary)', paddingBottom: 6, marginBottom: 8 }}>
+                    <span className="prop-key">Loại đối tượng</span>
+                    <span className="prop-value" style={{ color: 'var(--color-primary)' }}>{selectedIfcElement.type}</span>
+                  </div>
+                  <div className="prop-row" style={{ fontWeight: 'bold', borderBottom: '1px solid var(--border-primary)', paddingBottom: 6, marginBottom: 8 }}>
+                    <span className="prop-key">Express ID</span>
+                    <span className="prop-value" style={{ color: 'var(--text-accent)' }}>#{selectedIfcElement.expressID}</span>
+                  </div>
+                  {selectedIfcElement.psets && selectedIfcElement.psets.length > 0 ? (
+                    selectedIfcElement.psets
+                      .filter((pset: any) => {
+                        const nameLower = pset.name.trim().toLowerCase();
+                        return !nameLower.includes('corridor model information') &&
+                               !nameLower.includes('corridor shape information') &&
+                               !nameLower.includes('corridor identity');
+                      })
+                      .map((pset: any, pidx: number) => (
+                        <div key={pidx} style={{
+                          marginTop: 10, background: 'rgba(255,255,255,0.02)',
+                          padding: 8, borderRadius: 4, border: '1px solid var(--border-secondary)'
+                        }}>
+                          <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--color-primary)', textTransform: 'uppercase', marginBottom: 6 }}>
+                            {pset.name}
+                          </div>
+                          {pset.properties.map((prop: any, prIdx: number) => (
+                            <div key={prIdx} className="prop-row" style={{ display: 'flex', justifyContent: 'space-between', padding: '3px 0', fontSize: 11 }}>
+                              <span className="prop-key" style={{ color: 'var(--text-muted)' }}>{prop.name}</span>
+                              <span className="prop-value" style={{ fontWeight: 500 }}>{prop.value !== null ? String(prop.value) : '—'}</span>
+                            </div>
+                          ))}
+                        </div>
+                      ))
+                  ) : (
+                    <p style={{ fontSize: 12, color: 'var(--text-muted)', fontStyle: 'italic', padding: 8 }}>
+                      Không có thuộc tính mở rộng (Property Sets).
+                    </p>
+                  )}
+                </div>
+              ) : state.selectedElement ? (
                 Object.entries(state.selectedElement).map(([k, v]) => (
                   <div key={k} className="prop-row">
                     <span className="prop-key">{k}</span>
@@ -627,12 +841,44 @@ export default function ViewerPage() {
                 ))
               ) : (
                 <p style={{ fontSize: 13, color: 'var(--text-muted)', textAlign: 'center', padding: 20 }}>
-                  Click vào một cấu kiện trong mô hình 3D để xem thuộc tính
+                  Chọn một cấu kiện trong danh sách hoặc click 3D để xem thuộc tính
                 </p>
               )}
             </div>
-          </div>
+          </DraggablePanel>
         )}
+
+        {/* Element Explorer */}
+        <ElementExplorer
+          components={componentsRef.current}
+          world={worldRef.current}
+          open={showElementExplorer}
+          onClose={() => setShowElementExplorer(false)}
+          onSelectElement={setSelectedIfcElement}
+          defaultPosition={defaultPositions.elementExplorer}
+          ifcProps={ifcProps}
+          actions={actions}
+        />
+
+        {/* Phase 2C: Clash Detection Panel */}
+        <ClashPanel
+          open={showClash}
+          onClose={() => setShowClash(false)}
+          loadedModels={state.loadedModels}
+        />
+
+        {/* Phase 2C: IFC Search Bar */}
+        <SearchBar
+          open={showSearch}
+          onClose={() => setShowSearch(false)}
+        />
+
+        {/* Phase 2C: Model Comparison */}
+        <ModelComparePanel
+          open={showCompare}
+          onClose={() => setShowCompare(false)}
+          loadedModels={state.loadedModels}
+        />
       </div>
 
       {/* Status Bar Footer */}
@@ -690,33 +936,7 @@ export default function ViewerPage() {
         }}
       />
 
-      {/* Element Explorer */}
-      <ElementExplorer
-        components={componentsRef.current}
-        world={worldRef.current}
-        open={showElementExplorer}
-        onClose={() => setShowElementExplorer(false)}
-      />
 
-      {/* Phase 2C: Clash Detection Panel */}
-      <ClashPanel
-        open={showClash}
-        onClose={() => setShowClash(false)}
-        loadedModels={state.loadedModels}
-      />
-
-      {/* Phase 2C: IFC Search Bar */}
-      <SearchBar
-        open={showSearch}
-        onClose={() => setShowSearch(false)}
-      />
-
-      {/* Phase 2C: Model Comparison */}
-      <ModelComparePanel
-        open={showCompare}
-        onClose={() => setShowCompare(false)}
-        loadedModels={state.loadedModels}
-      />
 
       {/* Issue Toast */}
       {issueToast && (

@@ -31,6 +31,8 @@ export interface ViewerActions {
   setNavigationMode: (mode: 'Orbit' | 'FirstPerson') => void;
   toggleProjection: () => Promise<void>;
   alignCamera: (face: 'top' | 'bottom' | 'left' | 'right' | 'front' | 'back') => Promise<void>;
+  setModelVisibility: (name: string, visible: boolean) => void;
+  setElementsVisibility: (modelId: string, localIds: number[], visible: boolean) => Promise<void>;
 }
 
 export function useViewer(containerRef: React.RefObject<HTMLDivElement | null>) {
@@ -74,10 +76,15 @@ export function useViewer(containerRef: React.RefObject<HTMLDivElement | null>) 
   // Initialize the 3D scene
   useEffect(() => {
     if (!containerRef.current) return;
+    let active = true;
 
     const init = async () => {
       try {
         const components = new OBC.Components();
+        if (!active) {
+          components.dispose();
+          return;
+        }
         componentsRef.current = components;
 
         const worlds = components.get(OBC.Worlds);
@@ -112,7 +119,9 @@ export function useViewer(containerRef: React.RefObject<HTMLDivElement | null>) 
         // Subscribe to projection changes
         world.camera.projection.onChanged.add((activeCamera: THREE.Camera) => {
           const type = activeCamera instanceof THREE.OrthographicCamera ? 'Orthographic' : 'Perspective';
-          setState(prev => ({ ...prev, projectionMode: type }));
+          if (active) {
+            setState(prev => ({ ...prev, projectionMode: type }));
+          }
         });
 
         // Tune camera control speeds — extra slow for large infrastructure (km-scale)
@@ -177,6 +186,10 @@ export function useViewer(containerRef: React.RefObject<HTMLDivElement | null>) 
         try {
           const fragmentsManager = components.get(OBC.FragmentsManager);
           const workerUrl = await OBC.FragmentsManager.getWorker();
+          if (!active) {
+            components.dispose();
+            return;
+          }
           fragmentsManager.init(workerUrl);
           console.log('✅ FragmentsManager initialized');
         } catch (e) {
@@ -193,6 +206,10 @@ export function useViewer(containerRef: React.RefObject<HTMLDivElement | null>) 
           ifcLoader.settings.autoSetWasm = false;
           ifcLoader.settings.webIfc.COORDINATE_TO_ORIGIN = true;
           await ifcLoader.setup();
+          if (!active) {
+            components.dispose();
+            return;
+          }
           console.log('✅ IfcLoader initialized');
         } catch (e) {
           console.warn('IfcLoader setup warning:', e);
@@ -229,6 +246,14 @@ export function useViewer(containerRef: React.RefObject<HTMLDivElement | null>) 
             // Basic mesh info
             props['Tên đối tượng'] = mesh.name || 'Unnamed';
             props['Loại'] = mesh.type;
+
+            // Try to parse expressID from mesh name (for GLB models with preserved node names)
+            if (mesh.name) {
+              const expressID = parseInt(mesh.name);
+              if (!isNaN(expressID)) {
+                props['Express ID'] = expressID;
+              }
+            }
 
             // Position info
             if (hit.point) {
@@ -312,27 +337,39 @@ export function useViewer(containerRef: React.RefObject<HTMLDivElement | null>) 
               }
             } catch {}
 
-            setState(prev => ({ ...prev, selectedElement: props }));
+            if (active) {
+              setState(prev => ({ ...prev, selectedElement: props }));
+            }
             console.log('🎯 Selected element:', props);
           } else {
             // Click on empty space - deselect
-            setState(prev => ({ ...prev, selectedElement: null }));
+            if (active) {
+              setState(prev => ({ ...prev, selectedElement: null }));
+            }
           }
         };
 
         containerRef.current?.addEventListener('click', handleClick);
 
-        setState(prev => ({ ...prev, isReady: true }));
-        console.log('🧊 BIM Viewer initialized successfully');
+        (window as any).threeScene = world.scene.three;
+        (window as any).components = components;
+
+        if (active) {
+          setState(prev => ({ ...prev, isReady: true, error: null }));
+          console.log('🧊 BIM Viewer initialized successfully');
+        }
       } catch (err: any) {
-        console.error('Failed to init viewer:', err);
-        setState(prev => ({ ...prev, error: err.message }));
+        if (active) {
+          console.error('Failed to init viewer:', err);
+          setState(prev => ({ ...prev, error: err.message }));
+        }
       }
     };
 
     init();
 
     return () => {
+      active = false;
       if (componentsRef.current) {
         componentsRef.current.dispose();
         componentsRef.current = null;
@@ -355,6 +392,7 @@ export function useViewer(containerRef: React.RefObject<HTMLDivElement | null>) 
 
       setState(prev => ({ ...prev, loadProgress: 'Đang parse mô hình 3D...' }));
       const model = await ifcLoader.load(uint8, true, name);
+      model.object.name = name;
       worldRef.current.scene.three.add(model.object);
 
       setState(prev => ({
@@ -423,6 +461,7 @@ export function useViewer(containerRef: React.RefObject<HTMLDivElement | null>) 
       });
 
       URL.revokeObjectURL(blobUrl);
+      gltf.scene.name = file.name;
       worldRef.current.scene.three.add(gltf.scene);
 
       setState(prev => ({
@@ -514,6 +553,7 @@ export function useViewer(containerRef: React.RefObject<HTMLDivElement | null>) 
         });
 
         URL.revokeObjectURL(blobUrl);
+        gltf.scene.name = name;
         worldRef.current.scene.three.add(gltf.scene);
 
         setState(prev => ({
@@ -531,6 +571,7 @@ export function useViewer(containerRef: React.RefObject<HTMLDivElement | null>) 
 
         const ifcLoader = componentsRef.current.get(OBC.IfcLoader);
         const model = await ifcLoader.load(data, true, name);
+        model.object.name = name;
         worldRef.current.scene.three.add(model.object);
 
         setState(prev => ({
@@ -549,11 +590,82 @@ export function useViewer(containerRef: React.RefObject<HTMLDivElement | null>) 
     }
   }, [autoZoomToModel]);
 
-  // Reset camera view
-  const resetView = useCallback(() => {
+  // Zoom to fit all models safely using custom Box3 bounding box of loaded models
+  const zoomToFit = useCallback(() => {
     if (!worldRef.current) return;
-    worldRef.current.camera.controls.setLookAt(15, 15, 15, 0, 0, 0);
-  }, []);
+    try {
+      const scene = worldRef.current.scene.three as THREE.Scene;
+      const box = new THREE.Box3();
+      let hasValidMeshes = false;
+
+      // Only traverse objects that belong to the loaded models to avoid grids, clip planes, helpers, etc.
+      const loadedModelObjects = scene.children.filter(child => 
+        state.loadedModels.includes(child.name)
+      );
+
+      if (loadedModelObjects.length > 0) {
+        loadedModelObjects.forEach((modelObj) => {
+          modelObj.traverse((child) => {
+            if (child instanceof THREE.Mesh || child instanceof THREE.InstancedMesh) {
+              if (child.geometry) {
+                if (child.geometry.boundingBox === null) {
+                  child.geometry.computeBoundingBox();
+                }
+                const childBox = new THREE.Box3().setFromObject(child);
+                if (!childBox.isEmpty()) {
+                  box.union(childBox);
+                  hasValidMeshes = true;
+                }
+              }
+            }
+          });
+        });
+      } else {
+        // Fallback to traversing all scene elements (excluding grids/helpers) if no models matched
+        scene.traverse((child) => {
+          if (child instanceof THREE.Mesh || child instanceof THREE.InstancedMesh) {
+            if (child.geometry) {
+              const isHelper = child.name?.toLowerCase().includes('grid') || 
+                               child.name?.toLowerCase().includes('helper') ||
+                               child.parent?.name?.toLowerCase().includes('grid') ||
+                               child.parent?.name?.toLowerCase().includes('helper') ||
+                               child.parent?.constructor?.name?.toLowerCase().includes('grid') ||
+                               child.parent?.constructor?.name?.toLowerCase().includes('helper');
+              if (!isHelper) {
+                if (child.geometry.boundingBox === null) {
+                  child.geometry.computeBoundingBox();
+                }
+                const childBox = new THREE.Box3().setFromObject(child);
+                if (!childBox.isEmpty()) {
+                  box.union(childBox);
+                  hasValidMeshes = true;
+                }
+              }
+            }
+          }
+        });
+      }
+
+      if (hasValidMeshes && !box.isEmpty()) {
+        worldRef.current.camera.controls.fitToBox(box, true);
+        console.log('📐 Safe Zoom-To-Fit using custom bounding box of loaded models:', box);
+      } else {
+        worldRef.current.camera.controls.fitToSphere(scene, true);
+      }
+    } catch (e) {
+      console.warn('zoomToFit failed, trying fallback:', e);
+      try {
+        worldRef.current.camera.controls.fitToSphere(worldRef.current.scene.three, true);
+      } catch (err) {
+        console.error('Final fallback zoomToFit failed:', err);
+      }
+    }
+  }, [state.loadedModels]);
+
+  // Reset camera view - now centers on the loaded models
+  const resetView = useCallback(() => {
+    zoomToFit();
+  }, [zoomToFit]);
 
   // Toggle clipping plane on axis
   const toggleClipping = useCallback((axis: 'x' | 'y' | 'z') => {
@@ -574,12 +686,6 @@ export function useViewer(containerRef: React.RefObject<HTMLDivElement | null>) 
     } catch (err) {
       console.error('Clipping error:', err);
     }
-  }, []);
-
-  // Zoom to fit all models
-  const zoomToFit = useCallback(() => {
-    if (!worldRef.current) return;
-    worldRef.current.camera.controls.fitToSphere(worldRef.current.scene.three, true);
   }, []);
 
   // Set background color
@@ -773,6 +879,59 @@ export function useViewer(containerRef: React.RefObject<HTMLDivElement | null>) 
     }
   }, []);
 
+  // Set visibility of entire loaded model
+  const setModelVisibility = useCallback((name: string, visible: boolean) => {
+    if (!worldRef.current) return;
+    const scene = worldRef.current.scene.three as THREE.Scene;
+    // Find the model root object by name in scene children
+    const modelObj = scene.children.find(child => child.name === name);
+    if (modelObj) {
+      modelObj.visible = visible;
+      console.log(`👁️ Set model visibility of "${name}" to ${visible}`);
+    } else {
+      // Fallback: search deep in the scene tree
+      scene.traverse((child) => {
+        if (child.name === name) {
+          child.visible = visible;
+          console.log(`👁️ Set sub-object visibility of "${name}" to ${visible}`);
+        }
+      });
+    }
+  }, []);
+
+  // Set visibility of specific elements within a model
+  const setElementsVisibility = useCallback(async (modelId: string, localIds: number[], visible: boolean) => {
+    if (!componentsRef.current || !worldRef.current) return;
+
+    // 1. Try Fragment-based hiding (for models loaded via IfcLoader/FragmentsManager)
+    try {
+      const fragmentsManager = componentsRef.current.get(OBC.FragmentsManager);
+      if (fragmentsManager.list.has(modelId)) {
+        const hider = componentsRef.current.get(OBC.Hider);
+        const items = { [modelId]: new Set(localIds) };
+        await hider.set(visible, items);
+      }
+    } catch (e) {
+      console.warn("Fragment hider failed:", e);
+    }
+
+    // 2. Always traverse the Three.js scene (for models loaded via GLTFLoader/GLB paths)
+    try {
+      const scene = worldRef.current.scene.three as THREE.Scene;
+      const idsSet = new Set(localIds.map(String));
+      scene.traverse((child) => {
+        // Match child name, expressID or "Express ID" in userData
+        if (idsSet.has(child.name) || 
+            (child.userData?.expressID && localIds.includes(child.userData.expressID)) ||
+            (child.userData?.['Express ID'] && localIds.includes(child.userData['Express ID']))) {
+          child.visible = visible;
+        }
+      });
+    } catch (e) {
+      console.warn("Three.js object visibility toggle failed:", e);
+    }
+  }, []);
+
   // Dispose
   const dispose = useCallback(() => {
     if (componentsRef.current) {
@@ -785,7 +944,8 @@ export function useViewer(containerRef: React.RefObject<HTMLDivElement | null>) 
     loadIfc, loadIfcFile, loadFragmentFromUrl, resetView, toggleClipping,
     zoomToFit, setBackgroundColor, getCameraPosition, setCameraPosition,
     takeScreenshot, dispose,
-    setNavigationMode, toggleProjection, alignCamera
+    setNavigationMode, toggleProjection, alignCamera,
+    setModelVisibility, setElementsVisibility
   };
 
   return { state, actions, componentsRef, worldRef };

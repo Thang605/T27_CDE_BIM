@@ -87,8 +87,10 @@ export default function ProjectsPage() {
     setTimeout(() => setToast(null), 3000);
   };
 
-  const handleSetActive = (id: string) => {
-    localStorage.setItem('activeProjectId', id); navigate('/dashboard')
+  const handleSetActive = (id: string, name: string) => {
+    localStorage.setItem('activeProjectId', id);
+    localStorage.setItem('activeProjectName', name);
+    navigate('/dashboard')
   }
 
   const cardColors = ['#3b82f6', '#10b981', '#f59e0b', '#8b5cf6', '#06b6d4', '#ef4444']
@@ -116,7 +118,7 @@ export default function ProjectsPage() {
               const color = cardColors[i % cardColors.length]; const active = localStorage.getItem('activeProjectId') === p.id
               return (
                 <div key={p.id} className="card" style={{ overflow: 'hidden', cursor: 'pointer', border: active ? `2px solid ${color}` : undefined }}
-                  onClick={() => handleSetActive(p.id)}>
+                  onClick={() => handleSetActive(p.id, p.name)}>
                   <div style={{ height: 4, background: `linear-gradient(90deg, ${color}, ${color}88)` }} />
                   <div style={{ padding: 24 }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 12 }}>

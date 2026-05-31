@@ -1,0 +1,8482 @@
+[
+  {
+    "expressID": 75,
+    "type": "IfcBuildingElementProxy",
+    "name": "",
+    "objectType": "",
+    "description": "",
+    "psets": [
+      {
+        "name": "Corridor Identity",
+        "properties": [
+          {
+            "name": "CorridorHandle",
+            "value": null
+          },
+          {
+            "name": "HorizontalBaselineHandle",
+            "value": null
+          },
+          {
+            "name": "VerticalBaselineHandle",
+            "value": null
+          },
+          {
+            "name": "AssemblyHandle",
+            "value": null
+          },
+          {
+            "name": "SubassemblyHandle",
+            "value": null
+          },
+          {
+            "name": "SubassemblyName",
+            "value": null
+          },
+          {
+            "name": "BaselineGuid",
+            "value": null
+          },
+          {
+            "name": "RegionGuid",
+            "value": null
+          },
+          {
+            "name": "OffsetBaselineGuid",
+            "value": null
+          },
+          {
+            "name": "StartStation",
+            "value": null
+          },
+          {
+            "name": "EndStation",
+            "value": null
+          },
+          {
+            "name": "ShapeIndex",
+            "value": null
+          }
+        ]
+      },
+      {
+        "name": "THAM SỐ HÌNH HỌC",
+        "properties": [
+          {
+            "name": "301-Chiều rộng thiết kế",
+            "value": null
+          },
+          {
+            "name": "302-Chiều dài thiết kế",
+            "value": null
+          },
+          {
+            "name": "303-Chiều cao thiết kế",
+            "value": null
+          },
+          {
+            "name": "304-Hình dạng",
+            "value": null
+          },
+          {
+            "name": "305-Diện tích",
+            "value": null
+          },
+          {
+            "name": "306-Thế tích bê tông thiết kế",
+            "value": null
+          },
+          {
+            "name": "307-Thể tích đào đất thiết kế",
+            "value": null
+          },
+          {
+            "name": "308-Thể tích đắp đất thiết kế",
+            "value": null
+          },
+          {
+            "name": "309-Lớp bê tông bảo vệ",
+            "value": null
+          }
+        ]
+      },
+      {
+        "name": "THAM SỐ VẬT LIỆU-NỘI LỰC",
+        "properties": [
+          {
+            "name": "401-Cường độ bê tông thiết kế (MPa)",
+            "value": null
+          },
+          {
+            "name": "402-Vật liệu thiết kế",
+            "value": null
+          },
+          {
+            "name": "403-Mô đun đàn hồi vật liệu",
+            "value": null
+          },
+          {
+            "name": "404-Độ chặt vật liệu",
+            "value": null
+          },
+          {
+            "name": "405-Hàm lượng thép",
+            "value": null
+          },
+          {
+            "name": "406-Màu sắc",
+            "value": null
+          }
+        ]
+      },
+      {
+        "name": "Corridor Model Information",
+        "properties": [
+          {
+            "name": "CorridorName",
+            "value": null
+          },
+          {
+            "name": "CorridorDesc",
+            "value": null
+          },
+          {
+            "name": "BaselineName",
+            "value": null
+          },
+          {
+            "name": "HorizontalBaseline",
+            "value": null
+          },
+          {
+            "name": "VerticalBaseline",
+            "value": null
+          },
+          {
+            "name": "RegionName",
+            "value": null
+          }
+        ]
+      },
+      {
+        "name": "Corridor Shape Information",
+        "properties": [
+          {
+            "name": "CodeName",
+            "value": null
+          },
+          {
+            "name": "Side",
+            "value": null
+          },
+          {
+            "name": "PayItem",
+            "value": null
+          },
+          {
+            "name": "ClassificationCode",
+            "value": null
+          },
+          {
+            "name": "AssemblyName",
+            "value": null
+          },
+          {
+            "name": "AssemblyStartStation",
+            "value": null
+          },
+          {
+            "name": "AssemblyEndStation",
+            "value": null
+          },
+          {
+            "name": "Volume",
+            "value": 10.976121864775262
+          }
+        ]
+      },
+      {
+        "name": "IFC-ĐƯỜNG GIAO THÔNG2",
+        "properties": [
+          {
+            "name": "Cấu kiện",
+            "value": "Bó vỉa"
+          },
+          {
+            "name": "Vật liệu",
+            "value": "Đá Granit"
+          },
+          {
+            "name": "Thể tích (m3)",
+            "value": 10.98
+          }
+        ]
+      },
+      {
+        "name": "THAM SỐ ĐỊNH DANH",
+        "properties": [
+          {
+            "name": "101-Mã cấu kiện",
+            "value": "COR"
+          },
+          {
+            "name": "102-Phân loại cấu kiện",
+            "value": "RS"
+          },
+          {
+            "name": "103-Mã định danh theo nhóm Omni",
+            "value": null
+          },
+          {
+            "name": "104-Tên định danh theo nhóm Omni",
+            "value": null
+          },
+          {
+            "name": "105-Mô tả cấu kiện",
+            "value": "Đường giao thông"
+          }
+        ]
+      },
+      {
+        "name": "THAM SỐ ĐỊNH VỊ",
+        "properties": [
+          {
+            "name": "201-Vị trí theo khu vực",
+            "value": "Nút giao Đống Đa-Hoa Lư"
+          },
+          {
+            "name": "202-Vị trí theo dự án",
+            "value": "Tp. Quy Nhơn—Tỉnh Bình Định"
+          },
+          {
+            "name": "203-Tọa độ X thiết kế",
+            "value": null
+          },
+          {
+            "name": "204-Tọa độ Y thiết kế",
+            "value": null
+          },
+          {
+            "name": "205-Cao độ thiết kế",
+            "value": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "expressID": 6391,
+    "type": "IfcBuildingElementProxy",
+    "name": "",
+    "objectType": "",
+    "description": "",
+    "psets": [
+      {
+        "name": "Corridor Identity",
+        "properties": [
+          {
+            "name": "CorridorHandle",
+            "value": null
+          },
+          {
+            "name": "HorizontalBaselineHandle",
+            "value": null
+          },
+          {
+            "name": "VerticalBaselineHandle",
+            "value": null
+          },
+          {
+            "name": "AssemblyHandle",
+            "value": null
+          },
+          {
+            "name": "SubassemblyHandle",
+            "value": null
+          },
+          {
+            "name": "SubassemblyName",
+            "value": null
+          },
+          {
+            "name": "BaselineGuid",
+            "value": null
+          },
+          {
+            "name": "RegionGuid",
+            "value": null
+          },
+          {
+            "name": "OffsetBaselineGuid",
+            "value": null
+          },
+          {
+            "name": "StartStation",
+            "value": null
+          },
+          {
+            "name": "EndStation",
+            "value": null
+          },
+          {
+            "name": "ShapeIndex",
+            "value": null
+          }
+        ]
+      },
+      {
+        "name": "THAM SỐ HÌNH HỌC",
+        "properties": [
+          {
+            "name": "301-Chiều rộng thiết kế",
+            "value": null
+          },
+          {
+            "name": "302-Chiều dài thiết kế",
+            "value": null
+          },
+          {
+            "name": "303-Chiều cao thiết kế",
+            "value": null
+          },
+          {
+            "name": "304-Hình dạng",
+            "value": null
+          },
+          {
+            "name": "305-Diện tích",
+            "value": null
+          },
+          {
+            "name": "306-Thế tích bê tông thiết kế",
+            "value": null
+          },
+          {
+            "name": "307-Thể tích đào đất thiết kế",
+            "value": null
+          },
+          {
+            "name": "308-Thể tích đắp đất thiết kế",
+            "value": null
+          },
+          {
+            "name": "309-Lớp bê tông bảo vệ",
+            "value": null
+          }
+        ]
+      },
+      {
+        "name": "THAM SỐ VẬT LIỆU-NỘI LỰC",
+        "properties": [
+          {
+            "name": "401-Cường độ bê tông thiết kế (MPa)",
+            "value": null
+          },
+          {
+            "name": "402-Vật liệu thiết kế",
+            "value": null
+          },
+          {
+            "name": "403-Mô đun đàn hồi vật liệu",
+            "value": null
+          },
+          {
+            "name": "404-Độ chặt vật liệu",
+            "value": null
+          },
+          {
+            "name": "405-Hàm lượng thép",
+            "value": null
+          },
+          {
+            "name": "406-Màu sắc",
+            "value": null
+          }
+        ]
+      },
+      {
+        "name": "Corridor Model Information",
+        "properties": [
+          {
+            "name": "CorridorName",
+            "value": null
+          },
+          {
+            "name": "CorridorDesc",
+            "value": null
+          },
+          {
+            "name": "BaselineName",
+            "value": null
+          },
+          {
+            "name": "HorizontalBaseline",
+            "value": null
+          },
+          {
+            "name": "VerticalBaseline",
+            "value": null
+          },
+          {
+            "name": "RegionName",
+            "value": null
+          }
+        ]
+      },
+      {
+        "name": "Corridor Shape Information",
+        "properties": [
+          {
+            "name": "CodeName",
+            "value": null
+          },
+          {
+            "name": "Side",
+            "value": null
+          },
+          {
+            "name": "PayItem",
+            "value": null
+          },
+          {
+            "name": "ClassificationCode",
+            "value": null
+          },
+          {
+            "name": "AssemblyName",
+            "value": null
+          },
+          {
+            "name": "AssemblyStartStation",
+            "value": null
+          },
+          {
+            "name": "AssemblyEndStation",
+            "value": null
+          },
+          {
+            "name": "Volume",
+            "value": 1.1697080797891344
+          }
+        ]
+      },
+      {
+        "name": "IFC-ĐƯỜNG GIAO THÔNG2",
+        "properties": [
+          {
+            "name": "Cấu kiện",
+            "value": "Bó vỉa"
+          },
+          {
+            "name": "Vật liệu",
+            "value": "Vữa VXM 2cm"
+          },
+          {
+            "name": "Thể tích (m3)",
+            "value": 1.17
+          }
+        ]
+      },
+      {
+        "name": "THAM SỐ ĐỊNH DANH",
+        "properties": [
+          {
+            "name": "101-Mã cấu kiện",
+            "value": "COR"
+          },
+          {
+            "name": "102-Phân loại cấu kiện",
+            "value": "RS"
+          },
+          {
+            "name": "103-Mã định danh theo nhóm Omni",
+            "value": null
+          },
+          {
+            "name": "104-Tên định danh theo nhóm Omni",
+            "value": null
+          },
+          {
+            "name": "105-Mô tả cấu kiện",
+            "value": "Đường giao thông"
+          }
+        ]
+      },
+      {
+        "name": "THAM SỐ ĐỊNH VỊ",
+        "properties": [
+          {
+            "name": "201-Vị trí theo khu vực",
+            "value": "Nút giao Đống Đa-Hoa Lư"
+          },
+          {
+            "name": "202-Vị trí theo dự án",
+            "value": "Tp. Quy Nhơn—Tỉnh Bình Định"
+          },
+          {
+            "name": "203-Tọa độ X thiết kế",
+            "value": null
+          },
+          {
+            "name": "204-Tọa độ Y thiết kế",
+            "value": null
+          },
+          {
+            "name": "205-Cao độ thiết kế",
+            "value": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "expressID": 11044,
+    "type": "IfcBuildingElementProxy",
+    "name": "",
+    "objectType": "",
+    "description": "",
+    "psets": [
+      {
+        "name": "Corridor Identity",
+        "properties": [
+          {
+            "name": "CorridorHandle",
+            "value": null
+          },
+          {
+            "name": "HorizontalBaselineHandle",
+            "value": null
+          },
+          {
+            "name": "VerticalBaselineHandle",
+            "value": null
+          },
+          {
+            "name": "AssemblyHandle",
+            "value": null
+          },
+          {
+            "name": "SubassemblyHandle",
+            "value": null
+          },
+          {
+            "name": "SubassemblyName",
+            "value": null
+          },
+          {
+            "name": "BaselineGuid",
+            "value": null
+          },
+          {
+            "name": "RegionGuid",
+            "value": null
+          },
+          {
+            "name": "OffsetBaselineGuid",
+            "value": null
+          },
+          {
+            "name": "StartStation",
+            "value": null
+          },
+          {
+            "name": "EndStation",
+            "value": null
+          },
+          {
+            "name": "ShapeIndex",
+            "value": null
+          }
+        ]
+      },
+      {
+        "name": "THAM SỐ HÌNH HỌC",
+        "properties": [
+          {
+            "name": "301-Chiều rộng thiết kế",
+            "value": null
+          },
+          {
+            "name": "302-Chiều dài thiết kế",
+            "value": null
+          },
+          {
+            "name": "303-Chiều cao thiết kế",
+            "value": null
+          },
+          {
+            "name": "304-Hình dạng",
+            "value": null
+          },
+          {
+            "name": "305-Diện tích",
+            "value": null
+          },
+          {
+            "name": "306-Thế tích bê tông thiết kế",
+            "value": null
+          },
+          {
+            "name": "307-Thể tích đào đất thiết kế",
+            "value": null
+          },
+          {
+            "name": "308-Thể tích đắp đất thiết kế",
+            "value": null
+          },
+          {
+            "name": "309-Lớp bê tông bảo vệ",
+            "value": null
+          }
+        ]
+      },
+      {
+        "name": "THAM SỐ VẬT LIỆU-NỘI LỰC",
+        "properties": [
+          {
+            "name": "401-Cường độ bê tông thiết kế (MPa)",
+            "value": null
+          },
+          {
+            "name": "402-Vật liệu thiết kế",
+            "value": null
+          },
+          {
+            "name": "403-Mô đun đàn hồi vật liệu",
+            "value": null
+          },
+          {
+            "name": "404-Độ chặt vật liệu",
+            "value": null
+          },
+          {
+            "name": "405-Hàm lượng thép",
+            "value": null
+          },
+          {
+            "name": "406-Màu sắc",
+            "value": null
+          }
+        ]
+      },
+      {
+        "name": "Corridor Model Information",
+        "properties": [
+          {
+            "name": "CorridorName",
+            "value": null
+          },
+          {
+            "name": "CorridorDesc",
+            "value": null
+          },
+          {
+            "name": "BaselineName",
+            "value": null
+          },
+          {
+            "name": "HorizontalBaseline",
+            "value": null
+          },
+          {
+            "name": "VerticalBaseline",
+            "value": null
+          },
+          {
+            "name": "RegionName",
+            "value": null
+          }
+        ]
+      },
+      {
+        "name": "Corridor Shape Information",
+        "properties": [
+          {
+            "name": "CodeName",
+            "value": null
+          },
+          {
+            "name": "Side",
+            "value": null
+          },
+          {
+            "name": "PayItem",
+            "value": null
+          },
+          {
+            "name": "ClassificationCode",
+            "value": null
+          },
+          {
+            "name": "AssemblyName",
+            "value": null
+          },
+          {
+            "name": "AssemblyStartStation",
+            "value": null
+          },
+          {
+            "name": "AssemblyEndStation",
+            "value": null
+          },
+          {
+            "name": "Volume",
+            "value": 27.186110424685282
+          }
+        ]
+      },
+      {
+        "name": "IFC-ĐƯỜNG GIAO THÔNG2",
+        "properties": [
+          {
+            "name": "Cấu kiện",
+            "value": "Bó vỉa"
+          },
+          {
+            "name": "Vật liệu",
+            "value": "BTXM"
+          },
+          {
+            "name": "Thể tích (m3)",
+            "value": 27.19
+          }
+        ]
+      },
+      {
+        "name": "THAM SỐ ĐỊNH DANH",
+        "properties": [
+          {
+            "name": "101-Mã cấu kiện",
+            "value": "COR"
+          },
+          {
+            "name": "102-Phân loại cấu kiện",
+            "value": "RS"
+          },
+          {
+            "name": "103-Mã định danh theo nhóm Omni",
+            "value": null
+          },
+          {
+            "name": "104-Tên định danh theo nhóm Omni",
+            "value": null
+          },
+          {
+            "name": "105-Mô tả cấu kiện",
+            "value": "Đường giao thông"
+          }
+        ]
+      },
+      {
+        "name": "THAM SỐ ĐỊNH VỊ",
+        "properties": [
+          {
+            "name": "201-Vị trí theo khu vực",
+            "value": "Nút giao Đống Đa-Hoa Lư"
+          },
+          {
+            "name": "202-Vị trí theo dự án",
+            "value": "Tp. Quy Nhơn—Tỉnh Bình Định"
+          },
+          {
+            "name": "203-Tọa độ X thiết kế",
+            "value": null
+          },
+          {
+            "name": "204-Tọa độ Y thiết kế",
+            "value": null
+          },
+          {
+            "name": "205-Cao độ thiết kế",
+            "value": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "expressID": 18646,
+    "type": "IfcBuildingElementProxy",
+    "name": "",
+    "objectType": "",
+    "description": "",
+    "psets": [
+      {
+        "name": "Corridor Identity",
+        "properties": [
+          {
+            "name": "CorridorHandle",
+            "value": null
+          },
+          {
+            "name": "HorizontalBaselineHandle",
+            "value": null
+          },
+          {
+            "name": "VerticalBaselineHandle",
+            "value": null
+          },
+          {
+            "name": "AssemblyHandle",
+            "value": null
+          },
+          {
+            "name": "SubassemblyHandle",
+            "value": null
+          },
+          {
+            "name": "SubassemblyName",
+            "value": null
+          },
+          {
+            "name": "BaselineGuid",
+            "value": null
+          },
+          {
+            "name": "RegionGuid",
+            "value": null
+          },
+          {
+            "name": "OffsetBaselineGuid",
+            "value": null
+          },
+          {
+            "name": "StartStation",
+            "value": null
+          },
+          {
+            "name": "EndStation",
+            "value": null
+          },
+          {
+            "name": "ShapeIndex",
+            "value": null
+          }
+        ]
+      },
+      {
+        "name": "THAM SỐ HÌNH HỌC",
+        "properties": [
+          {
+            "name": "301-Chiều rộng thiết kế",
+            "value": null
+          },
+          {
+            "name": "302-Chiều dài thiết kế",
+            "value": null
+          },
+          {
+            "name": "303-Chiều cao thiết kế",
+            "value": null
+          },
+          {
+            "name": "304-Hình dạng",
+            "value": null
+          },
+          {
+            "name": "305-Diện tích",
+            "value": null
+          },
+          {
+            "name": "306-Thế tích bê tông thiết kế",
+            "value": null
+          },
+          {
+            "name": "307-Thể tích đào đất thiết kế",
+            "value": null
+          },
+          {
+            "name": "308-Thể tích đắp đất thiết kế",
+            "value": null
+          },
+          {
+            "name": "309-Lớp bê tông bảo vệ",
+            "value": null
+          }
+        ]
+      },
+      {
+        "name": "THAM SỐ VẬT LIỆU-NỘI LỰC",
+        "properties": [
+          {
+            "name": "401-Cường độ bê tông thiết kế (MPa)",
+            "value": null
+          },
+          {
+            "name": "402-Vật liệu thiết kế",
+            "value": null
+          },
+          {
+            "name": "403-Mô đun đàn hồi vật liệu",
+            "value": null
+          },
+          {
+            "name": "404-Độ chặt vật liệu",
+            "value": null
+          },
+          {
+            "name": "405-Hàm lượng thép",
+            "value": null
+          },
+          {
+            "name": "406-Màu sắc",
+            "value": null
+          }
+        ]
+      },
+      {
+        "name": "Corridor Model Information",
+        "properties": [
+          {
+            "name": "CorridorName",
+            "value": null
+          },
+          {
+            "name": "CorridorDesc",
+            "value": null
+          },
+          {
+            "name": "BaselineName",
+            "value": null
+          },
+          {
+            "name": "HorizontalBaseline",
+            "value": null
+          },
+          {
+            "name": "VerticalBaseline",
+            "value": null
+          },
+          {
+            "name": "RegionName",
+            "value": null
+          }
+        ]
+      },
+      {
+        "name": "Corridor Shape Information",
+        "properties": [
+          {
+            "name": "CodeName",
+            "value": null
+          },
+          {
+            "name": "Side",
+            "value": null
+          },
+          {
+            "name": "PayItem",
+            "value": null
+          },
+          {
+            "name": "ClassificationCode",
+            "value": null
+          },
+          {
+            "name": "AssemblyName",
+            "value": null
+          },
+          {
+            "name": "AssemblyStartStation",
+            "value": null
+          },
+          {
+            "name": "AssemblyEndStation",
+            "value": null
+          },
+          {
+            "name": "Volume",
+            "value": 24.81308217060199
+          }
+        ]
+      },
+      {
+        "name": "IFC-ĐƯỜNG GIAO THÔNG2",
+        "properties": [
+          {
+            "name": "Cấu kiện",
+            "value": "Vỉa hè"
+          },
+          {
+            "name": "Vật liệu",
+            "value": "Đá Granit"
+          },
+          {
+            "name": "Thể tích (m3)",
+            "value": 24.81
+          }
+        ]
+      },
+      {
+        "name": "THAM SỐ ĐỊNH DANH",
+        "properties": [
+          {
+            "name": "101-Mã cấu kiện",
+            "value": "COR"
+          },
+          {
+            "name": "102-Phân loại cấu kiện",
+            "value": "RS"
+          },
+          {
+            "name": "103-Mã định danh theo nhóm Omni",
+            "value": null
+          },
+          {
+            "name": "104-Tên định danh theo nhóm Omni",
+            "value": null
+          },
+          {
+            "name": "105-Mô tả cấu kiện",
+            "value": "Đường giao thông"
+          }
+        ]
+      },
+      {
+        "name": "THAM SỐ ĐỊNH VỊ",
+        "properties": [
+          {
+            "name": "201-Vị trí theo khu vực",
+            "value": "Nút giao Đống Đa-Hoa Lư"
+          },
+          {
+            "name": "202-Vị trí theo dự án",
+            "value": "Tp. Quy Nhơn—Tỉnh Bình Định"
+          },
+          {
+            "name": "203-Tọa độ X thiết kế",
+            "value": null
+          },
+          {
+            "name": "204-Tọa độ Y thiết kế",
+            "value": null
+          },
+          {
+            "name": "205-Cao độ thiết kế",
+            "value": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "expressID": 23846,
+    "type": "IfcBuildingElementProxy",
+    "name": "",
+    "objectType": "",
+    "description": "",
+    "psets": [
+      {
+        "name": "Corridor Identity",
+        "properties": [
+          {
+            "name": "CorridorHandle",
+            "value": null
+          },
+          {
+            "name": "HorizontalBaselineHandle",
+            "value": null
+          },
+          {
+            "name": "VerticalBaselineHandle",
+            "value": null
+          },
+          {
+            "name": "AssemblyHandle",
+            "value": null
+          },
+          {
+            "name": "SubassemblyHandle",
+            "value": null
+          },
+          {
+            "name": "SubassemblyName",
+            "value": null
+          },
+          {
+            "name": "BaselineGuid",
+            "value": null
+          },
+          {
+            "name": "RegionGuid",
+            "value": null
+          },
+          {
+            "name": "OffsetBaselineGuid",
+            "value": null
+          },
+          {
+            "name": "StartStation",
+            "value": null
+          },
+          {
+            "name": "EndStation",
+            "value": null
+          },
+          {
+            "name": "ShapeIndex",
+            "value": null
+          }
+        ]
+      },
+      {
+        "name": "THAM SỐ HÌNH HỌC",
+        "properties": [
+          {
+            "name": "301-Chiều rộng thiết kế",
+            "value": null
+          },
+          {
+            "name": "302-Chiều dài thiết kế",
+            "value": null
+          },
+          {
+            "name": "303-Chiều cao thiết kế",
+            "value": null
+          },
+          {
+            "name": "304-Hình dạng",
+            "value": null
+          },
+          {
+            "name": "305-Diện tích",
+            "value": null
+          },
+          {
+            "name": "306-Thế tích bê tông thiết kế",
+            "value": null
+          },
+          {
+            "name": "307-Thể tích đào đất thiết kế",
+            "value": null
+          },
+          {
+            "name": "308-Thể tích đắp đất thiết kế",
+            "value": null
+          },
+          {
+            "name": "309-Lớp bê tông bảo vệ",
+            "value": null
+          }
+        ]
+      },
+      {
+        "name": "THAM SỐ VẬT LIỆU-NỘI LỰC",
+        "properties": [
+          {
+            "name": "401-Cường độ bê tông thiết kế (MPa)",
+            "value": null
+          },
+          {
+            "name": "402-Vật liệu thiết kế",
+            "value": null
+          },
+          {
+            "name": "403-Mô đun đàn hồi vật liệu",
+            "value": null
+          },
+          {
+            "name": "404-Độ chặt vật liệu",
+            "value": null
+          },
+          {
+            "name": "405-Hàm lượng thép",
+            "value": null
+          },
+          {
+            "name": "406-Màu sắc",
+            "value": null
+          }
+        ]
+      },
+      {
+        "name": "Corridor Model Information",
+        "properties": [
+          {
+            "name": "CorridorName",
+            "value": null
+          },
+          {
+            "name": "CorridorDesc",
+            "value": null
+          },
+          {
+            "name": "BaselineName",
+            "value": null
+          },
+          {
+            "name": "HorizontalBaseline",
+            "value": null
+          },
+          {
+            "name": "VerticalBaseline",
+            "value": null
+          },
+          {
+            "name": "RegionName",
+            "value": null
+          }
+        ]
+      },
+      {
+        "name": "Corridor Shape Information",
+        "properties": [
+          {
+            "name": "CodeName",
+            "value": null
+          },
+          {
+            "name": "Side",
+            "value": null
+          },
+          {
+            "name": "PayItem",
+            "value": null
+          },
+          {
+            "name": "ClassificationCode",
+            "value": null
+          },
+          {
+            "name": "AssemblyName",
+            "value": null
+          },
+          {
+            "name": "AssemblyStartStation",
+            "value": null
+          },
+          {
+            "name": "AssemblyEndStation",
+            "value": null
+          },
+          {
+            "name": "Volume",
+            "value": 16.54205478273797
+          }
+        ]
+      },
+      {
+        "name": "IFC-ĐƯỜNG GIAO THÔNG2",
+        "properties": [
+          {
+            "name": "Cấu kiện",
+            "value": "Vỉa hè"
+          },
+          {
+            "name": "Vật liệu",
+            "value": "Vữa VXM 2cm"
+          },
+          {
+            "name": "Thể tích (m3)",
+            "value": 16.54
+          }
+        ]
+      },
+      {
+        "name": "THAM SỐ ĐỊNH DANH",
+        "properties": [
+          {
+            "name": "101-Mã cấu kiện",
+            "value": "COR"
+          },
+          {
+            "name": "102-Phân loại cấu kiện",
+            "value": "RS"
+          },
+          {
+            "name": "103-Mã định danh theo nhóm Omni",
+            "value": null
+          },
+          {
+            "name": "104-Tên định danh theo nhóm Omni",
+            "value": null
+          },
+          {
+            "name": "105-Mô tả cấu kiện",
+            "value": "Đường giao thông"
+          }
+        ]
+      },
+      {
+        "name": "THAM SỐ ĐỊNH VỊ",
+        "properties": [
+          {
+            "name": "201-Vị trí theo khu vực",
+            "value": "Nút giao Đống Đa-Hoa Lư"
+          },
+          {
+            "name": "202-Vị trí theo dự án",
+            "value": "Tp. Quy Nhơn—Tỉnh Bình Định"
+          },
+          {
+            "name": "203-Tọa độ X thiết kế",
+            "value": null
+          },
+          {
+            "name": "204-Tọa độ Y thiết kế",
+            "value": null
+          },
+          {
+            "name": "205-Cao độ thiết kế",
+            "value": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "expressID": 29046,
+    "type": "IfcBuildingElementProxy",
+    "name": "",
+    "objectType": "",
+    "description": "",
+    "psets": [
+      {
+        "name": "Corridor Identity",
+        "properties": [
+          {
+            "name": "CorridorHandle",
+            "value": null
+          },
+          {
+            "name": "HorizontalBaselineHandle",
+            "value": null
+          },
+          {
+            "name": "VerticalBaselineHandle",
+            "value": null
+          },
+          {
+            "name": "AssemblyHandle",
+            "value": null
+          },
+          {
+            "name": "SubassemblyHandle",
+            "value": null
+          },
+          {
+            "name": "SubassemblyName",
+            "value": null
+          },
+          {
+            "name": "BaselineGuid",
+            "value": null
+          },
+          {
+            "name": "RegionGuid",
+            "value": null
+          },
+          {
+            "name": "OffsetBaselineGuid",
+            "value": null
+          },
+          {
+            "name": "StartStation",
+            "value": null
+          },
+          {
+            "name": "EndStation",
+            "value": null
+          },
+          {
+            "name": "ShapeIndex",
+            "value": null
+          }
+        ]
+      },
+      {
+        "name": "THAM SỐ HÌNH HỌC",
+        "properties": [
+          {
+            "name": "301-Chiều rộng thiết kế",
+            "value": null
+          },
+          {
+            "name": "302-Chiều dài thiết kế",
+            "value": null
+          },
+          {
+            "name": "303-Chiều cao thiết kế",
+            "value": null
+          },
+          {
+            "name": "304-Hình dạng",
+            "value": null
+          },
+          {
+            "name": "305-Diện tích",
+            "value": null
+          },
+          {
+            "name": "306-Thế tích bê tông thiết kế",
+            "value": null
+          },
+          {
+            "name": "307-Thể tích đào đất thiết kế",
+            "value": null
+          },
+          {
+            "name": "308-Thể tích đắp đất thiết kế",
+            "value": null
+          },
+          {
+            "name": "309-Lớp bê tông bảo vệ",
+            "value": null
+          }
+        ]
+      },
+      {
+        "name": "THAM SỐ VẬT LIỆU-NỘI LỰC",
+        "properties": [
+          {
+            "name": "401-Cường độ bê tông thiết kế (MPa)",
+            "value": null
+          },
+          {
+            "name": "402-Vật liệu thiết kế",
+            "value": null
+          },
+          {
+            "name": "403-Mô đun đàn hồi vật liệu",
+            "value": null
+          },
+          {
+            "name": "404-Độ chặt vật liệu",
+            "value": null
+          },
+          {
+            "name": "405-Hàm lượng thép",
+            "value": null
+          },
+          {
+            "name": "406-Màu sắc",
+            "value": null
+          }
+        ]
+      },
+      {
+        "name": "Corridor Model Information",
+        "properties": [
+          {
+            "name": "CorridorName",
+            "value": null
+          },
+          {
+            "name": "CorridorDesc",
+            "value": null
+          },
+          {
+            "name": "BaselineName",
+            "value": null
+          },
+          {
+            "name": "HorizontalBaseline",
+            "value": null
+          },
+          {
+            "name": "VerticalBaseline",
+            "value": null
+          },
+          {
+            "name": "RegionName",
+            "value": null
+          }
+        ]
+      },
+      {
+        "name": "Corridor Shape Information",
+        "properties": [
+          {
+            "name": "CodeName",
+            "value": null
+          },
+          {
+            "name": "Side",
+            "value": null
+          },
+          {
+            "name": "PayItem",
+            "value": null
+          },
+          {
+            "name": "ClassificationCode",
+            "value": null
+          },
+          {
+            "name": "AssemblyName",
+            "value": null
+          },
+          {
+            "name": "AssemblyStartStation",
+            "value": null
+          },
+          {
+            "name": "AssemblyEndStation",
+            "value": null
+          },
+          {
+            "name": "Volume",
+            "value": 66.1682191099226
+          }
+        ]
+      },
+      {
+        "name": "IFC-ĐƯỜNG GIAO THÔNG2",
+        "properties": [
+          {
+            "name": "Cấu kiện",
+            "value": "Vỉa hè"
+          },
+          {
+            "name": "Vật liệu",
+            "value": "BTXM"
+          },
+          {
+            "name": "Thể tích (m3)",
+            "value": 66.17
+          }
+        ]
+      },
+      {
+        "name": "THAM SỐ ĐỊNH DANH",
+        "properties": [
+          {
+            "name": "101-Mã cấu kiện",
+            "value": "COR"
+          },
+          {
+            "name": "102-Phân loại cấu kiện",
+            "value": "RS"
+          },
+          {
+            "name": "103-Mã định danh theo nhóm Omni",
+            "value": null
+          },
+          {
+            "name": "104-Tên định danh theo nhóm Omni",
+            "value": null
+          },
+          {
+            "name": "105-Mô tả cấu kiện",
+            "value": "Đường giao thông"
+          }
+        ]
+      },
+      {
+        "name": "THAM SỐ ĐỊNH VỊ",
+        "properties": [
+          {
+            "name": "201-Vị trí theo khu vực",
+            "value": "Nút giao Đống Đa-Hoa Lư"
+          },
+          {
+            "name": "202-Vị trí theo dự án",
+            "value": "Tp. Quy Nhơn—Tỉnh Bình Định"
+          },
+          {
+            "name": "203-Tọa độ X thiết kế",
+            "value": null
+          },
+          {
+            "name": "204-Tọa độ Y thiết kế",
+            "value": null
+          },
+          {
+            "name": "205-Cao độ thiết kế",
+            "value": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "expressID": 34243,
+    "type": "IfcBuildingElementProxy",
+    "name": "",
+    "objectType": "",
+    "description": "",
+    "psets": [
+      {
+        "name": "Corridor Identity",
+        "properties": [
+          {
+            "name": "CorridorHandle",
+            "value": null
+          },
+          {
+            "name": "HorizontalBaselineHandle",
+            "value": null
+          },
+          {
+            "name": "VerticalBaselineHandle",
+            "value": null
+          },
+          {
+            "name": "AssemblyHandle",
+            "value": null
+          },
+          {
+            "name": "SubassemblyHandle",
+            "value": null
+          },
+          {
+            "name": "SubassemblyName",
+            "value": null
+          },
+          {
+            "name": "BaselineGuid",
+            "value": null
+          },
+          {
+            "name": "RegionGuid",
+            "value": null
+          },
+          {
+            "name": "OffsetBaselineGuid",
+            "value": null
+          },
+          {
+            "name": "StartStation",
+            "value": null
+          },
+          {
+            "name": "EndStation",
+            "value": null
+          },
+          {
+            "name": "ShapeIndex",
+            "value": null
+          }
+        ]
+      },
+      {
+        "name": "THAM SỐ HÌNH HỌC",
+        "properties": [
+          {
+            "name": "301-Chiều rộng thiết kế",
+            "value": null
+          },
+          {
+            "name": "302-Chiều dài thiết kế",
+            "value": null
+          },
+          {
+            "name": "303-Chiều cao thiết kế",
+            "value": null
+          },
+          {
+            "name": "304-Hình dạng",
+            "value": null
+          },
+          {
+            "name": "305-Diện tích",
+            "value": null
+          },
+          {
+            "name": "306-Thế tích bê tông thiết kế",
+            "value": null
+          },
+          {
+            "name": "307-Thể tích đào đất thiết kế",
+            "value": null
+          },
+          {
+            "name": "308-Thể tích đắp đất thiết kế",
+            "value": null
+          },
+          {
+            "name": "309-Lớp bê tông bảo vệ",
+            "value": null
+          }
+        ]
+      },
+      {
+        "name": "THAM SỐ VẬT LIỆU-NỘI LỰC",
+        "properties": [
+          {
+            "name": "401-Cường độ bê tông thiết kế (MPa)",
+            "value": null
+          },
+          {
+            "name": "402-Vật liệu thiết kế",
+            "value": null
+          },
+          {
+            "name": "403-Mô đun đàn hồi vật liệu",
+            "value": null
+          },
+          {
+            "name": "404-Độ chặt vật liệu",
+            "value": null
+          },
+          {
+            "name": "405-Hàm lượng thép",
+            "value": null
+          },
+          {
+            "name": "406-Màu sắc",
+            "value": null
+          }
+        ]
+      },
+      {
+        "name": "Corridor Model Information",
+        "properties": [
+          {
+            "name": "CorridorName",
+            "value": null
+          },
+          {
+            "name": "CorridorDesc",
+            "value": null
+          },
+          {
+            "name": "BaselineName",
+            "value": null
+          },
+          {
+            "name": "HorizontalBaseline",
+            "value": null
+          },
+          {
+            "name": "VerticalBaseline",
+            "value": null
+          },
+          {
+            "name": "RegionName",
+            "value": null
+          }
+        ]
+      },
+      {
+        "name": "Corridor Shape Information",
+        "properties": [
+          {
+            "name": "CodeName",
+            "value": null
+          },
+          {
+            "name": "Side",
+            "value": null
+          },
+          {
+            "name": "PayItem",
+            "value": null
+          },
+          {
+            "name": "ClassificationCode",
+            "value": null
+          },
+          {
+            "name": "AssemblyName",
+            "value": null
+          },
+          {
+            "name": "AssemblyStartStation",
+            "value": null
+          },
+          {
+            "name": "AssemblyEndStation",
+            "value": null
+          },
+          {
+            "name": "Volume",
+            "value": 0.5562886321514212
+          }
+        ]
+      },
+      {
+        "name": "IFC-ĐƯỜNG GIAO THÔNG2",
+        "properties": [
+          {
+            "name": "Cấu kiện",
+            "value": "Gờ phân cách"
+          },
+          {
+            "name": "Vật liệu",
+            "value": "Đá Granit"
+          },
+          {
+            "name": "Thể tích (m3)",
+            "value": 0.56
+          }
+        ]
+      },
+      {
+        "name": "THAM SỐ ĐỊNH DANH",
+        "properties": [
+          {
+            "name": "101-Mã cấu kiện",
+            "value": "COR"
+          },
+          {
+            "name": "102-Phân loại cấu kiện",
+            "value": "RS"
+          },
+          {
+            "name": "103-Mã định danh theo nhóm Omni",
+            "value": null
+          },
+          {
+            "name": "104-Tên định danh theo nhóm Omni",
+            "value": null
+          },
+          {
+            "name": "105-Mô tả cấu kiện",
+            "value": "Đường giao thông"
+          }
+        ]
+      },
+      {
+        "name": "THAM SỐ ĐỊNH VỊ",
+        "properties": [
+          {
+            "name": "201-Vị trí theo khu vực",
+            "value": "Nút giao Đống Đa-Hoa Lư"
+          },
+          {
+            "name": "202-Vị trí theo dự án",
+            "value": "Tp. Quy Nhơn—Tỉnh Bình Định"
+          },
+          {
+            "name": "203-Tọa độ X thiết kế",
+            "value": null
+          },
+          {
+            "name": "204-Tọa độ Y thiết kế",
+            "value": null
+          },
+          {
+            "name": "205-Cao độ thiết kế",
+            "value": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "expressID": 34596,
+    "type": "IfcBuildingElementProxy",
+    "name": "",
+    "objectType": "",
+    "description": "",
+    "psets": [
+      {
+        "name": "Corridor Identity",
+        "properties": [
+          {
+            "name": "CorridorHandle",
+            "value": null
+          },
+          {
+            "name": "HorizontalBaselineHandle",
+            "value": null
+          },
+          {
+            "name": "VerticalBaselineHandle",
+            "value": null
+          },
+          {
+            "name": "AssemblyHandle",
+            "value": null
+          },
+          {
+            "name": "SubassemblyHandle",
+            "value": null
+          },
+          {
+            "name": "SubassemblyName",
+            "value": null
+          },
+          {
+            "name": "BaselineGuid",
+            "value": null
+          },
+          {
+            "name": "RegionGuid",
+            "value": null
+          },
+          {
+            "name": "OffsetBaselineGuid",
+            "value": null
+          },
+          {
+            "name": "StartStation",
+            "value": null
+          },
+          {
+            "name": "EndStation",
+            "value": null
+          },
+          {
+            "name": "ShapeIndex",
+            "value": null
+          }
+        ]
+      },
+      {
+        "name": "THAM SỐ HÌNH HỌC",
+        "properties": [
+          {
+            "name": "301-Chiều rộng thiết kế",
+            "value": null
+          },
+          {
+            "name": "302-Chiều dài thiết kế",
+            "value": null
+          },
+          {
+            "name": "303-Chiều cao thiết kế",
+            "value": null
+          },
+          {
+            "name": "304-Hình dạng",
+            "value": null
+          },
+          {
+            "name": "305-Diện tích",
+            "value": null
+          },
+          {
+            "name": "306-Thế tích bê tông thiết kế",
+            "value": null
+          },
+          {
+            "name": "307-Thể tích đào đất thiết kế",
+            "value": null
+          },
+          {
+            "name": "308-Thể tích đắp đất thiết kế",
+            "value": null
+          },
+          {
+            "name": "309-Lớp bê tông bảo vệ",
+            "value": null
+          }
+        ]
+      },
+      {
+        "name": "THAM SỐ VẬT LIỆU-NỘI LỰC",
+        "properties": [
+          {
+            "name": "401-Cường độ bê tông thiết kế (MPa)",
+            "value": null
+          },
+          {
+            "name": "402-Vật liệu thiết kế",
+            "value": null
+          },
+          {
+            "name": "403-Mô đun đàn hồi vật liệu",
+            "value": null
+          },
+          {
+            "name": "404-Độ chặt vật liệu",
+            "value": null
+          },
+          {
+            "name": "405-Hàm lượng thép",
+            "value": null
+          },
+          {
+            "name": "406-Màu sắc",
+            "value": null
+          }
+        ]
+      },
+      {
+        "name": "Corridor Model Information",
+        "properties": [
+          {
+            "name": "CorridorName",
+            "value": null
+          },
+          {
+            "name": "CorridorDesc",
+            "value": null
+          },
+          {
+            "name": "BaselineName",
+            "value": null
+          },
+          {
+            "name": "HorizontalBaseline",
+            "value": null
+          },
+          {
+            "name": "VerticalBaseline",
+            "value": null
+          },
+          {
+            "name": "RegionName",
+            "value": null
+          }
+        ]
+      },
+      {
+        "name": "Corridor Shape Information",
+        "properties": [
+          {
+            "name": "CodeName",
+            "value": null
+          },
+          {
+            "name": "Side",
+            "value": null
+          },
+          {
+            "name": "PayItem",
+            "value": null
+          },
+          {
+            "name": "ClassificationCode",
+            "value": null
+          },
+          {
+            "name": "AssemblyName",
+            "value": null
+          },
+          {
+            "name": "AssemblyStartStation",
+            "value": null
+          },
+          {
+            "name": "AssemblyEndStation",
+            "value": null
+          },
+          {
+            "name": "Volume",
+            "value": 0.02267328727680652
+          }
+        ]
+      },
+      {
+        "name": "IFC-ĐƯỜNG GIAO THÔNG2",
+        "properties": [
+          {
+            "name": "Cấu kiện",
+            "value": "Gờ phân cách"
+          },
+          {
+            "name": "Vật liệu",
+            "value": "Vữa VXM 2cm"
+          },
+          {
+            "name": "Thể tích (m3)",
+            "value": 0.02
+          }
+        ]
+      },
+      {
+        "name": "THAM SỐ ĐỊNH DANH",
+        "properties": [
+          {
+            "name": "101-Mã cấu kiện",
+            "value": "COR"
+          },
+          {
+            "name": "102-Phân loại cấu kiện",
+            "value": "RS"
+          },
+          {
+            "name": "103-Mã định danh theo nhóm Omni",
+            "value": null
+          },
+          {
+            "name": "104-Tên định danh theo nhóm Omni",
+            "value": null
+          },
+          {
+            "name": "105-Mô tả cấu kiện",
+            "value": "Đường giao thông"
+          }
+        ]
+      },
+      {
+        "name": "THAM SỐ ĐỊNH VỊ",
+        "properties": [
+          {
+            "name": "201-Vị trí theo khu vực",
+            "value": "Nút giao Đống Đa-Hoa Lư"
+          },
+          {
+            "name": "202-Vị trí theo dự án",
+            "value": "Tp. Quy Nhơn—Tỉnh Bình Định"
+          },
+          {
+            "name": "203-Tọa độ X thiết kế",
+            "value": null
+          },
+          {
+            "name": "204-Tọa độ Y thiết kế",
+            "value": null
+          },
+          {
+            "name": "205-Cao độ thiết kế",
+            "value": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "expressID": 34825,
+    "type": "IfcBuildingElementProxy",
+    "name": "",
+    "objectType": "",
+    "description": "",
+    "psets": [
+      {
+        "name": "Corridor Identity",
+        "properties": [
+          {
+            "name": "CorridorHandle",
+            "value": null
+          },
+          {
+            "name": "HorizontalBaselineHandle",
+            "value": null
+          },
+          {
+            "name": "VerticalBaselineHandle",
+            "value": null
+          },
+          {
+            "name": "AssemblyHandle",
+            "value": null
+          },
+          {
+            "name": "SubassemblyHandle",
+            "value": null
+          },
+          {
+            "name": "SubassemblyName",
+            "value": null
+          },
+          {
+            "name": "BaselineGuid",
+            "value": null
+          },
+          {
+            "name": "RegionGuid",
+            "value": null
+          },
+          {
+            "name": "OffsetBaselineGuid",
+            "value": null
+          },
+          {
+            "name": "StartStation",
+            "value": null
+          },
+          {
+            "name": "EndStation",
+            "value": null
+          },
+          {
+            "name": "ShapeIndex",
+            "value": null
+          }
+        ]
+      },
+      {
+        "name": "THAM SỐ HÌNH HỌC",
+        "properties": [
+          {
+            "name": "301-Chiều rộng thiết kế",
+            "value": null
+          },
+          {
+            "name": "302-Chiều dài thiết kế",
+            "value": null
+          },
+          {
+            "name": "303-Chiều cao thiết kế",
+            "value": null
+          },
+          {
+            "name": "304-Hình dạng",
+            "value": null
+          },
+          {
+            "name": "305-Diện tích",
+            "value": null
+          },
+          {
+            "name": "306-Thế tích bê tông thiết kế",
+            "value": null
+          },
+          {
+            "name": "307-Thể tích đào đất thiết kế",
+            "value": null
+          },
+          {
+            "name": "308-Thể tích đắp đất thiết kế",
+            "value": null
+          },
+          {
+            "name": "309-Lớp bê tông bảo vệ",
+            "value": null
+          }
+        ]
+      },
+      {
+        "name": "THAM SỐ VẬT LIỆU-NỘI LỰC",
+        "properties": [
+          {
+            "name": "401-Cường độ bê tông thiết kế (MPa)",
+            "value": null
+          },
+          {
+            "name": "402-Vật liệu thiết kế",
+            "value": null
+          },
+          {
+            "name": "403-Mô đun đàn hồi vật liệu",
+            "value": null
+          },
+          {
+            "name": "404-Độ chặt vật liệu",
+            "value": null
+          },
+          {
+            "name": "405-Hàm lượng thép",
+            "value": null
+          },
+          {
+            "name": "406-Màu sắc",
+            "value": null
+          }
+        ]
+      },
+      {
+        "name": "Corridor Model Information",
+        "properties": [
+          {
+            "name": "CorridorName",
+            "value": null
+          },
+          {
+            "name": "CorridorDesc",
+            "value": null
+          },
+          {
+            "name": "BaselineName",
+            "value": null
+          },
+          {
+            "name": "HorizontalBaseline",
+            "value": null
+          },
+          {
+            "name": "VerticalBaseline",
+            "value": null
+          },
+          {
+            "name": "RegionName",
+            "value": null
+          }
+        ]
+      },
+      {
+        "name": "Corridor Shape Information",
+        "properties": [
+          {
+            "name": "CodeName",
+            "value": null
+          },
+          {
+            "name": "Side",
+            "value": null
+          },
+          {
+            "name": "PayItem",
+            "value": null
+          },
+          {
+            "name": "ClassificationCode",
+            "value": null
+          },
+          {
+            "name": "AssemblyName",
+            "value": null
+          },
+          {
+            "name": "AssemblyStartStation",
+            "value": null
+          },
+          {
+            "name": "AssemblyEndStation",
+            "value": null
+          },
+          {
+            "name": "Volume",
+            "value": 0.36456473445479615
+          }
+        ]
+      },
+      {
+        "name": "IFC-ĐƯỜNG GIAO THÔNG2",
+        "properties": [
+          {
+            "name": "Cấu kiện",
+            "value": "Gờ phân cách"
+          },
+          {
+            "name": "Vật liệu",
+            "value": "BTXM"
+          },
+          {
+            "name": "Thể tích (m3)",
+            "value": 0.36
+          }
+        ]
+      },
+      {
+        "name": "THAM SỐ ĐỊNH DANH",
+        "properties": [
+          {
+            "name": "101-Mã cấu kiện",
+            "value": "COR"
+          },
+          {
+            "name": "102-Phân loại cấu kiện",
+            "value": "RS"
+          },
+          {
+            "name": "103-Mã định danh theo nhóm Omni",
+            "value": null
+          },
+          {
+            "name": "104-Tên định danh theo nhóm Omni",
+            "value": null
+          },
+          {
+            "name": "105-Mô tả cấu kiện",
+            "value": "Đường giao thông"
+          }
+        ]
+      },
+      {
+        "name": "THAM SỐ ĐỊNH VỊ",
+        "properties": [
+          {
+            "name": "201-Vị trí theo khu vực",
+            "value": "Nút giao Đống Đa-Hoa Lư"
+          },
+          {
+            "name": "202-Vị trí theo dự án",
+            "value": "Tp. Quy Nhơn—Tỉnh Bình Định"
+          },
+          {
+            "name": "203-Tọa độ X thiết kế",
+            "value": null
+          },
+          {
+            "name": "204-Tọa độ Y thiết kế",
+            "value": null
+          },
+          {
+            "name": "205-Cao độ thiết kế",
+            "value": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "expressID": 35075,
+    "type": "IfcBuildingElementProxy",
+    "name": "",
+    "objectType": "",
+    "description": "",
+    "psets": [
+      {
+        "name": "Corridor Identity",
+        "properties": [
+          {
+            "name": "CorridorHandle",
+            "value": null
+          },
+          {
+            "name": "HorizontalBaselineHandle",
+            "value": null
+          },
+          {
+            "name": "VerticalBaselineHandle",
+            "value": null
+          },
+          {
+            "name": "AssemblyHandle",
+            "value": null
+          },
+          {
+            "name": "SubassemblyHandle",
+            "value": null
+          },
+          {
+            "name": "SubassemblyName",
+            "value": null
+          },
+          {
+            "name": "BaselineGuid",
+            "value": null
+          },
+          {
+            "name": "RegionGuid",
+            "value": null
+          },
+          {
+            "name": "OffsetBaselineGuid",
+            "value": null
+          },
+          {
+            "name": "StartStation",
+            "value": null
+          },
+          {
+            "name": "EndStation",
+            "value": null
+          },
+          {
+            "name": "ShapeIndex",
+            "value": null
+          }
+        ]
+      },
+      {
+        "name": "THAM SỐ HÌNH HỌC",
+        "properties": [
+          {
+            "name": "301-Chiều rộng thiết kế",
+            "value": null
+          },
+          {
+            "name": "302-Chiều dài thiết kế",
+            "value": null
+          },
+          {
+            "name": "303-Chiều cao thiết kế",
+            "value": null
+          },
+          {
+            "name": "304-Hình dạng",
+            "value": null
+          },
+          {
+            "name": "305-Diện tích",
+            "value": null
+          },
+          {
+            "name": "306-Thế tích bê tông thiết kế",
+            "value": null
+          },
+          {
+            "name": "307-Thể tích đào đất thiết kế",
+            "value": null
+          },
+          {
+            "name": "308-Thể tích đắp đất thiết kế",
+            "value": null
+          },
+          {
+            "name": "309-Lớp bê tông bảo vệ",
+            "value": null
+          }
+        ]
+      },
+      {
+        "name": "THAM SỐ VẬT LIỆU-NỘI LỰC",
+        "properties": [
+          {
+            "name": "401-Cường độ bê tông thiết kế (MPa)",
+            "value": null
+          },
+          {
+            "name": "402-Vật liệu thiết kế",
+            "value": null
+          },
+          {
+            "name": "403-Mô đun đàn hồi vật liệu",
+            "value": null
+          },
+          {
+            "name": "404-Độ chặt vật liệu",
+            "value": null
+          },
+          {
+            "name": "405-Hàm lượng thép",
+            "value": null
+          },
+          {
+            "name": "406-Màu sắc",
+            "value": null
+          }
+        ]
+      },
+      {
+        "name": "Corridor Model Information",
+        "properties": [
+          {
+            "name": "CorridorName",
+            "value": null
+          },
+          {
+            "name": "CorridorDesc",
+            "value": null
+          },
+          {
+            "name": "BaselineName",
+            "value": null
+          },
+          {
+            "name": "HorizontalBaseline",
+            "value": null
+          },
+          {
+            "name": "VerticalBaseline",
+            "value": null
+          },
+          {
+            "name": "RegionName",
+            "value": null
+          }
+        ]
+      },
+      {
+        "name": "Corridor Shape Information",
+        "properties": [
+          {
+            "name": "CodeName",
+            "value": null
+          },
+          {
+            "name": "Side",
+            "value": null
+          },
+          {
+            "name": "PayItem",
+            "value": null
+          },
+          {
+            "name": "ClassificationCode",
+            "value": null
+          },
+          {
+            "name": "AssemblyName",
+            "value": null
+          },
+          {
+            "name": "AssemblyStartStation",
+            "value": null
+          },
+          {
+            "name": "AssemblyEndStation",
+            "value": null
+          },
+          {
+            "name": "Volume",
+            "value": 10.957095139626894
+          }
+        ]
+      },
+      {
+        "name": "IFC-ĐƯỜNG GIAO THÔNG2",
+        "properties": [
+          {
+            "name": "Cấu kiện",
+            "value": "Gờ phân cách"
+          },
+          {
+            "name": "Vật liệu",
+            "value": "Đá Granit"
+          },
+          {
+            "name": "Thể tích (m3)",
+            "value": 10.96
+          }
+        ]
+      },
+      {
+        "name": "THAM SỐ ĐỊNH DANH",
+        "properties": [
+          {
+            "name": "101-Mã cấu kiện",
+            "value": "COR"
+          },
+          {
+            "name": "102-Phân loại cấu kiện",
+            "value": "RS"
+          },
+          {
+            "name": "103-Mã định danh theo nhóm Omni",
+            "value": null
+          },
+          {
+            "name": "104-Tên định danh theo nhóm Omni",
+            "value": null
+          },
+          {
+            "name": "105-Mô tả cấu kiện",
+            "value": "Đường giao thông"
+          }
+        ]
+      },
+      {
+        "name": "THAM SỐ ĐỊNH VỊ",
+        "properties": [
+          {
+            "name": "201-Vị trí theo khu vực",
+            "value": "Nút giao Đống Đa-Hoa Lư"
+          },
+          {
+            "name": "202-Vị trí theo dự án",
+            "value": "Tp. Quy Nhơn—Tỉnh Bình Định"
+          },
+          {
+            "name": "203-Tọa độ X thiết kế",
+            "value": null
+          },
+          {
+            "name": "204-Tọa độ Y thiết kế",
+            "value": null
+          },
+          {
+            "name": "205-Cao độ thiết kế",
+            "value": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "expressID": 37225,
+    "type": "IfcBuildingElementProxy",
+    "name": "",
+    "objectType": "",
+    "description": "",
+    "psets": [
+      {
+        "name": "Corridor Identity",
+        "properties": [
+          {
+            "name": "CorridorHandle",
+            "value": null
+          },
+          {
+            "name": "HorizontalBaselineHandle",
+            "value": null
+          },
+          {
+            "name": "VerticalBaselineHandle",
+            "value": null
+          },
+          {
+            "name": "AssemblyHandle",
+            "value": null
+          },
+          {
+            "name": "SubassemblyHandle",
+            "value": null
+          },
+          {
+            "name": "SubassemblyName",
+            "value": null
+          },
+          {
+            "name": "BaselineGuid",
+            "value": null
+          },
+          {
+            "name": "RegionGuid",
+            "value": null
+          },
+          {
+            "name": "OffsetBaselineGuid",
+            "value": null
+          },
+          {
+            "name": "StartStation",
+            "value": null
+          },
+          {
+            "name": "EndStation",
+            "value": null
+          },
+          {
+            "name": "ShapeIndex",
+            "value": null
+          }
+        ]
+      },
+      {
+        "name": "THAM SỐ HÌNH HỌC",
+        "properties": [
+          {
+            "name": "301-Chiều rộng thiết kế",
+            "value": null
+          },
+          {
+            "name": "302-Chiều dài thiết kế",
+            "value": null
+          },
+          {
+            "name": "303-Chiều cao thiết kế",
+            "value": null
+          },
+          {
+            "name": "304-Hình dạng",
+            "value": null
+          },
+          {
+            "name": "305-Diện tích",
+            "value": null
+          },
+          {
+            "name": "306-Thế tích bê tông thiết kế",
+            "value": null
+          },
+          {
+            "name": "307-Thể tích đào đất thiết kế",
+            "value": null
+          },
+          {
+            "name": "308-Thể tích đắp đất thiết kế",
+            "value": null
+          },
+          {
+            "name": "309-Lớp bê tông bảo vệ",
+            "value": null
+          }
+        ]
+      },
+      {
+        "name": "THAM SỐ VẬT LIỆU-NỘI LỰC",
+        "properties": [
+          {
+            "name": "401-Cường độ bê tông thiết kế (MPa)",
+            "value": null
+          },
+          {
+            "name": "402-Vật liệu thiết kế",
+            "value": null
+          },
+          {
+            "name": "403-Mô đun đàn hồi vật liệu",
+            "value": null
+          },
+          {
+            "name": "404-Độ chặt vật liệu",
+            "value": null
+          },
+          {
+            "name": "405-Hàm lượng thép",
+            "value": null
+          },
+          {
+            "name": "406-Màu sắc",
+            "value": null
+          }
+        ]
+      },
+      {
+        "name": "Corridor Model Information",
+        "properties": [
+          {
+            "name": "CorridorName",
+            "value": null
+          },
+          {
+            "name": "CorridorDesc",
+            "value": null
+          },
+          {
+            "name": "BaselineName",
+            "value": null
+          },
+          {
+            "name": "HorizontalBaseline",
+            "value": null
+          },
+          {
+            "name": "VerticalBaseline",
+            "value": null
+          },
+          {
+            "name": "RegionName",
+            "value": null
+          }
+        ]
+      },
+      {
+        "name": "Corridor Shape Information",
+        "properties": [
+          {
+            "name": "CodeName",
+            "value": null
+          },
+          {
+            "name": "Side",
+            "value": null
+          },
+          {
+            "name": "PayItem",
+            "value": null
+          },
+          {
+            "name": "ClassificationCode",
+            "value": null
+          },
+          {
+            "name": "AssemblyName",
+            "value": null
+          },
+          {
+            "name": "AssemblyStartStation",
+            "value": null
+          },
+          {
+            "name": "AssemblyEndStation",
+            "value": null
+          },
+          {
+            "name": "Volume",
+            "value": 0.44633189446205146
+          }
+        ]
+      },
+      {
+        "name": "IFC-ĐƯỜNG GIAO THÔNG2",
+        "properties": [
+          {
+            "name": "Cấu kiện",
+            "value": "Gờ phân cách"
+          },
+          {
+            "name": "Vật liệu",
+            "value": "Vữa VXM 2cm"
+          },
+          {
+            "name": "Thể tích (m3)",
+            "value": 0.45
+          }
+        ]
+      },
+      {
+        "name": "THAM SỐ ĐỊNH DANH",
+        "properties": [
+          {
+            "name": "101-Mã cấu kiện",
+            "value": "COR"
+          },
+          {
+            "name": "102-Phân loại cấu kiện",
+            "value": "RS"
+          },
+          {
+            "name": "103-Mã định danh theo nhóm Omni",
+            "value": null
+          },
+          {
+            "name": "104-Tên định danh theo nhóm Omni",
+            "value": null
+          },
+          {
+            "name": "105-Mô tả cấu kiện",
+            "value": "Đường giao thông"
+          }
+        ]
+      },
+      {
+        "name": "THAM SỐ ĐỊNH VỊ",
+        "properties": [
+          {
+            "name": "201-Vị trí theo khu vực",
+            "value": "Nút giao Đống Đa-Hoa Lư"
+          },
+          {
+            "name": "202-Vị trí theo dự án",
+            "value": "Tp. Quy Nhơn—Tỉnh Bình Định"
+          },
+          {
+            "name": "203-Tọa độ X thiết kế",
+            "value": null
+          },
+          {
+            "name": "204-Tọa độ Y thiết kế",
+            "value": null
+          },
+          {
+            "name": "205-Cao độ thiết kế",
+            "value": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "expressID": 38843,
+    "type": "IfcBuildingElementProxy",
+    "name": "",
+    "objectType": "",
+    "description": "",
+    "psets": [
+      {
+        "name": "Corridor Identity",
+        "properties": [
+          {
+            "name": "CorridorHandle",
+            "value": null
+          },
+          {
+            "name": "HorizontalBaselineHandle",
+            "value": null
+          },
+          {
+            "name": "VerticalBaselineHandle",
+            "value": null
+          },
+          {
+            "name": "AssemblyHandle",
+            "value": null
+          },
+          {
+            "name": "SubassemblyHandle",
+            "value": null
+          },
+          {
+            "name": "SubassemblyName",
+            "value": null
+          },
+          {
+            "name": "BaselineGuid",
+            "value": null
+          },
+          {
+            "name": "RegionGuid",
+            "value": null
+          },
+          {
+            "name": "OffsetBaselineGuid",
+            "value": null
+          },
+          {
+            "name": "StartStation",
+            "value": null
+          },
+          {
+            "name": "EndStation",
+            "value": null
+          },
+          {
+            "name": "ShapeIndex",
+            "value": null
+          }
+        ]
+      },
+      {
+        "name": "THAM SỐ HÌNH HỌC",
+        "properties": [
+          {
+            "name": "301-Chiều rộng thiết kế",
+            "value": null
+          },
+          {
+            "name": "302-Chiều dài thiết kế",
+            "value": null
+          },
+          {
+            "name": "303-Chiều cao thiết kế",
+            "value": null
+          },
+          {
+            "name": "304-Hình dạng",
+            "value": null
+          },
+          {
+            "name": "305-Diện tích",
+            "value": null
+          },
+          {
+            "name": "306-Thế tích bê tông thiết kế",
+            "value": null
+          },
+          {
+            "name": "307-Thể tích đào đất thiết kế",
+            "value": null
+          },
+          {
+            "name": "308-Thể tích đắp đất thiết kế",
+            "value": null
+          },
+          {
+            "name": "309-Lớp bê tông bảo vệ",
+            "value": null
+          }
+        ]
+      },
+      {
+        "name": "THAM SỐ VẬT LIỆU-NỘI LỰC",
+        "properties": [
+          {
+            "name": "401-Cường độ bê tông thiết kế (MPa)",
+            "value": null
+          },
+          {
+            "name": "402-Vật liệu thiết kế",
+            "value": null
+          },
+          {
+            "name": "403-Mô đun đàn hồi vật liệu",
+            "value": null
+          },
+          {
+            "name": "404-Độ chặt vật liệu",
+            "value": null
+          },
+          {
+            "name": "405-Hàm lượng thép",
+            "value": null
+          },
+          {
+            "name": "406-Màu sắc",
+            "value": null
+          }
+        ]
+      },
+      {
+        "name": "Corridor Model Information",
+        "properties": [
+          {
+            "name": "CorridorName",
+            "value": null
+          },
+          {
+            "name": "CorridorDesc",
+            "value": null
+          },
+          {
+            "name": "BaselineName",
+            "value": null
+          },
+          {
+            "name": "HorizontalBaseline",
+            "value": null
+          },
+          {
+            "name": "VerticalBaseline",
+            "value": null
+          },
+          {
+            "name": "RegionName",
+            "value": null
+          }
+        ]
+      },
+      {
+        "name": "Corridor Shape Information",
+        "properties": [
+          {
+            "name": "CodeName",
+            "value": null
+          },
+          {
+            "name": "Side",
+            "value": null
+          },
+          {
+            "name": "PayItem",
+            "value": null
+          },
+          {
+            "name": "ClassificationCode",
+            "value": null
+          },
+          {
+            "name": "AssemblyName",
+            "value": null
+          },
+          {
+            "name": "AssemblyStartStation",
+            "value": null
+          },
+          {
+            "name": "AssemblyEndStation",
+            "value": null
+          },
+          {
+            "name": "Volume",
+            "value": 7.248910791322274
+          }
+        ]
+      },
+      {
+        "name": "IFC-ĐƯỜNG GIAO THÔNG2",
+        "properties": [
+          {
+            "name": "Cấu kiện",
+            "value": "Gờ phân cách"
+          },
+          {
+            "name": "Vật liệu",
+            "value": "BTXM"
+          },
+          {
+            "name": "Thể tích (m3)",
+            "value": 7.25
+          }
+        ]
+      },
+      {
+        "name": "THAM SỐ ĐỊNH DANH",
+        "properties": [
+          {
+            "name": "101-Mã cấu kiện",
+            "value": "COR"
+          },
+          {
+            "name": "102-Phân loại cấu kiện",
+            "value": "RS"
+          },
+          {
+            "name": "103-Mã định danh theo nhóm Omni",
+            "value": null
+          },
+          {
+            "name": "104-Tên định danh theo nhóm Omni",
+            "value": null
+          },
+          {
+            "name": "105-Mô tả cấu kiện",
+            "value": "Đường giao thông"
+          }
+        ]
+      },
+      {
+        "name": "THAM SỐ ĐỊNH VỊ",
+        "properties": [
+          {
+            "name": "201-Vị trí theo khu vực",
+            "value": "Nút giao Đống Đa-Hoa Lư"
+          },
+          {
+            "name": "202-Vị trí theo dự án",
+            "value": "Tp. Quy Nhơn—Tỉnh Bình Định"
+          },
+          {
+            "name": "203-Tọa độ X thiết kế",
+            "value": null
+          },
+          {
+            "name": "204-Tọa độ Y thiết kế",
+            "value": null
+          },
+          {
+            "name": "205-Cao độ thiết kế",
+            "value": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "expressID": 40943,
+    "type": "IfcBuildingElementProxy",
+    "name": "",
+    "objectType": "",
+    "description": "",
+    "psets": [
+      {
+        "name": "Corridor Identity",
+        "properties": [
+          {
+            "name": "CorridorHandle",
+            "value": null
+          },
+          {
+            "name": "HorizontalBaselineHandle",
+            "value": null
+          },
+          {
+            "name": "VerticalBaselineHandle",
+            "value": null
+          },
+          {
+            "name": "AssemblyHandle",
+            "value": null
+          },
+          {
+            "name": "SubassemblyHandle",
+            "value": null
+          },
+          {
+            "name": "SubassemblyName",
+            "value": null
+          },
+          {
+            "name": "BaselineGuid",
+            "value": null
+          },
+          {
+            "name": "RegionGuid",
+            "value": null
+          },
+          {
+            "name": "OffsetBaselineGuid",
+            "value": null
+          },
+          {
+            "name": "StartStation",
+            "value": null
+          },
+          {
+            "name": "EndStation",
+            "value": null
+          },
+          {
+            "name": "ShapeIndex",
+            "value": null
+          }
+        ]
+      },
+      {
+        "name": "THAM SỐ HÌNH HỌC",
+        "properties": [
+          {
+            "name": "301-Chiều rộng thiết kế",
+            "value": null
+          },
+          {
+            "name": "302-Chiều dài thiết kế",
+            "value": null
+          },
+          {
+            "name": "303-Chiều cao thiết kế",
+            "value": null
+          },
+          {
+            "name": "304-Hình dạng",
+            "value": null
+          },
+          {
+            "name": "305-Diện tích",
+            "value": null
+          },
+          {
+            "name": "306-Thế tích bê tông thiết kế",
+            "value": null
+          },
+          {
+            "name": "307-Thể tích đào đất thiết kế",
+            "value": null
+          },
+          {
+            "name": "308-Thể tích đắp đất thiết kế",
+            "value": null
+          },
+          {
+            "name": "309-Lớp bê tông bảo vệ",
+            "value": null
+          }
+        ]
+      },
+      {
+        "name": "THAM SỐ VẬT LIỆU-NỘI LỰC",
+        "properties": [
+          {
+            "name": "401-Cường độ bê tông thiết kế (MPa)",
+            "value": null
+          },
+          {
+            "name": "402-Vật liệu thiết kế",
+            "value": null
+          },
+          {
+            "name": "403-Mô đun đàn hồi vật liệu",
+            "value": null
+          },
+          {
+            "name": "404-Độ chặt vật liệu",
+            "value": null
+          },
+          {
+            "name": "405-Hàm lượng thép",
+            "value": null
+          },
+          {
+            "name": "406-Màu sắc",
+            "value": null
+          }
+        ]
+      },
+      {
+        "name": "Corridor Model Information",
+        "properties": [
+          {
+            "name": "CorridorName",
+            "value": null
+          },
+          {
+            "name": "CorridorDesc",
+            "value": null
+          },
+          {
+            "name": "BaselineName",
+            "value": null
+          },
+          {
+            "name": "HorizontalBaseline",
+            "value": null
+          },
+          {
+            "name": "VerticalBaseline",
+            "value": null
+          },
+          {
+            "name": "RegionName",
+            "value": null
+          }
+        ]
+      },
+      {
+        "name": "Corridor Shape Information",
+        "properties": [
+          {
+            "name": "CodeName",
+            "value": null
+          },
+          {
+            "name": "Side",
+            "value": null
+          },
+          {
+            "name": "PayItem",
+            "value": null
+          },
+          {
+            "name": "ClassificationCode",
+            "value": null
+          },
+          {
+            "name": "AssemblyName",
+            "value": null
+          },
+          {
+            "name": "AssemblyStartStation",
+            "value": null
+          },
+          {
+            "name": "AssemblyEndStation",
+            "value": null
+          },
+          {
+            "name": "Volume",
+            "value": 16.34267745488226
+          }
+        ]
+      },
+      {
+        "name": "IFC-ĐƯỜNG GIAO THÔNG2",
+        "properties": [
+          {
+            "name": "Cấu kiện",
+            "value": "Vỉa hè"
+          },
+          {
+            "name": "Vật liệu",
+            "value": "Đá Granit"
+          },
+          {
+            "name": "Thể tích (m3)",
+            "value": 16.34
+          }
+        ]
+      },
+      {
+        "name": "THAM SỐ ĐỊNH DANH",
+        "properties": [
+          {
+            "name": "101-Mã cấu kiện",
+            "value": "COR"
+          },
+          {
+            "name": "102-Phân loại cấu kiện",
+            "value": "RS"
+          },
+          {
+            "name": "103-Mã định danh theo nhóm Omni",
+            "value": null
+          },
+          {
+            "name": "104-Tên định danh theo nhóm Omni",
+            "value": null
+          },
+          {
+            "name": "105-Mô tả cấu kiện",
+            "value": "Đường giao thông"
+          }
+        ]
+      },
+      {
+        "name": "THAM SỐ ĐỊNH VỊ",
+        "properties": [
+          {
+            "name": "201-Vị trí theo khu vực",
+            "value": "Nút giao Đống Đa-Hoa Lư"
+          },
+          {
+            "name": "202-Vị trí theo dự án",
+            "value": "Tp. Quy Nhơn—Tỉnh Bình Định"
+          },
+          {
+            "name": "203-Tọa độ X thiết kế",
+            "value": null
+          },
+          {
+            "name": "204-Tọa độ Y thiết kế",
+            "value": null
+          },
+          {
+            "name": "205-Cao độ thiết kế",
+            "value": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "expressID": 42897,
+    "type": "IfcBuildingElementProxy",
+    "name": "",
+    "objectType": "",
+    "description": "",
+    "psets": [
+      {
+        "name": "Corridor Identity",
+        "properties": [
+          {
+            "name": "CorridorHandle",
+            "value": null
+          },
+          {
+            "name": "HorizontalBaselineHandle",
+            "value": null
+          },
+          {
+            "name": "VerticalBaselineHandle",
+            "value": null
+          },
+          {
+            "name": "AssemblyHandle",
+            "value": null
+          },
+          {
+            "name": "SubassemblyHandle",
+            "value": null
+          },
+          {
+            "name": "SubassemblyName",
+            "value": null
+          },
+          {
+            "name": "BaselineGuid",
+            "value": null
+          },
+          {
+            "name": "RegionGuid",
+            "value": null
+          },
+          {
+            "name": "OffsetBaselineGuid",
+            "value": null
+          },
+          {
+            "name": "StartStation",
+            "value": null
+          },
+          {
+            "name": "EndStation",
+            "value": null
+          },
+          {
+            "name": "ShapeIndex",
+            "value": null
+          }
+        ]
+      },
+      {
+        "name": "THAM SỐ HÌNH HỌC",
+        "properties": [
+          {
+            "name": "301-Chiều rộng thiết kế",
+            "value": null
+          },
+          {
+            "name": "302-Chiều dài thiết kế",
+            "value": null
+          },
+          {
+            "name": "303-Chiều cao thiết kế",
+            "value": null
+          },
+          {
+            "name": "304-Hình dạng",
+            "value": null
+          },
+          {
+            "name": "305-Diện tích",
+            "value": null
+          },
+          {
+            "name": "306-Thế tích bê tông thiết kế",
+            "value": null
+          },
+          {
+            "name": "307-Thể tích đào đất thiết kế",
+            "value": null
+          },
+          {
+            "name": "308-Thể tích đắp đất thiết kế",
+            "value": null
+          },
+          {
+            "name": "309-Lớp bê tông bảo vệ",
+            "value": null
+          }
+        ]
+      },
+      {
+        "name": "THAM SỐ VẬT LIỆU-NỘI LỰC",
+        "properties": [
+          {
+            "name": "401-Cường độ bê tông thiết kế (MPa)",
+            "value": null
+          },
+          {
+            "name": "402-Vật liệu thiết kế",
+            "value": null
+          },
+          {
+            "name": "403-Mô đun đàn hồi vật liệu",
+            "value": null
+          },
+          {
+            "name": "404-Độ chặt vật liệu",
+            "value": null
+          },
+          {
+            "name": "405-Hàm lượng thép",
+            "value": null
+          },
+          {
+            "name": "406-Màu sắc",
+            "value": null
+          }
+        ]
+      },
+      {
+        "name": "Corridor Model Information",
+        "properties": [
+          {
+            "name": "CorridorName",
+            "value": null
+          },
+          {
+            "name": "CorridorDesc",
+            "value": null
+          },
+          {
+            "name": "BaselineName",
+            "value": null
+          },
+          {
+            "name": "HorizontalBaseline",
+            "value": null
+          },
+          {
+            "name": "VerticalBaseline",
+            "value": null
+          },
+          {
+            "name": "RegionName",
+            "value": null
+          }
+        ]
+      },
+      {
+        "name": "Corridor Shape Information",
+        "properties": [
+          {
+            "name": "CodeName",
+            "value": null
+          },
+          {
+            "name": "Side",
+            "value": null
+          },
+          {
+            "name": "PayItem",
+            "value": null
+          },
+          {
+            "name": "ClassificationCode",
+            "value": null
+          },
+          {
+            "name": "AssemblyName",
+            "value": null
+          },
+          {
+            "name": "AssemblyStartStation",
+            "value": null
+          },
+          {
+            "name": "AssemblyEndStation",
+            "value": null
+          },
+          {
+            "name": "Volume",
+            "value": 10.895118303258633
+          }
+        ]
+      },
+      {
+        "name": "IFC-ĐƯỜNG GIAO THÔNG2",
+        "properties": [
+          {
+            "name": "Cấu kiện",
+            "value": "Vỉa hè"
+          },
+          {
+            "name": "Vật liệu",
+            "value": "Vữa VXM 2cm"
+          },
+          {
+            "name": "Thể tích (m3)",
+            "value": 10.9
+          }
+        ]
+      },
+      {
+        "name": "THAM SỐ ĐỊNH DANH",
+        "properties": [
+          {
+            "name": "101-Mã cấu kiện",
+            "value": "COR"
+          },
+          {
+            "name": "102-Phân loại cấu kiện",
+            "value": "RS"
+          },
+          {
+            "name": "103-Mã định danh theo nhóm Omni",
+            "value": null
+          },
+          {
+            "name": "104-Tên định danh theo nhóm Omni",
+            "value": null
+          },
+          {
+            "name": "105-Mô tả cấu kiện",
+            "value": "Đường giao thông"
+          }
+        ]
+      },
+      {
+        "name": "THAM SỐ ĐỊNH VỊ",
+        "properties": [
+          {
+            "name": "201-Vị trí theo khu vực",
+            "value": "Nút giao Đống Đa-Hoa Lư"
+          },
+          {
+            "name": "202-Vị trí theo dự án",
+            "value": "Tp. Quy Nhơn—Tỉnh Bình Định"
+          },
+          {
+            "name": "203-Tọa độ X thiết kế",
+            "value": null
+          },
+          {
+            "name": "204-Tọa độ Y thiết kế",
+            "value": null
+          },
+          {
+            "name": "205-Cao độ thiết kế",
+            "value": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "expressID": 44854,
+    "type": "IfcBuildingElementProxy",
+    "name": "",
+    "objectType": "",
+    "description": "",
+    "psets": [
+      {
+        "name": "Corridor Identity",
+        "properties": [
+          {
+            "name": "CorridorHandle",
+            "value": null
+          },
+          {
+            "name": "HorizontalBaselineHandle",
+            "value": null
+          },
+          {
+            "name": "VerticalBaselineHandle",
+            "value": null
+          },
+          {
+            "name": "AssemblyHandle",
+            "value": null
+          },
+          {
+            "name": "SubassemblyHandle",
+            "value": null
+          },
+          {
+            "name": "SubassemblyName",
+            "value": null
+          },
+          {
+            "name": "BaselineGuid",
+            "value": null
+          },
+          {
+            "name": "RegionGuid",
+            "value": null
+          },
+          {
+            "name": "OffsetBaselineGuid",
+            "value": null
+          },
+          {
+            "name": "StartStation",
+            "value": null
+          },
+          {
+            "name": "EndStation",
+            "value": null
+          },
+          {
+            "name": "ShapeIndex",
+            "value": null
+          }
+        ]
+      },
+      {
+        "name": "THAM SỐ HÌNH HỌC",
+        "properties": [
+          {
+            "name": "301-Chiều rộng thiết kế",
+            "value": null
+          },
+          {
+            "name": "302-Chiều dài thiết kế",
+            "value": null
+          },
+          {
+            "name": "303-Chiều cao thiết kế",
+            "value": null
+          },
+          {
+            "name": "304-Hình dạng",
+            "value": null
+          },
+          {
+            "name": "305-Diện tích",
+            "value": null
+          },
+          {
+            "name": "306-Thế tích bê tông thiết kế",
+            "value": null
+          },
+          {
+            "name": "307-Thể tích đào đất thiết kế",
+            "value": null
+          },
+          {
+            "name": "308-Thể tích đắp đất thiết kế",
+            "value": null
+          },
+          {
+            "name": "309-Lớp bê tông bảo vệ",
+            "value": null
+          }
+        ]
+      },
+      {
+        "name": "THAM SỐ VẬT LIỆU-NỘI LỰC",
+        "properties": [
+          {
+            "name": "401-Cường độ bê tông thiết kế (MPa)",
+            "value": null
+          },
+          {
+            "name": "402-Vật liệu thiết kế",
+            "value": null
+          },
+          {
+            "name": "403-Mô đun đàn hồi vật liệu",
+            "value": null
+          },
+          {
+            "name": "404-Độ chặt vật liệu",
+            "value": null
+          },
+          {
+            "name": "405-Hàm lượng thép",
+            "value": null
+          },
+          {
+            "name": "406-Màu sắc",
+            "value": null
+          }
+        ]
+      },
+      {
+        "name": "Corridor Model Information",
+        "properties": [
+          {
+            "name": "CorridorName",
+            "value": null
+          },
+          {
+            "name": "CorridorDesc",
+            "value": null
+          },
+          {
+            "name": "BaselineName",
+            "value": null
+          },
+          {
+            "name": "HorizontalBaseline",
+            "value": null
+          },
+          {
+            "name": "VerticalBaseline",
+            "value": null
+          },
+          {
+            "name": "RegionName",
+            "value": null
+          }
+        ]
+      },
+      {
+        "name": "Corridor Shape Information",
+        "properties": [
+          {
+            "name": "CodeName",
+            "value": null
+          },
+          {
+            "name": "Side",
+            "value": null
+          },
+          {
+            "name": "PayItem",
+            "value": null
+          },
+          {
+            "name": "ClassificationCode",
+            "value": null
+          },
+          {
+            "name": "AssemblyName",
+            "value": null
+          },
+          {
+            "name": "AssemblyStartStation",
+            "value": null
+          },
+          {
+            "name": "AssemblyEndStation",
+            "value": null
+          },
+          {
+            "name": "Volume",
+            "value": 43.580473213000836
+          }
+        ]
+      },
+      {
+        "name": "IFC-ĐƯỜNG GIAO THÔNG2",
+        "properties": [
+          {
+            "name": "Cấu kiện",
+            "value": "Vỉa hè"
+          },
+          {
+            "name": "Vật liệu",
+            "value": "BTXM"
+          },
+          {
+            "name": "Thể tích (m3)",
+            "value": 43.58
+          }
+        ]
+      },
+      {
+        "name": "THAM SỐ ĐỊNH DANH",
+        "properties": [
+          {
+            "name": "101-Mã cấu kiện",
+            "value": "COR"
+          },
+          {
+            "name": "102-Phân loại cấu kiện",
+            "value": "RS"
+          },
+          {
+            "name": "103-Mã định danh theo nhóm Omni",
+            "value": null
+          },
+          {
+            "name": "104-Tên định danh theo nhóm Omni",
+            "value": null
+          },
+          {
+            "name": "105-Mô tả cấu kiện",
+            "value": "Đường giao thông"
+          }
+        ]
+      },
+      {
+        "name": "THAM SỐ ĐỊNH VỊ",
+        "properties": [
+          {
+            "name": "201-Vị trí theo khu vực",
+            "value": "Nút giao Đống Đa-Hoa Lư"
+          },
+          {
+            "name": "202-Vị trí theo dự án",
+            "value": "Tp. Quy Nhơn—Tỉnh Bình Định"
+          },
+          {
+            "name": "203-Tọa độ X thiết kế",
+            "value": null
+          },
+          {
+            "name": "204-Tọa độ Y thiết kế",
+            "value": null
+          },
+          {
+            "name": "205-Cao độ thiết kế",
+            "value": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "expressID": 46808,
+    "type": "IfcBuildingElementProxy",
+    "name": "",
+    "objectType": "",
+    "description": "",
+    "psets": [
+      {
+        "name": "Corridor Identity",
+        "properties": [
+          {
+            "name": "CorridorHandle",
+            "value": null
+          },
+          {
+            "name": "HorizontalBaselineHandle",
+            "value": null
+          },
+          {
+            "name": "VerticalBaselineHandle",
+            "value": null
+          },
+          {
+            "name": "AssemblyHandle",
+            "value": null
+          },
+          {
+            "name": "SubassemblyHandle",
+            "value": null
+          },
+          {
+            "name": "SubassemblyName",
+            "value": null
+          },
+          {
+            "name": "BaselineGuid",
+            "value": null
+          },
+          {
+            "name": "RegionGuid",
+            "value": null
+          },
+          {
+            "name": "OffsetBaselineGuid",
+            "value": null
+          },
+          {
+            "name": "StartStation",
+            "value": null
+          },
+          {
+            "name": "EndStation",
+            "value": null
+          },
+          {
+            "name": "ShapeIndex",
+            "value": null
+          }
+        ]
+      },
+      {
+        "name": "THAM SỐ HÌNH HỌC",
+        "properties": [
+          {
+            "name": "301-Chiều rộng thiết kế",
+            "value": null
+          },
+          {
+            "name": "302-Chiều dài thiết kế",
+            "value": null
+          },
+          {
+            "name": "303-Chiều cao thiết kế",
+            "value": null
+          },
+          {
+            "name": "304-Hình dạng",
+            "value": null
+          },
+          {
+            "name": "305-Diện tích",
+            "value": null
+          },
+          {
+            "name": "306-Thế tích bê tông thiết kế",
+            "value": null
+          },
+          {
+            "name": "307-Thể tích đào đất thiết kế",
+            "value": null
+          },
+          {
+            "name": "308-Thể tích đắp đất thiết kế",
+            "value": null
+          },
+          {
+            "name": "309-Lớp bê tông bảo vệ",
+            "value": null
+          }
+        ]
+      },
+      {
+        "name": "THAM SỐ VẬT LIỆU-NỘI LỰC",
+        "properties": [
+          {
+            "name": "401-Cường độ bê tông thiết kế (MPa)",
+            "value": null
+          },
+          {
+            "name": "402-Vật liệu thiết kế",
+            "value": null
+          },
+          {
+            "name": "403-Mô đun đàn hồi vật liệu",
+            "value": null
+          },
+          {
+            "name": "404-Độ chặt vật liệu",
+            "value": null
+          },
+          {
+            "name": "405-Hàm lượng thép",
+            "value": null
+          },
+          {
+            "name": "406-Màu sắc",
+            "value": null
+          }
+        ]
+      },
+      {
+        "name": "Corridor Model Information",
+        "properties": [
+          {
+            "name": "CorridorName",
+            "value": null
+          },
+          {
+            "name": "CorridorDesc",
+            "value": null
+          },
+          {
+            "name": "BaselineName",
+            "value": null
+          },
+          {
+            "name": "HorizontalBaseline",
+            "value": null
+          },
+          {
+            "name": "VerticalBaseline",
+            "value": null
+          },
+          {
+            "name": "RegionName",
+            "value": null
+          }
+        ]
+      },
+      {
+        "name": "Corridor Shape Information",
+        "properties": [
+          {
+            "name": "CodeName",
+            "value": null
+          },
+          {
+            "name": "Side",
+            "value": null
+          },
+          {
+            "name": "PayItem",
+            "value": null
+          },
+          {
+            "name": "ClassificationCode",
+            "value": null
+          },
+          {
+            "name": "AssemblyName",
+            "value": null
+          },
+          {
+            "name": "AssemblyStartStation",
+            "value": null
+          },
+          {
+            "name": "AssemblyEndStation",
+            "value": null
+          },
+          {
+            "name": "Volume",
+            "value": 9.172775939649496
+          }
+        ]
+      },
+      {
+        "name": "IFC-ĐƯỜNG GIAO THÔNG2",
+        "properties": [
+          {
+            "name": "Cấu kiện",
+            "value": "Gờ phân cách"
+          },
+          {
+            "name": "Vật liệu",
+            "value": "Đá Granit"
+          },
+          {
+            "name": "Thể tích (m3)",
+            "value": 9.17
+          }
+        ]
+      },
+      {
+        "name": "THAM SỐ ĐỊNH DANH",
+        "properties": [
+          {
+            "name": "101-Mã cấu kiện",
+            "value": "COR"
+          },
+          {
+            "name": "102-Phân loại cấu kiện",
+            "value": "RS"
+          },
+          {
+            "name": "103-Mã định danh theo nhóm Omni",
+            "value": null
+          },
+          {
+            "name": "104-Tên định danh theo nhóm Omni",
+            "value": null
+          },
+          {
+            "name": "105-Mô tả cấu kiện",
+            "value": "Đường giao thông"
+          }
+        ]
+      },
+      {
+        "name": "THAM SỐ ĐỊNH VỊ",
+        "properties": [
+          {
+            "name": "201-Vị trí theo khu vực",
+            "value": "Nút giao Đống Đa-Hoa Lư"
+          },
+          {
+            "name": "202-Vị trí theo dự án",
+            "value": "Tp. Quy Nhơn—Tỉnh Bình Định"
+          },
+          {
+            "name": "203-Tọa độ X thiết kế",
+            "value": null
+          },
+          {
+            "name": "204-Tọa độ Y thiết kế",
+            "value": null
+          },
+          {
+            "name": "205-Cao độ thiết kế",
+            "value": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "expressID": 50313,
+    "type": "IfcBuildingElementProxy",
+    "name": "",
+    "objectType": "",
+    "description": "",
+    "psets": [
+      {
+        "name": "Corridor Identity",
+        "properties": [
+          {
+            "name": "CorridorHandle",
+            "value": null
+          },
+          {
+            "name": "HorizontalBaselineHandle",
+            "value": null
+          },
+          {
+            "name": "VerticalBaselineHandle",
+            "value": null
+          },
+          {
+            "name": "AssemblyHandle",
+            "value": null
+          },
+          {
+            "name": "SubassemblyHandle",
+            "value": null
+          },
+          {
+            "name": "SubassemblyName",
+            "value": null
+          },
+          {
+            "name": "BaselineGuid",
+            "value": null
+          },
+          {
+            "name": "RegionGuid",
+            "value": null
+          },
+          {
+            "name": "OffsetBaselineGuid",
+            "value": null
+          },
+          {
+            "name": "StartStation",
+            "value": null
+          },
+          {
+            "name": "EndStation",
+            "value": null
+          },
+          {
+            "name": "ShapeIndex",
+            "value": null
+          }
+        ]
+      },
+      {
+        "name": "THAM SỐ HÌNH HỌC",
+        "properties": [
+          {
+            "name": "301-Chiều rộng thiết kế",
+            "value": null
+          },
+          {
+            "name": "302-Chiều dài thiết kế",
+            "value": null
+          },
+          {
+            "name": "303-Chiều cao thiết kế",
+            "value": null
+          },
+          {
+            "name": "304-Hình dạng",
+            "value": null
+          },
+          {
+            "name": "305-Diện tích",
+            "value": null
+          },
+          {
+            "name": "306-Thế tích bê tông thiết kế",
+            "value": null
+          },
+          {
+            "name": "307-Thể tích đào đất thiết kế",
+            "value": null
+          },
+          {
+            "name": "308-Thể tích đắp đất thiết kế",
+            "value": null
+          },
+          {
+            "name": "309-Lớp bê tông bảo vệ",
+            "value": null
+          }
+        ]
+      },
+      {
+        "name": "THAM SỐ VẬT LIỆU-NỘI LỰC",
+        "properties": [
+          {
+            "name": "401-Cường độ bê tông thiết kế (MPa)",
+            "value": null
+          },
+          {
+            "name": "402-Vật liệu thiết kế",
+            "value": null
+          },
+          {
+            "name": "403-Mô đun đàn hồi vật liệu",
+            "value": null
+          },
+          {
+            "name": "404-Độ chặt vật liệu",
+            "value": null
+          },
+          {
+            "name": "405-Hàm lượng thép",
+            "value": null
+          },
+          {
+            "name": "406-Màu sắc",
+            "value": null
+          }
+        ]
+      },
+      {
+        "name": "Corridor Model Information",
+        "properties": [
+          {
+            "name": "CorridorName",
+            "value": null
+          },
+          {
+            "name": "CorridorDesc",
+            "value": null
+          },
+          {
+            "name": "BaselineName",
+            "value": null
+          },
+          {
+            "name": "HorizontalBaseline",
+            "value": null
+          },
+          {
+            "name": "VerticalBaseline",
+            "value": null
+          },
+          {
+            "name": "RegionName",
+            "value": null
+          }
+        ]
+      },
+      {
+        "name": "Corridor Shape Information",
+        "properties": [
+          {
+            "name": "CodeName",
+            "value": null
+          },
+          {
+            "name": "Side",
+            "value": null
+          },
+          {
+            "name": "PayItem",
+            "value": null
+          },
+          {
+            "name": "ClassificationCode",
+            "value": null
+          },
+          {
+            "name": "AssemblyName",
+            "value": null
+          },
+          {
+            "name": "AssemblyStartStation",
+            "value": null
+          },
+          {
+            "name": "AssemblyEndStation",
+            "value": null
+          },
+          {
+            "name": "Volume",
+            "value": 0.3736732712583443
+          }
+        ]
+      },
+      {
+        "name": "IFC-ĐƯỜNG GIAO THÔNG2",
+        "properties": [
+          {
+            "name": "Cấu kiện",
+            "value": "Gờ phân cách"
+          },
+          {
+            "name": "Vật liệu",
+            "value": "Vữa VXM 2cm"
+          },
+          {
+            "name": "Thể tích (m3)",
+            "value": 0.37
+          }
+        ]
+      },
+      {
+        "name": "THAM SỐ ĐỊNH DANH",
+        "properties": [
+          {
+            "name": "101-Mã cấu kiện",
+            "value": "COR"
+          },
+          {
+            "name": "102-Phân loại cấu kiện",
+            "value": "RS"
+          },
+          {
+            "name": "103-Mã định danh theo nhóm Omni",
+            "value": null
+          },
+          {
+            "name": "104-Tên định danh theo nhóm Omni",
+            "value": null
+          },
+          {
+            "name": "105-Mô tả cấu kiện",
+            "value": "Đường giao thông"
+          }
+        ]
+      },
+      {
+        "name": "THAM SỐ ĐỊNH VỊ",
+        "properties": [
+          {
+            "name": "201-Vị trí theo khu vực",
+            "value": "Nút giao Đống Đa-Hoa Lư"
+          },
+          {
+            "name": "202-Vị trí theo dự án",
+            "value": "Tp. Quy Nhơn—Tỉnh Bình Định"
+          },
+          {
+            "name": "203-Tọa độ X thiết kế",
+            "value": null
+          },
+          {
+            "name": "204-Tọa độ Y thiết kế",
+            "value": null
+          },
+          {
+            "name": "205-Cao độ thiết kế",
+            "value": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "expressID": 52766,
+    "type": "IfcBuildingElementProxy",
+    "name": "",
+    "objectType": "",
+    "description": "",
+    "psets": [
+      {
+        "name": "Corridor Identity",
+        "properties": [
+          {
+            "name": "CorridorHandle",
+            "value": null
+          },
+          {
+            "name": "HorizontalBaselineHandle",
+            "value": null
+          },
+          {
+            "name": "VerticalBaselineHandle",
+            "value": null
+          },
+          {
+            "name": "AssemblyHandle",
+            "value": null
+          },
+          {
+            "name": "SubassemblyHandle",
+            "value": null
+          },
+          {
+            "name": "SubassemblyName",
+            "value": null
+          },
+          {
+            "name": "BaselineGuid",
+            "value": null
+          },
+          {
+            "name": "RegionGuid",
+            "value": null
+          },
+          {
+            "name": "OffsetBaselineGuid",
+            "value": null
+          },
+          {
+            "name": "StartStation",
+            "value": null
+          },
+          {
+            "name": "EndStation",
+            "value": null
+          },
+          {
+            "name": "ShapeIndex",
+            "value": null
+          }
+        ]
+      },
+      {
+        "name": "THAM SỐ HÌNH HỌC",
+        "properties": [
+          {
+            "name": "301-Chiều rộng thiết kế",
+            "value": null
+          },
+          {
+            "name": "302-Chiều dài thiết kế",
+            "value": null
+          },
+          {
+            "name": "303-Chiều cao thiết kế",
+            "value": null
+          },
+          {
+            "name": "304-Hình dạng",
+            "value": null
+          },
+          {
+            "name": "305-Diện tích",
+            "value": null
+          },
+          {
+            "name": "306-Thế tích bê tông thiết kế",
+            "value": null
+          },
+          {
+            "name": "307-Thể tích đào đất thiết kế",
+            "value": null
+          },
+          {
+            "name": "308-Thể tích đắp đất thiết kế",
+            "value": null
+          },
+          {
+            "name": "309-Lớp bê tông bảo vệ",
+            "value": null
+          }
+        ]
+      },
+      {
+        "name": "THAM SỐ VẬT LIỆU-NỘI LỰC",
+        "properties": [
+          {
+            "name": "401-Cường độ bê tông thiết kế (MPa)",
+            "value": null
+          },
+          {
+            "name": "402-Vật liệu thiết kế",
+            "value": null
+          },
+          {
+            "name": "403-Mô đun đàn hồi vật liệu",
+            "value": null
+          },
+          {
+            "name": "404-Độ chặt vật liệu",
+            "value": null
+          },
+          {
+            "name": "405-Hàm lượng thép",
+            "value": null
+          },
+          {
+            "name": "406-Màu sắc",
+            "value": null
+          }
+        ]
+      },
+      {
+        "name": "Corridor Model Information",
+        "properties": [
+          {
+            "name": "CorridorName",
+            "value": null
+          },
+          {
+            "name": "CorridorDesc",
+            "value": null
+          },
+          {
+            "name": "BaselineName",
+            "value": null
+          },
+          {
+            "name": "HorizontalBaseline",
+            "value": null
+          },
+          {
+            "name": "VerticalBaseline",
+            "value": null
+          },
+          {
+            "name": "RegionName",
+            "value": null
+          }
+        ]
+      },
+      {
+        "name": "Corridor Shape Information",
+        "properties": [
+          {
+            "name": "CodeName",
+            "value": null
+          },
+          {
+            "name": "Side",
+            "value": null
+          },
+          {
+            "name": "PayItem",
+            "value": null
+          },
+          {
+            "name": "ClassificationCode",
+            "value": null
+          },
+          {
+            "name": "AssemblyName",
+            "value": null
+          },
+          {
+            "name": "AssemblyStartStation",
+            "value": null
+          },
+          {
+            "name": "AssemblyEndStation",
+            "value": null
+          },
+          {
+            "name": "Volume",
+            "value": 6.0620024230851355
+          }
+        ]
+      },
+      {
+        "name": "IFC-ĐƯỜNG GIAO THÔNG2",
+        "properties": [
+          {
+            "name": "Cấu kiện",
+            "value": "Gờ phân cách"
+          },
+          {
+            "name": "Vật liệu",
+            "value": "BTXM"
+          },
+          {
+            "name": "Thể tích (m3)",
+            "value": 6.06
+          }
+        ]
+      },
+      {
+        "name": "THAM SỐ ĐỊNH DANH",
+        "properties": [
+          {
+            "name": "101-Mã cấu kiện",
+            "value": "COR"
+          },
+          {
+            "name": "102-Phân loại cấu kiện",
+            "value": "RS"
+          },
+          {
+            "name": "103-Mã định danh theo nhóm Omni",
+            "value": null
+          },
+          {
+            "name": "104-Tên định danh theo nhóm Omni",
+            "value": null
+          },
+          {
+            "name": "105-Mô tả cấu kiện",
+            "value": "Đường giao thông"
+          }
+        ]
+      },
+      {
+        "name": "THAM SỐ ĐỊNH VỊ",
+        "properties": [
+          {
+            "name": "201-Vị trí theo khu vực",
+            "value": "Nút giao Đống Đa-Hoa Lư"
+          },
+          {
+            "name": "202-Vị trí theo dự án",
+            "value": "Tp. Quy Nhơn—Tỉnh Bình Định"
+          },
+          {
+            "name": "203-Tọa độ X thiết kế",
+            "value": null
+          },
+          {
+            "name": "204-Tọa độ Y thiết kế",
+            "value": null
+          },
+          {
+            "name": "205-Cao độ thiết kế",
+            "value": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "expressID": 56039,
+    "type": "IfcBuildingElementProxy",
+    "name": "",
+    "objectType": "",
+    "description": "",
+    "psets": [
+      {
+        "name": "Corridor Identity",
+        "properties": [
+          {
+            "name": "CorridorHandle",
+            "value": null
+          },
+          {
+            "name": "HorizontalBaselineHandle",
+            "value": null
+          },
+          {
+            "name": "VerticalBaselineHandle",
+            "value": null
+          },
+          {
+            "name": "AssemblyHandle",
+            "value": null
+          },
+          {
+            "name": "SubassemblyHandle",
+            "value": null
+          },
+          {
+            "name": "SubassemblyName",
+            "value": null
+          },
+          {
+            "name": "BaselineGuid",
+            "value": null
+          },
+          {
+            "name": "RegionGuid",
+            "value": null
+          },
+          {
+            "name": "OffsetBaselineGuid",
+            "value": null
+          },
+          {
+            "name": "StartStation",
+            "value": null
+          },
+          {
+            "name": "EndStation",
+            "value": null
+          },
+          {
+            "name": "ShapeIndex",
+            "value": null
+          }
+        ]
+      },
+      {
+        "name": "THAM SỐ HÌNH HỌC",
+        "properties": [
+          {
+            "name": "301-Chiều rộng thiết kế",
+            "value": null
+          },
+          {
+            "name": "302-Chiều dài thiết kế",
+            "value": null
+          },
+          {
+            "name": "303-Chiều cao thiết kế",
+            "value": null
+          },
+          {
+            "name": "304-Hình dạng",
+            "value": null
+          },
+          {
+            "name": "305-Diện tích",
+            "value": null
+          },
+          {
+            "name": "306-Thế tích bê tông thiết kế",
+            "value": null
+          },
+          {
+            "name": "307-Thể tích đào đất thiết kế",
+            "value": null
+          },
+          {
+            "name": "308-Thể tích đắp đất thiết kế",
+            "value": null
+          },
+          {
+            "name": "309-Lớp bê tông bảo vệ",
+            "value": null
+          }
+        ]
+      },
+      {
+        "name": "THAM SỐ VẬT LIỆU-NỘI LỰC",
+        "properties": [
+          {
+            "name": "401-Cường độ bê tông thiết kế (MPa)",
+            "value": null
+          },
+          {
+            "name": "402-Vật liệu thiết kế",
+            "value": null
+          },
+          {
+            "name": "403-Mô đun đàn hồi vật liệu",
+            "value": null
+          },
+          {
+            "name": "404-Độ chặt vật liệu",
+            "value": null
+          },
+          {
+            "name": "405-Hàm lượng thép",
+            "value": null
+          },
+          {
+            "name": "406-Màu sắc",
+            "value": null
+          }
+        ]
+      },
+      {
+        "name": "Corridor Model Information",
+        "properties": [
+          {
+            "name": "CorridorName",
+            "value": null
+          },
+          {
+            "name": "CorridorDesc",
+            "value": null
+          },
+          {
+            "name": "BaselineName",
+            "value": null
+          },
+          {
+            "name": "HorizontalBaseline",
+            "value": null
+          },
+          {
+            "name": "VerticalBaseline",
+            "value": null
+          },
+          {
+            "name": "RegionName",
+            "value": null
+          }
+        ]
+      },
+      {
+        "name": "Corridor Shape Information",
+        "properties": [
+          {
+            "name": "CodeName",
+            "value": null
+          },
+          {
+            "name": "Side",
+            "value": null
+          },
+          {
+            "name": "PayItem",
+            "value": null
+          },
+          {
+            "name": "ClassificationCode",
+            "value": null
+          },
+          {
+            "name": "AssemblyName",
+            "value": null
+          },
+          {
+            "name": "AssemblyStartStation",
+            "value": null
+          },
+          {
+            "name": "AssemblyEndStation",
+            "value": null
+          },
+          {
+            "name": "Volume",
+            "value": 1.571597093162903
+          }
+        ]
+      },
+      {
+        "name": "IFC-ĐƯỜNG GIAO THÔNG2",
+        "properties": [
+          {
+            "name": "Cấu kiện",
+            "value": "Gờ phân cách"
+          },
+          {
+            "name": "Vật liệu",
+            "value": "Đá Granit"
+          },
+          {
+            "name": "Thể tích (m3)",
+            "value": 1.57
+          }
+        ]
+      },
+      {
+        "name": "THAM SỐ ĐỊNH DANH",
+        "properties": [
+          {
+            "name": "101-Mã cấu kiện",
+            "value": "COR"
+          },
+          {
+            "name": "102-Phân loại cấu kiện",
+            "value": "RS"
+          },
+          {
+            "name": "103-Mã định danh theo nhóm Omni",
+            "value": null
+          },
+          {
+            "name": "104-Tên định danh theo nhóm Omni",
+            "value": null
+          },
+          {
+            "name": "105-Mô tả cấu kiện",
+            "value": "Đường giao thông"
+          }
+        ]
+      },
+      {
+        "name": "THAM SỐ ĐỊNH VỊ",
+        "properties": [
+          {
+            "name": "201-Vị trí theo khu vực",
+            "value": "Nút giao Đống Đa-Hoa Lư"
+          },
+          {
+            "name": "202-Vị trí theo dự án",
+            "value": "Tp. Quy Nhơn—Tỉnh Bình Định"
+          },
+          {
+            "name": "203-Tọa độ X thiết kế",
+            "value": null
+          },
+          {
+            "name": "204-Tọa độ Y thiết kế",
+            "value": null
+          },
+          {
+            "name": "205-Cao độ thiết kế",
+            "value": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "expressID": 56419,
+    "type": "IfcBuildingElementProxy",
+    "name": "",
+    "objectType": "",
+    "description": "",
+    "psets": [
+      {
+        "name": "Corridor Identity",
+        "properties": [
+          {
+            "name": "CorridorHandle",
+            "value": null
+          },
+          {
+            "name": "HorizontalBaselineHandle",
+            "value": null
+          },
+          {
+            "name": "VerticalBaselineHandle",
+            "value": null
+          },
+          {
+            "name": "AssemblyHandle",
+            "value": null
+          },
+          {
+            "name": "SubassemblyHandle",
+            "value": null
+          },
+          {
+            "name": "SubassemblyName",
+            "value": null
+          },
+          {
+            "name": "BaselineGuid",
+            "value": null
+          },
+          {
+            "name": "RegionGuid",
+            "value": null
+          },
+          {
+            "name": "OffsetBaselineGuid",
+            "value": null
+          },
+          {
+            "name": "StartStation",
+            "value": null
+          },
+          {
+            "name": "EndStation",
+            "value": null
+          },
+          {
+            "name": "ShapeIndex",
+            "value": null
+          }
+        ]
+      },
+      {
+        "name": "THAM SỐ HÌNH HỌC",
+        "properties": [
+          {
+            "name": "301-Chiều rộng thiết kế",
+            "value": null
+          },
+          {
+            "name": "302-Chiều dài thiết kế",
+            "value": null
+          },
+          {
+            "name": "303-Chiều cao thiết kế",
+            "value": null
+          },
+          {
+            "name": "304-Hình dạng",
+            "value": null
+          },
+          {
+            "name": "305-Diện tích",
+            "value": null
+          },
+          {
+            "name": "306-Thế tích bê tông thiết kế",
+            "value": null
+          },
+          {
+            "name": "307-Thể tích đào đất thiết kế",
+            "value": null
+          },
+          {
+            "name": "308-Thể tích đắp đất thiết kế",
+            "value": null
+          },
+          {
+            "name": "309-Lớp bê tông bảo vệ",
+            "value": null
+          }
+        ]
+      },
+      {
+        "name": "THAM SỐ VẬT LIỆU-NỘI LỰC",
+        "properties": [
+          {
+            "name": "401-Cường độ bê tông thiết kế (MPa)",
+            "value": null
+          },
+          {
+            "name": "402-Vật liệu thiết kế",
+            "value": null
+          },
+          {
+            "name": "403-Mô đun đàn hồi vật liệu",
+            "value": null
+          },
+          {
+            "name": "404-Độ chặt vật liệu",
+            "value": null
+          },
+          {
+            "name": "405-Hàm lượng thép",
+            "value": null
+          },
+          {
+            "name": "406-Màu sắc",
+            "value": null
+          }
+        ]
+      },
+      {
+        "name": "Corridor Model Information",
+        "properties": [
+          {
+            "name": "CorridorName",
+            "value": null
+          },
+          {
+            "name": "CorridorDesc",
+            "value": null
+          },
+          {
+            "name": "BaselineName",
+            "value": null
+          },
+          {
+            "name": "HorizontalBaseline",
+            "value": null
+          },
+          {
+            "name": "VerticalBaseline",
+            "value": null
+          },
+          {
+            "name": "RegionName",
+            "value": null
+          }
+        ]
+      },
+      {
+        "name": "Corridor Shape Information",
+        "properties": [
+          {
+            "name": "CodeName",
+            "value": null
+          },
+          {
+            "name": "Side",
+            "value": null
+          },
+          {
+            "name": "PayItem",
+            "value": null
+          },
+          {
+            "name": "ClassificationCode",
+            "value": null
+          },
+          {
+            "name": "AssemblyName",
+            "value": null
+          },
+          {
+            "name": "AssemblyStartStation",
+            "value": null
+          },
+          {
+            "name": "AssemblyEndStation",
+            "value": null
+          },
+          {
+            "name": "Volume",
+            "value": 0.06401940690327959
+          }
+        ]
+      },
+      {
+        "name": "IFC-ĐƯỜNG GIAO THÔNG2",
+        "properties": [
+          {
+            "name": "Cấu kiện",
+            "value": "Gờ phân cách"
+          },
+          {
+            "name": "Vật liệu",
+            "value": "Vữa VXM 2cm"
+          },
+          {
+            "name": "Thể tích (m3)",
+            "value": 0.06
+          }
+        ]
+      },
+      {
+        "name": "THAM SỐ ĐỊNH DANH",
+        "properties": [
+          {
+            "name": "101-Mã cấu kiện",
+            "value": "COR"
+          },
+          {
+            "name": "102-Phân loại cấu kiện",
+            "value": "RS"
+          },
+          {
+            "name": "103-Mã định danh theo nhóm Omni",
+            "value": null
+          },
+          {
+            "name": "104-Tên định danh theo nhóm Omni",
+            "value": null
+          },
+          {
+            "name": "105-Mô tả cấu kiện",
+            "value": "Đường giao thông"
+          }
+        ]
+      },
+      {
+        "name": "THAM SỐ ĐỊNH VỊ",
+        "properties": [
+          {
+            "name": "201-Vị trí theo khu vực",
+            "value": "Nút giao Đống Đa-Hoa Lư"
+          },
+          {
+            "name": "202-Vị trí theo dự án",
+            "value": "Tp. Quy Nhơn—Tỉnh Bình Định"
+          },
+          {
+            "name": "203-Tọa độ X thiết kế",
+            "value": null
+          },
+          {
+            "name": "204-Tọa độ Y thiết kế",
+            "value": null
+          },
+          {
+            "name": "205-Cao độ thiết kế",
+            "value": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "expressID": 56658,
+    "type": "IfcBuildingElementProxy",
+    "name": "",
+    "objectType": "",
+    "description": "",
+    "psets": [
+      {
+        "name": "Corridor Identity",
+        "properties": [
+          {
+            "name": "CorridorHandle",
+            "value": null
+          },
+          {
+            "name": "HorizontalBaselineHandle",
+            "value": null
+          },
+          {
+            "name": "VerticalBaselineHandle",
+            "value": null
+          },
+          {
+            "name": "AssemblyHandle",
+            "value": null
+          },
+          {
+            "name": "SubassemblyHandle",
+            "value": null
+          },
+          {
+            "name": "SubassemblyName",
+            "value": null
+          },
+          {
+            "name": "BaselineGuid",
+            "value": null
+          },
+          {
+            "name": "RegionGuid",
+            "value": null
+          },
+          {
+            "name": "OffsetBaselineGuid",
+            "value": null
+          },
+          {
+            "name": "StartStation",
+            "value": null
+          },
+          {
+            "name": "EndStation",
+            "value": null
+          },
+          {
+            "name": "ShapeIndex",
+            "value": null
+          }
+        ]
+      },
+      {
+        "name": "THAM SỐ HÌNH HỌC",
+        "properties": [
+          {
+            "name": "301-Chiều rộng thiết kế",
+            "value": null
+          },
+          {
+            "name": "302-Chiều dài thiết kế",
+            "value": null
+          },
+          {
+            "name": "303-Chiều cao thiết kế",
+            "value": null
+          },
+          {
+            "name": "304-Hình dạng",
+            "value": null
+          },
+          {
+            "name": "305-Diện tích",
+            "value": null
+          },
+          {
+            "name": "306-Thế tích bê tông thiết kế",
+            "value": null
+          },
+          {
+            "name": "307-Thể tích đào đất thiết kế",
+            "value": null
+          },
+          {
+            "name": "308-Thể tích đắp đất thiết kế",
+            "value": null
+          },
+          {
+            "name": "309-Lớp bê tông bảo vệ",
+            "value": null
+          }
+        ]
+      },
+      {
+        "name": "THAM SỐ VẬT LIỆU-NỘI LỰC",
+        "properties": [
+          {
+            "name": "401-Cường độ bê tông thiết kế (MPa)",
+            "value": null
+          },
+          {
+            "name": "402-Vật liệu thiết kế",
+            "value": null
+          },
+          {
+            "name": "403-Mô đun đàn hồi vật liệu",
+            "value": null
+          },
+          {
+            "name": "404-Độ chặt vật liệu",
+            "value": null
+          },
+          {
+            "name": "405-Hàm lượng thép",
+            "value": null
+          },
+          {
+            "name": "406-Màu sắc",
+            "value": null
+          }
+        ]
+      },
+      {
+        "name": "Corridor Model Information",
+        "properties": [
+          {
+            "name": "CorridorName",
+            "value": null
+          },
+          {
+            "name": "CorridorDesc",
+            "value": null
+          },
+          {
+            "name": "BaselineName",
+            "value": null
+          },
+          {
+            "name": "HorizontalBaseline",
+            "value": null
+          },
+          {
+            "name": "VerticalBaseline",
+            "value": null
+          },
+          {
+            "name": "RegionName",
+            "value": null
+          }
+        ]
+      },
+      {
+        "name": "Corridor Shape Information",
+        "properties": [
+          {
+            "name": "CodeName",
+            "value": null
+          },
+          {
+            "name": "Side",
+            "value": null
+          },
+          {
+            "name": "PayItem",
+            "value": null
+          },
+          {
+            "name": "ClassificationCode",
+            "value": null
+          },
+          {
+            "name": "AssemblyName",
+            "value": null
+          },
+          {
+            "name": "AssemblyStartStation",
+            "value": null
+          },
+          {
+            "name": "AssemblyEndStation",
+            "value": null
+          },
+          {
+            "name": "Volume",
+            "value": 1.039419960882942
+          }
+        ]
+      },
+      {
+        "name": "IFC-ĐƯỜNG GIAO THÔNG2",
+        "properties": [
+          {
+            "name": "Cấu kiện",
+            "value": "Gờ phân cách"
+          },
+          {
+            "name": "Vật liệu",
+            "value": "BTXM"
+          },
+          {
+            "name": "Thể tích (m3)",
+            "value": 1.04
+          }
+        ]
+      },
+      {
+        "name": "THAM SỐ ĐỊNH DANH",
+        "properties": [
+          {
+            "name": "101-Mã cấu kiện",
+            "value": "COR"
+          },
+          {
+            "name": "102-Phân loại cấu kiện",
+            "value": "RS"
+          },
+          {
+            "name": "103-Mã định danh theo nhóm Omni",
+            "value": null
+          },
+          {
+            "name": "104-Tên định danh theo nhóm Omni",
+            "value": null
+          },
+          {
+            "name": "105-Mô tả cấu kiện",
+            "value": "Đường giao thông"
+          }
+        ]
+      },
+      {
+        "name": "THAM SỐ ĐỊNH VỊ",
+        "properties": [
+          {
+            "name": "201-Vị trí theo khu vực",
+            "value": "Nút giao Đống Đa-Hoa Lư"
+          },
+          {
+            "name": "202-Vị trí theo dự án",
+            "value": "Tp. Quy Nhơn—Tỉnh Bình Định"
+          },
+          {
+            "name": "203-Tọa độ X thiết kế",
+            "value": null
+          },
+          {
+            "name": "204-Tọa độ Y thiết kế",
+            "value": null
+          },
+          {
+            "name": "205-Cao độ thiết kế",
+            "value": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "expressID": 56911,
+    "type": "IfcBuildingElementProxy",
+    "name": "",
+    "objectType": "",
+    "description": "",
+    "psets": [
+      {
+        "name": "Corridor Identity",
+        "properties": [
+          {
+            "name": "CorridorHandle",
+            "value": null
+          },
+          {
+            "name": "HorizontalBaselineHandle",
+            "value": null
+          },
+          {
+            "name": "VerticalBaselineHandle",
+            "value": null
+          },
+          {
+            "name": "AssemblyHandle",
+            "value": null
+          },
+          {
+            "name": "SubassemblyHandle",
+            "value": null
+          },
+          {
+            "name": "SubassemblyName",
+            "value": null
+          },
+          {
+            "name": "BaselineGuid",
+            "value": null
+          },
+          {
+            "name": "RegionGuid",
+            "value": null
+          },
+          {
+            "name": "OffsetBaselineGuid",
+            "value": null
+          },
+          {
+            "name": "StartStation",
+            "value": null
+          },
+          {
+            "name": "EndStation",
+            "value": null
+          },
+          {
+            "name": "ShapeIndex",
+            "value": null
+          }
+        ]
+      },
+      {
+        "name": "THAM SỐ HÌNH HỌC",
+        "properties": [
+          {
+            "name": "301-Chiều rộng thiết kế",
+            "value": null
+          },
+          {
+            "name": "302-Chiều dài thiết kế",
+            "value": null
+          },
+          {
+            "name": "303-Chiều cao thiết kế",
+            "value": null
+          },
+          {
+            "name": "304-Hình dạng",
+            "value": null
+          },
+          {
+            "name": "305-Diện tích",
+            "value": null
+          },
+          {
+            "name": "306-Thế tích bê tông thiết kế",
+            "value": null
+          },
+          {
+            "name": "307-Thể tích đào đất thiết kế",
+            "value": null
+          },
+          {
+            "name": "308-Thể tích đắp đất thiết kế",
+            "value": null
+          },
+          {
+            "name": "309-Lớp bê tông bảo vệ",
+            "value": null
+          }
+        ]
+      },
+      {
+        "name": "THAM SỐ VẬT LIỆU-NỘI LỰC",
+        "properties": [
+          {
+            "name": "401-Cường độ bê tông thiết kế (MPa)",
+            "value": null
+          },
+          {
+            "name": "402-Vật liệu thiết kế",
+            "value": null
+          },
+          {
+            "name": "403-Mô đun đàn hồi vật liệu",
+            "value": null
+          },
+          {
+            "name": "404-Độ chặt vật liệu",
+            "value": null
+          },
+          {
+            "name": "405-Hàm lượng thép",
+            "value": null
+          },
+          {
+            "name": "406-Màu sắc",
+            "value": null
+          }
+        ]
+      },
+      {
+        "name": "Corridor Model Information",
+        "properties": [
+          {
+            "name": "CorridorName",
+            "value": null
+          },
+          {
+            "name": "CorridorDesc",
+            "value": null
+          },
+          {
+            "name": "BaselineName",
+            "value": null
+          },
+          {
+            "name": "HorizontalBaseline",
+            "value": null
+          },
+          {
+            "name": "VerticalBaseline",
+            "value": null
+          },
+          {
+            "name": "RegionName",
+            "value": null
+          }
+        ]
+      },
+      {
+        "name": "Corridor Shape Information",
+        "properties": [
+          {
+            "name": "CodeName",
+            "value": null
+          },
+          {
+            "name": "Side",
+            "value": null
+          },
+          {
+            "name": "PayItem",
+            "value": null
+          },
+          {
+            "name": "ClassificationCode",
+            "value": null
+          },
+          {
+            "name": "AssemblyName",
+            "value": null
+          },
+          {
+            "name": "AssemblyStartStation",
+            "value": null
+          },
+          {
+            "name": "AssemblyEndStation",
+            "value": null
+          },
+          {
+            "name": "Volume",
+            "value": 1.2490173226992862
+          }
+        ]
+      },
+      {
+        "name": "IFC-ĐƯỜNG GIAO THÔNG2",
+        "properties": [
+          {
+            "name": "Cấu kiện",
+            "value": "Vỉa hè"
+          },
+          {
+            "name": "Vật liệu",
+            "value": "Đá Granit"
+          },
+          {
+            "name": "Thể tích (m3)",
+            "value": 1.25
+          }
+        ]
+      },
+      {
+        "name": "THAM SỐ ĐỊNH DANH",
+        "properties": [
+          {
+            "name": "101-Mã cấu kiện",
+            "value": "COR"
+          },
+          {
+            "name": "102-Phân loại cấu kiện",
+            "value": "RS"
+          },
+          {
+            "name": "103-Mã định danh theo nhóm Omni",
+            "value": null
+          },
+          {
+            "name": "104-Tên định danh theo nhóm Omni",
+            "value": null
+          },
+          {
+            "name": "105-Mô tả cấu kiện",
+            "value": "Đường giao thông"
+          }
+        ]
+      },
+      {
+        "name": "THAM SỐ ĐỊNH VỊ",
+        "properties": [
+          {
+            "name": "201-Vị trí theo khu vực",
+            "value": "Nút giao Đống Đa-Hoa Lư"
+          },
+          {
+            "name": "202-Vị trí theo dự án",
+            "value": "Tp. Quy Nhơn—Tỉnh Bình Định"
+          },
+          {
+            "name": "203-Tọa độ X thiết kế",
+            "value": null
+          },
+          {
+            "name": "204-Tọa độ Y thiết kế",
+            "value": null
+          },
+          {
+            "name": "205-Cao độ thiết kế",
+            "value": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "expressID": 57230,
+    "type": "IfcBuildingElementProxy",
+    "name": "",
+    "objectType": "",
+    "description": "",
+    "psets": [
+      {
+        "name": "Corridor Identity",
+        "properties": [
+          {
+            "name": "CorridorHandle",
+            "value": null
+          },
+          {
+            "name": "HorizontalBaselineHandle",
+            "value": null
+          },
+          {
+            "name": "VerticalBaselineHandle",
+            "value": null
+          },
+          {
+            "name": "AssemblyHandle",
+            "value": null
+          },
+          {
+            "name": "SubassemblyHandle",
+            "value": null
+          },
+          {
+            "name": "SubassemblyName",
+            "value": null
+          },
+          {
+            "name": "BaselineGuid",
+            "value": null
+          },
+          {
+            "name": "RegionGuid",
+            "value": null
+          },
+          {
+            "name": "OffsetBaselineGuid",
+            "value": null
+          },
+          {
+            "name": "StartStation",
+            "value": null
+          },
+          {
+            "name": "EndStation",
+            "value": null
+          },
+          {
+            "name": "ShapeIndex",
+            "value": null
+          }
+        ]
+      },
+      {
+        "name": "THAM SỐ HÌNH HỌC",
+        "properties": [
+          {
+            "name": "301-Chiều rộng thiết kế",
+            "value": null
+          },
+          {
+            "name": "302-Chiều dài thiết kế",
+            "value": null
+          },
+          {
+            "name": "303-Chiều cao thiết kế",
+            "value": null
+          },
+          {
+            "name": "304-Hình dạng",
+            "value": null
+          },
+          {
+            "name": "305-Diện tích",
+            "value": null
+          },
+          {
+            "name": "306-Thế tích bê tông thiết kế",
+            "value": null
+          },
+          {
+            "name": "307-Thể tích đào đất thiết kế",
+            "value": null
+          },
+          {
+            "name": "308-Thể tích đắp đất thiết kế",
+            "value": null
+          },
+          {
+            "name": "309-Lớp bê tông bảo vệ",
+            "value": null
+          }
+        ]
+      },
+      {
+        "name": "THAM SỐ VẬT LIỆU-NỘI LỰC",
+        "properties": [
+          {
+            "name": "401-Cường độ bê tông thiết kế (MPa)",
+            "value": null
+          },
+          {
+            "name": "402-Vật liệu thiết kế",
+            "value": null
+          },
+          {
+            "name": "403-Mô đun đàn hồi vật liệu",
+            "value": null
+          },
+          {
+            "name": "404-Độ chặt vật liệu",
+            "value": null
+          },
+          {
+            "name": "405-Hàm lượng thép",
+            "value": null
+          },
+          {
+            "name": "406-Màu sắc",
+            "value": null
+          }
+        ]
+      },
+      {
+        "name": "Corridor Model Information",
+        "properties": [
+          {
+            "name": "CorridorName",
+            "value": null
+          },
+          {
+            "name": "CorridorDesc",
+            "value": null
+          },
+          {
+            "name": "BaselineName",
+            "value": null
+          },
+          {
+            "name": "HorizontalBaseline",
+            "value": null
+          },
+          {
+            "name": "VerticalBaseline",
+            "value": null
+          },
+          {
+            "name": "RegionName",
+            "value": null
+          }
+        ]
+      },
+      {
+        "name": "Corridor Shape Information",
+        "properties": [
+          {
+            "name": "CodeName",
+            "value": null
+          },
+          {
+            "name": "Side",
+            "value": null
+          },
+          {
+            "name": "PayItem",
+            "value": null
+          },
+          {
+            "name": "ClassificationCode",
+            "value": null
+          },
+          {
+            "name": "AssemblyName",
+            "value": null
+          },
+          {
+            "name": "AssemblyStartStation",
+            "value": null
+          },
+          {
+            "name": "AssemblyEndStation",
+            "value": null
+          },
+          {
+            "name": "Volume",
+            "value": 0.832678215132865
+          }
+        ]
+      },
+      {
+        "name": "IFC-ĐƯỜNG GIAO THÔNG2",
+        "properties": [
+          {
+            "name": "Cấu kiện",
+            "value": "Vỉa hè"
+          },
+          {
+            "name": "Vật liệu",
+            "value": "Vữa VXM 2cm"
+          },
+          {
+            "name": "Thể tích (m3)",
+            "value": 0.83
+          }
+        ]
+      },
+      {
+        "name": "THAM SỐ ĐỊNH DANH",
+        "properties": [
+          {
+            "name": "101-Mã cấu kiện",
+            "value": "COR"
+          },
+          {
+            "name": "102-Phân loại cấu kiện",
+            "value": "RS"
+          },
+          {
+            "name": "103-Mã định danh theo nhóm Omni",
+            "value": null
+          },
+          {
+            "name": "104-Tên định danh theo nhóm Omni",
+            "value": null
+          },
+          {
+            "name": "105-Mô tả cấu kiện",
+            "value": "Đường giao thông"
+          }
+        ]
+      },
+      {
+        "name": "THAM SỐ ĐỊNH VỊ",
+        "properties": [
+          {
+            "name": "201-Vị trí theo khu vực",
+            "value": "Nút giao Đống Đa-Hoa Lư"
+          },
+          {
+            "name": "202-Vị trí theo dự án",
+            "value": "Tp. Quy Nhơn—Tỉnh Bình Định"
+          },
+          {
+            "name": "203-Tọa độ X thiết kế",
+            "value": null
+          },
+          {
+            "name": "204-Tọa độ Y thiết kế",
+            "value": null
+          },
+          {
+            "name": "205-Cao độ thiết kế",
+            "value": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "expressID": 57549,
+    "type": "IfcBuildingElementProxy",
+    "name": "",
+    "objectType": "",
+    "description": "",
+    "psets": [
+      {
+        "name": "Corridor Identity",
+        "properties": [
+          {
+            "name": "CorridorHandle",
+            "value": null
+          },
+          {
+            "name": "HorizontalBaselineHandle",
+            "value": null
+          },
+          {
+            "name": "VerticalBaselineHandle",
+            "value": null
+          },
+          {
+            "name": "AssemblyHandle",
+            "value": null
+          },
+          {
+            "name": "SubassemblyHandle",
+            "value": null
+          },
+          {
+            "name": "SubassemblyName",
+            "value": null
+          },
+          {
+            "name": "BaselineGuid",
+            "value": null
+          },
+          {
+            "name": "RegionGuid",
+            "value": null
+          },
+          {
+            "name": "OffsetBaselineGuid",
+            "value": null
+          },
+          {
+            "name": "StartStation",
+            "value": null
+          },
+          {
+            "name": "EndStation",
+            "value": null
+          },
+          {
+            "name": "ShapeIndex",
+            "value": null
+          }
+        ]
+      },
+      {
+        "name": "THAM SỐ HÌNH HỌC",
+        "properties": [
+          {
+            "name": "301-Chiều rộng thiết kế",
+            "value": null
+          },
+          {
+            "name": "302-Chiều dài thiết kế",
+            "value": null
+          },
+          {
+            "name": "303-Chiều cao thiết kế",
+            "value": null
+          },
+          {
+            "name": "304-Hình dạng",
+            "value": null
+          },
+          {
+            "name": "305-Diện tích",
+            "value": null
+          },
+          {
+            "name": "306-Thế tích bê tông thiết kế",
+            "value": null
+          },
+          {
+            "name": "307-Thể tích đào đất thiết kế",
+            "value": null
+          },
+          {
+            "name": "308-Thể tích đắp đất thiết kế",
+            "value": null
+          },
+          {
+            "name": "309-Lớp bê tông bảo vệ",
+            "value": null
+          }
+        ]
+      },
+      {
+        "name": "THAM SỐ VẬT LIỆU-NỘI LỰC",
+        "properties": [
+          {
+            "name": "401-Cường độ bê tông thiết kế (MPa)",
+            "value": null
+          },
+          {
+            "name": "402-Vật liệu thiết kế",
+            "value": null
+          },
+          {
+            "name": "403-Mô đun đàn hồi vật liệu",
+            "value": null
+          },
+          {
+            "name": "404-Độ chặt vật liệu",
+            "value": null
+          },
+          {
+            "name": "405-Hàm lượng thép",
+            "value": null
+          },
+          {
+            "name": "406-Màu sắc",
+            "value": null
+          }
+        ]
+      },
+      {
+        "name": "Corridor Model Information",
+        "properties": [
+          {
+            "name": "CorridorName",
+            "value": null
+          },
+          {
+            "name": "CorridorDesc",
+            "value": null
+          },
+          {
+            "name": "BaselineName",
+            "value": null
+          },
+          {
+            "name": "HorizontalBaseline",
+            "value": null
+          },
+          {
+            "name": "VerticalBaseline",
+            "value": null
+          },
+          {
+            "name": "RegionName",
+            "value": null
+          }
+        ]
+      },
+      {
+        "name": "Corridor Shape Information",
+        "properties": [
+          {
+            "name": "CodeName",
+            "value": null
+          },
+          {
+            "name": "Side",
+            "value": null
+          },
+          {
+            "name": "PayItem",
+            "value": null
+          },
+          {
+            "name": "ClassificationCode",
+            "value": null
+          },
+          {
+            "name": "AssemblyName",
+            "value": null
+          },
+          {
+            "name": "AssemblyStartStation",
+            "value": null
+          },
+          {
+            "name": "AssemblyEndStation",
+            "value": null
+          },
+          {
+            "name": "Volume",
+            "value": 3.3307128605314595
+          }
+        ]
+      },
+      {
+        "name": "IFC-ĐƯỜNG GIAO THÔNG2",
+        "properties": [
+          {
+            "name": "Cấu kiện",
+            "value": "Vỉa hè"
+          },
+          {
+            "name": "Vật liệu",
+            "value": "BTXM"
+          },
+          {
+            "name": "Thể tích (m3)",
+            "value": 3.33
+          }
+        ]
+      },
+      {
+        "name": "THAM SỐ ĐỊNH DANH",
+        "properties": [
+          {
+            "name": "101-Mã cấu kiện",
+            "value": "COR"
+          },
+          {
+            "name": "102-Phân loại cấu kiện",
+            "value": "RS"
+          },
+          {
+            "name": "103-Mã định danh theo nhóm Omni",
+            "value": null
+          },
+          {
+            "name": "104-Tên định danh theo nhóm Omni",
+            "value": null
+          },
+          {
+            "name": "105-Mô tả cấu kiện",
+            "value": "Đường giao thông"
+          }
+        ]
+      },
+      {
+        "name": "THAM SỐ ĐỊNH VỊ",
+        "properties": [
+          {
+            "name": "201-Vị trí theo khu vực",
+            "value": "Nút giao Đống Đa-Hoa Lư"
+          },
+          {
+            "name": "202-Vị trí theo dự án",
+            "value": "Tp. Quy Nhơn—Tỉnh Bình Định"
+          },
+          {
+            "name": "203-Tọa độ X thiết kế",
+            "value": null
+          },
+          {
+            "name": "204-Tọa độ Y thiết kế",
+            "value": null
+          },
+          {
+            "name": "205-Cao độ thiết kế",
+            "value": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "expressID": 57868,
+    "type": "IfcBuildingElementProxy",
+    "name": "",
+    "objectType": "",
+    "description": "",
+    "psets": [
+      {
+        "name": "Corridor Identity",
+        "properties": [
+          {
+            "name": "CorridorHandle",
+            "value": null
+          },
+          {
+            "name": "HorizontalBaselineHandle",
+            "value": null
+          },
+          {
+            "name": "VerticalBaselineHandle",
+            "value": null
+          },
+          {
+            "name": "AssemblyHandle",
+            "value": null
+          },
+          {
+            "name": "SubassemblyHandle",
+            "value": null
+          },
+          {
+            "name": "SubassemblyName",
+            "value": null
+          },
+          {
+            "name": "BaselineGuid",
+            "value": null
+          },
+          {
+            "name": "RegionGuid",
+            "value": null
+          },
+          {
+            "name": "OffsetBaselineGuid",
+            "value": null
+          },
+          {
+            "name": "StartStation",
+            "value": null
+          },
+          {
+            "name": "EndStation",
+            "value": null
+          },
+          {
+            "name": "ShapeIndex",
+            "value": null
+          }
+        ]
+      },
+      {
+        "name": "THAM SỐ HÌNH HỌC",
+        "properties": [
+          {
+            "name": "301-Chiều rộng thiết kế",
+            "value": null
+          },
+          {
+            "name": "302-Chiều dài thiết kế",
+            "value": null
+          },
+          {
+            "name": "303-Chiều cao thiết kế",
+            "value": null
+          },
+          {
+            "name": "304-Hình dạng",
+            "value": null
+          },
+          {
+            "name": "305-Diện tích",
+            "value": null
+          },
+          {
+            "name": "306-Thế tích bê tông thiết kế",
+            "value": null
+          },
+          {
+            "name": "307-Thể tích đào đất thiết kế",
+            "value": null
+          },
+          {
+            "name": "308-Thể tích đắp đất thiết kế",
+            "value": null
+          },
+          {
+            "name": "309-Lớp bê tông bảo vệ",
+            "value": null
+          }
+        ]
+      },
+      {
+        "name": "THAM SỐ VẬT LIỆU-NỘI LỰC",
+        "properties": [
+          {
+            "name": "401-Cường độ bê tông thiết kế (MPa)",
+            "value": null
+          },
+          {
+            "name": "402-Vật liệu thiết kế",
+            "value": null
+          },
+          {
+            "name": "403-Mô đun đàn hồi vật liệu",
+            "value": null
+          },
+          {
+            "name": "404-Độ chặt vật liệu",
+            "value": null
+          },
+          {
+            "name": "405-Hàm lượng thép",
+            "value": null
+          },
+          {
+            "name": "406-Màu sắc",
+            "value": null
+          }
+        ]
+      },
+      {
+        "name": "Corridor Model Information",
+        "properties": [
+          {
+            "name": "CorridorName",
+            "value": null
+          },
+          {
+            "name": "CorridorDesc",
+            "value": null
+          },
+          {
+            "name": "BaselineName",
+            "value": null
+          },
+          {
+            "name": "HorizontalBaseline",
+            "value": null
+          },
+          {
+            "name": "VerticalBaseline",
+            "value": null
+          },
+          {
+            "name": "RegionName",
+            "value": null
+          }
+        ]
+      },
+      {
+        "name": "Corridor Shape Information",
+        "properties": [
+          {
+            "name": "CodeName",
+            "value": null
+          },
+          {
+            "name": "Side",
+            "value": null
+          },
+          {
+            "name": "PayItem",
+            "value": null
+          },
+          {
+            "name": "ClassificationCode",
+            "value": null
+          },
+          {
+            "name": "AssemblyName",
+            "value": null
+          },
+          {
+            "name": "AssemblyStartStation",
+            "value": null
+          },
+          {
+            "name": "AssemblyEndStation",
+            "value": null
+          },
+          {
+            "name": "Volume",
+            "value": 177.0912688781881
+          }
+        ]
+      },
+      {
+        "name": "IFC-ĐƯỜNG GIAO THÔNG2",
+        "properties": [
+          {
+            "name": "Cấu kiện",
+            "value": "Mặt đường"
+          },
+          {
+            "name": "Vật liệu",
+            "value": "BTN C16 dày 6cm"
+          },
+          {
+            "name": "Thể tích (m3)",
+            "value": 177.09
+          }
+        ]
+      },
+      {
+        "name": "THAM SỐ ĐỊNH DANH",
+        "properties": [
+          {
+            "name": "101-Mã cấu kiện",
+            "value": "COR"
+          },
+          {
+            "name": "102-Phân loại cấu kiện",
+            "value": "RS"
+          },
+          {
+            "name": "103-Mã định danh theo nhóm Omni",
+            "value": null
+          },
+          {
+            "name": "104-Tên định danh theo nhóm Omni",
+            "value": null
+          },
+          {
+            "name": "105-Mô tả cấu kiện",
+            "value": "Đường giao thông"
+          }
+        ]
+      },
+      {
+        "name": "THAM SỐ ĐỊNH VỊ",
+        "properties": [
+          {
+            "name": "201-Vị trí theo khu vực",
+            "value": "Nút giao Đống Đa-Hoa Lư"
+          },
+          {
+            "name": "202-Vị trí theo dự án",
+            "value": "Tp. Quy Nhơn—Tỉnh Bình Định"
+          },
+          {
+            "name": "203-Tọa độ X thiết kế",
+            "value": null
+          },
+          {
+            "name": "204-Tọa độ Y thiết kế",
+            "value": null
+          },
+          {
+            "name": "205-Cao độ thiết kế",
+            "value": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "expressID": 62399,
+    "type": "IfcBuildingElementProxy",
+    "name": "",
+    "objectType": "",
+    "description": "",
+    "psets": [
+      {
+        "name": "Corridor Identity",
+        "properties": [
+          {
+            "name": "CorridorHandle",
+            "value": null
+          },
+          {
+            "name": "HorizontalBaselineHandle",
+            "value": null
+          },
+          {
+            "name": "VerticalBaselineHandle",
+            "value": null
+          },
+          {
+            "name": "AssemblyHandle",
+            "value": null
+          },
+          {
+            "name": "SubassemblyHandle",
+            "value": null
+          },
+          {
+            "name": "SubassemblyName",
+            "value": null
+          },
+          {
+            "name": "BaselineGuid",
+            "value": null
+          },
+          {
+            "name": "RegionGuid",
+            "value": null
+          },
+          {
+            "name": "OffsetBaselineGuid",
+            "value": null
+          },
+          {
+            "name": "StartStation",
+            "value": null
+          },
+          {
+            "name": "EndStation",
+            "value": null
+          },
+          {
+            "name": "ShapeIndex",
+            "value": null
+          }
+        ]
+      },
+      {
+        "name": "THAM SỐ HÌNH HỌC",
+        "properties": [
+          {
+            "name": "301-Chiều rộng thiết kế",
+            "value": null
+          },
+          {
+            "name": "302-Chiều dài thiết kế",
+            "value": null
+          },
+          {
+            "name": "303-Chiều cao thiết kế",
+            "value": null
+          },
+          {
+            "name": "304-Hình dạng",
+            "value": null
+          },
+          {
+            "name": "305-Diện tích",
+            "value": null
+          },
+          {
+            "name": "306-Thế tích bê tông thiết kế",
+            "value": null
+          },
+          {
+            "name": "307-Thể tích đào đất thiết kế",
+            "value": null
+          },
+          {
+            "name": "308-Thể tích đắp đất thiết kế",
+            "value": null
+          },
+          {
+            "name": "309-Lớp bê tông bảo vệ",
+            "value": null
+          }
+        ]
+      },
+      {
+        "name": "THAM SỐ VẬT LIỆU-NỘI LỰC",
+        "properties": [
+          {
+            "name": "401-Cường độ bê tông thiết kế (MPa)",
+            "value": null
+          },
+          {
+            "name": "402-Vật liệu thiết kế",
+            "value": null
+          },
+          {
+            "name": "403-Mô đun đàn hồi vật liệu",
+            "value": null
+          },
+          {
+            "name": "404-Độ chặt vật liệu",
+            "value": null
+          },
+          {
+            "name": "405-Hàm lượng thép",
+            "value": null
+          },
+          {
+            "name": "406-Màu sắc",
+            "value": null
+          }
+        ]
+      },
+      {
+        "name": "Corridor Model Information",
+        "properties": [
+          {
+            "name": "CorridorName",
+            "value": null
+          },
+          {
+            "name": "CorridorDesc",
+            "value": null
+          },
+          {
+            "name": "BaselineName",
+            "value": null
+          },
+          {
+            "name": "HorizontalBaseline",
+            "value": null
+          },
+          {
+            "name": "VerticalBaseline",
+            "value": null
+          },
+          {
+            "name": "RegionName",
+            "value": null
+          }
+        ]
+      },
+      {
+        "name": "Corridor Shape Information",
+        "properties": [
+          {
+            "name": "CodeName",
+            "value": null
+          },
+          {
+            "name": "Side",
+            "value": null
+          },
+          {
+            "name": "PayItem",
+            "value": null
+          },
+          {
+            "name": "ClassificationCode",
+            "value": null
+          },
+          {
+            "name": "AssemblyName",
+            "value": null
+          },
+          {
+            "name": "AssemblyStartStation",
+            "value": null
+          },
+          {
+            "name": "AssemblyEndStation",
+            "value": null
+          },
+          {
+            "name": "Volume",
+            "value": 737.880286992451
+          }
+        ]
+      },
+      {
+        "name": "IFC-ĐƯỜNG GIAO THÔNG2",
+        "properties": [
+          {
+            "name": "Cấu kiện",
+            "value": "Mặt đường"
+          },
+          {
+            "name": "Vật liệu",
+            "value": "BTXM M300 dày 25cm"
+          },
+          {
+            "name": "Thể tích (m3)",
+            "value": 737.88
+          }
+        ]
+      },
+      {
+        "name": "THAM SỐ ĐỊNH DANH",
+        "properties": [
+          {
+            "name": "101-Mã cấu kiện",
+            "value": "COR"
+          },
+          {
+            "name": "102-Phân loại cấu kiện",
+            "value": "RS"
+          },
+          {
+            "name": "103-Mã định danh theo nhóm Omni",
+            "value": null
+          },
+          {
+            "name": "104-Tên định danh theo nhóm Omni",
+            "value": null
+          },
+          {
+            "name": "105-Mô tả cấu kiện",
+            "value": "Đường giao thông"
+          }
+        ]
+      },
+      {
+        "name": "THAM SỐ ĐỊNH VỊ",
+        "properties": [
+          {
+            "name": "201-Vị trí theo khu vực",
+            "value": "Nút giao Đống Đa-Hoa Lư"
+          },
+          {
+            "name": "202-Vị trí theo dự án",
+            "value": "Tp. Quy Nhơn—Tỉnh Bình Định"
+          },
+          {
+            "name": "203-Tọa độ X thiết kế",
+            "value": null
+          },
+          {
+            "name": "204-Tọa độ Y thiết kế",
+            "value": null
+          },
+          {
+            "name": "205-Cao độ thiết kế",
+            "value": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "expressID": 66930,
+    "type": "IfcBuildingElementProxy",
+    "name": "",
+    "objectType": "",
+    "description": "",
+    "psets": [
+      {
+        "name": "Corridor Identity",
+        "properties": [
+          {
+            "name": "CorridorHandle",
+            "value": null
+          },
+          {
+            "name": "HorizontalBaselineHandle",
+            "value": null
+          },
+          {
+            "name": "VerticalBaselineHandle",
+            "value": null
+          },
+          {
+            "name": "AssemblyHandle",
+            "value": null
+          },
+          {
+            "name": "SubassemblyHandle",
+            "value": null
+          },
+          {
+            "name": "SubassemblyName",
+            "value": null
+          },
+          {
+            "name": "BaselineGuid",
+            "value": null
+          },
+          {
+            "name": "RegionGuid",
+            "value": null
+          },
+          {
+            "name": "OffsetBaselineGuid",
+            "value": null
+          },
+          {
+            "name": "StartStation",
+            "value": null
+          },
+          {
+            "name": "EndStation",
+            "value": null
+          },
+          {
+            "name": "ShapeIndex",
+            "value": null
+          }
+        ]
+      },
+      {
+        "name": "THAM SỐ HÌNH HỌC",
+        "properties": [
+          {
+            "name": "301-Chiều rộng thiết kế",
+            "value": null
+          },
+          {
+            "name": "302-Chiều dài thiết kế",
+            "value": null
+          },
+          {
+            "name": "303-Chiều cao thiết kế",
+            "value": null
+          },
+          {
+            "name": "304-Hình dạng",
+            "value": null
+          },
+          {
+            "name": "305-Diện tích",
+            "value": null
+          },
+          {
+            "name": "306-Thế tích bê tông thiết kế",
+            "value": null
+          },
+          {
+            "name": "307-Thể tích đào đất thiết kế",
+            "value": null
+          },
+          {
+            "name": "308-Thể tích đắp đất thiết kế",
+            "value": null
+          },
+          {
+            "name": "309-Lớp bê tông bảo vệ",
+            "value": null
+          }
+        ]
+      },
+      {
+        "name": "THAM SỐ VẬT LIỆU-NỘI LỰC",
+        "properties": [
+          {
+            "name": "401-Cường độ bê tông thiết kế (MPa)",
+            "value": null
+          },
+          {
+            "name": "402-Vật liệu thiết kế",
+            "value": null
+          },
+          {
+            "name": "403-Mô đun đàn hồi vật liệu",
+            "value": null
+          },
+          {
+            "name": "404-Độ chặt vật liệu",
+            "value": null
+          },
+          {
+            "name": "405-Hàm lượng thép",
+            "value": null
+          },
+          {
+            "name": "406-Màu sắc",
+            "value": null
+          }
+        ]
+      },
+      {
+        "name": "Corridor Model Information",
+        "properties": [
+          {
+            "name": "CorridorName",
+            "value": null
+          },
+          {
+            "name": "CorridorDesc",
+            "value": null
+          },
+          {
+            "name": "BaselineName",
+            "value": null
+          },
+          {
+            "name": "HorizontalBaseline",
+            "value": null
+          },
+          {
+            "name": "VerticalBaseline",
+            "value": null
+          },
+          {
+            "name": "RegionName",
+            "value": null
+          }
+        ]
+      },
+      {
+        "name": "Corridor Shape Information",
+        "properties": [
+          {
+            "name": "CodeName",
+            "value": null
+          },
+          {
+            "name": "Side",
+            "value": null
+          },
+          {
+            "name": "PayItem",
+            "value": null
+          },
+          {
+            "name": "ClassificationCode",
+            "value": null
+          },
+          {
+            "name": "AssemblyName",
+            "value": null
+          },
+          {
+            "name": "AssemblyStartStation",
+            "value": null
+          },
+          {
+            "name": "AssemblyEndStation",
+            "value": null
+          },
+          {
+            "name": "Volume",
+            "value": 531.2738066345647
+          }
+        ]
+      },
+      {
+        "name": "IFC-ĐƯỜNG GIAO THÔNG2",
+        "properties": [
+          {
+            "name": "Cấu kiện",
+            "value": "Mặt đường"
+          },
+          {
+            "name": "Vật liệu",
+            "value": "CPDD Dmax25 dày 18cm"
+          },
+          {
+            "name": "Thể tích (m3)",
+            "value": 531.27
+          }
+        ]
+      },
+      {
+        "name": "THAM SỐ ĐỊNH DANH",
+        "properties": [
+          {
+            "name": "101-Mã cấu kiện",
+            "value": "COR"
+          },
+          {
+            "name": "102-Phân loại cấu kiện",
+            "value": "RS"
+          },
+          {
+            "name": "103-Mã định danh theo nhóm Omni",
+            "value": null
+          },
+          {
+            "name": "104-Tên định danh theo nhóm Omni",
+            "value": null
+          },
+          {
+            "name": "105-Mô tả cấu kiện",
+            "value": "Đường giao thông"
+          }
+        ]
+      },
+      {
+        "name": "THAM SỐ ĐỊNH VỊ",
+        "properties": [
+          {
+            "name": "201-Vị trí theo khu vực",
+            "value": "Nút giao Đống Đa-Hoa Lư"
+          },
+          {
+            "name": "202-Vị trí theo dự án",
+            "value": "Tp. Quy Nhơn—Tỉnh Bình Định"
+          },
+          {
+            "name": "203-Tọa độ X thiết kế",
+            "value": null
+          },
+          {
+            "name": "204-Tọa độ Y thiết kế",
+            "value": null
+          },
+          {
+            "name": "205-Cao độ thiết kế",
+            "value": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "expressID": 71461,
+    "type": "IfcBuildingElementProxy",
+    "name": "",
+    "objectType": "",
+    "description": "",
+    "psets": [
+      {
+        "name": "Corridor Identity",
+        "properties": [
+          {
+            "name": "CorridorHandle",
+            "value": null
+          },
+          {
+            "name": "HorizontalBaselineHandle",
+            "value": null
+          },
+          {
+            "name": "VerticalBaselineHandle",
+            "value": null
+          },
+          {
+            "name": "AssemblyHandle",
+            "value": null
+          },
+          {
+            "name": "SubassemblyHandle",
+            "value": null
+          },
+          {
+            "name": "SubassemblyName",
+            "value": null
+          },
+          {
+            "name": "BaselineGuid",
+            "value": null
+          },
+          {
+            "name": "RegionGuid",
+            "value": null
+          },
+          {
+            "name": "OffsetBaselineGuid",
+            "value": null
+          },
+          {
+            "name": "StartStation",
+            "value": null
+          },
+          {
+            "name": "EndStation",
+            "value": null
+          },
+          {
+            "name": "ShapeIndex",
+            "value": null
+          }
+        ]
+      },
+      {
+        "name": "THAM SỐ HÌNH HỌC",
+        "properties": [
+          {
+            "name": "301-Chiều rộng thiết kế",
+            "value": null
+          },
+          {
+            "name": "302-Chiều dài thiết kế",
+            "value": null
+          },
+          {
+            "name": "303-Chiều cao thiết kế",
+            "value": null
+          },
+          {
+            "name": "304-Hình dạng",
+            "value": null
+          },
+          {
+            "name": "305-Diện tích",
+            "value": null
+          },
+          {
+            "name": "306-Thế tích bê tông thiết kế",
+            "value": null
+          },
+          {
+            "name": "307-Thể tích đào đất thiết kế",
+            "value": null
+          },
+          {
+            "name": "308-Thể tích đắp đất thiết kế",
+            "value": null
+          },
+          {
+            "name": "309-Lớp bê tông bảo vệ",
+            "value": null
+          }
+        ]
+      },
+      {
+        "name": "THAM SỐ VẬT LIỆU-NỘI LỰC",
+        "properties": [
+          {
+            "name": "401-Cường độ bê tông thiết kế (MPa)",
+            "value": null
+          },
+          {
+            "name": "402-Vật liệu thiết kế",
+            "value": null
+          },
+          {
+            "name": "403-Mô đun đàn hồi vật liệu",
+            "value": null
+          },
+          {
+            "name": "404-Độ chặt vật liệu",
+            "value": null
+          },
+          {
+            "name": "405-Hàm lượng thép",
+            "value": null
+          },
+          {
+            "name": "406-Màu sắc",
+            "value": null
+          }
+        ]
+      },
+      {
+        "name": "Corridor Model Information",
+        "properties": [
+          {
+            "name": "CorridorName",
+            "value": null
+          },
+          {
+            "name": "CorridorDesc",
+            "value": null
+          },
+          {
+            "name": "BaselineName",
+            "value": null
+          },
+          {
+            "name": "HorizontalBaseline",
+            "value": null
+          },
+          {
+            "name": "VerticalBaseline",
+            "value": null
+          },
+          {
+            "name": "RegionName",
+            "value": null
+          }
+        ]
+      },
+      {
+        "name": "Corridor Shape Information",
+        "properties": [
+          {
+            "name": "CodeName",
+            "value": null
+          },
+          {
+            "name": "Side",
+            "value": null
+          },
+          {
+            "name": "PayItem",
+            "value": null
+          },
+          {
+            "name": "ClassificationCode",
+            "value": null
+          },
+          {
+            "name": "AssemblyName",
+            "value": null
+          },
+          {
+            "name": "AssemblyStartStation",
+            "value": null
+          },
+          {
+            "name": "AssemblyEndStation",
+            "value": null
+          },
+          {
+            "name": "Volume",
+            "value": 1475.7605739849005
+          }
+        ]
+      },
+      {
+        "name": "IFC-ĐƯỜNG GIAO THÔNG2",
+        "properties": [
+          {
+            "name": "Cấu kiện",
+            "value": "Mặt đường"
+          },
+          {
+            "name": "Vật liệu",
+            "value": "Đất K95 dày 50cm"
+          },
+          {
+            "name": "Thể tích (m3)",
+            "value": 1475.76
+          }
+        ]
+      },
+      {
+        "name": "THAM SỐ ĐỊNH DANH",
+        "properties": [
+          {
+            "name": "101-Mã cấu kiện",
+            "value": "COR"
+          },
+          {
+            "name": "102-Phân loại cấu kiện",
+            "value": "RS"
+          },
+          {
+            "name": "103-Mã định danh theo nhóm Omni",
+            "value": null
+          },
+          {
+            "name": "104-Tên định danh theo nhóm Omni",
+            "value": null
+          },
+          {
+            "name": "105-Mô tả cấu kiện",
+            "value": "Đường giao thông"
+          }
+        ]
+      },
+      {
+        "name": "THAM SỐ ĐỊNH VỊ",
+        "properties": [
+          {
+            "name": "201-Vị trí theo khu vực",
+            "value": "Nút giao Đống Đa-Hoa Lư"
+          },
+          {
+            "name": "202-Vị trí theo dự án",
+            "value": "Tp. Quy Nhơn—Tỉnh Bình Định"
+          },
+          {
+            "name": "203-Tọa độ X thiết kế",
+            "value": null
+          },
+          {
+            "name": "204-Tọa độ Y thiết kế",
+            "value": null
+          },
+          {
+            "name": "205-Cao độ thiết kế",
+            "value": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "expressID": 75992,
+    "type": "IfcBuildingElementProxy",
+    "name": "",
+    "objectType": "",
+    "description": "",
+    "psets": [
+      {
+        "name": "Corridor Identity",
+        "properties": [
+          {
+            "name": "CorridorHandle",
+            "value": null
+          },
+          {
+            "name": "HorizontalBaselineHandle",
+            "value": null
+          },
+          {
+            "name": "VerticalBaselineHandle",
+            "value": null
+          },
+          {
+            "name": "AssemblyHandle",
+            "value": null
+          },
+          {
+            "name": "SubassemblyHandle",
+            "value": null
+          },
+          {
+            "name": "SubassemblyName",
+            "value": null
+          },
+          {
+            "name": "BaselineGuid",
+            "value": null
+          },
+          {
+            "name": "RegionGuid",
+            "value": null
+          },
+          {
+            "name": "OffsetBaselineGuid",
+            "value": null
+          },
+          {
+            "name": "StartStation",
+            "value": null
+          },
+          {
+            "name": "EndStation",
+            "value": null
+          },
+          {
+            "name": "ShapeIndex",
+            "value": null
+          }
+        ]
+      },
+      {
+        "name": "THAM SỐ HÌNH HỌC",
+        "properties": [
+          {
+            "name": "301-Chiều rộng thiết kế",
+            "value": null
+          },
+          {
+            "name": "302-Chiều dài thiết kế",
+            "value": null
+          },
+          {
+            "name": "303-Chiều cao thiết kế",
+            "value": null
+          },
+          {
+            "name": "304-Hình dạng",
+            "value": null
+          },
+          {
+            "name": "305-Diện tích",
+            "value": null
+          },
+          {
+            "name": "306-Thế tích bê tông thiết kế",
+            "value": null
+          },
+          {
+            "name": "307-Thể tích đào đất thiết kế",
+            "value": null
+          },
+          {
+            "name": "308-Thể tích đắp đất thiết kế",
+            "value": null
+          },
+          {
+            "name": "309-Lớp bê tông bảo vệ",
+            "value": null
+          }
+        ]
+      },
+      {
+        "name": "THAM SỐ VẬT LIỆU-NỘI LỰC",
+        "properties": [
+          {
+            "name": "401-Cường độ bê tông thiết kế (MPa)",
+            "value": null
+          },
+          {
+            "name": "402-Vật liệu thiết kế",
+            "value": null
+          },
+          {
+            "name": "403-Mô đun đàn hồi vật liệu",
+            "value": null
+          },
+          {
+            "name": "404-Độ chặt vật liệu",
+            "value": null
+          },
+          {
+            "name": "405-Hàm lượng thép",
+            "value": null
+          },
+          {
+            "name": "406-Màu sắc",
+            "value": null
+          }
+        ]
+      },
+      {
+        "name": "Corridor Model Information",
+        "properties": [
+          {
+            "name": "CorridorName",
+            "value": null
+          },
+          {
+            "name": "CorridorDesc",
+            "value": null
+          },
+          {
+            "name": "BaselineName",
+            "value": null
+          },
+          {
+            "name": "HorizontalBaseline",
+            "value": null
+          },
+          {
+            "name": "VerticalBaseline",
+            "value": null
+          },
+          {
+            "name": "RegionName",
+            "value": null
+          }
+        ]
+      },
+      {
+        "name": "Corridor Shape Information",
+        "properties": [
+          {
+            "name": "CodeName",
+            "value": null
+          },
+          {
+            "name": "Side",
+            "value": null
+          },
+          {
+            "name": "PayItem",
+            "value": null
+          },
+          {
+            "name": "ClassificationCode",
+            "value": null
+          },
+          {
+            "name": "AssemblyName",
+            "value": null
+          },
+          {
+            "name": "AssemblyStartStation",
+            "value": null
+          },
+          {
+            "name": "AssemblyEndStation",
+            "value": null
+          },
+          {
+            "name": "Volume",
+            "value": 170.5108448548551
+          }
+        ]
+      },
+      {
+        "name": "IFC-ĐƯỜNG GIAO THÔNG2",
+        "properties": [
+          {
+            "name": "Cấu kiện",
+            "value": "Vỉa hè"
+          },
+          {
+            "name": "Vật liệu",
+            "value": "Đất trồng cỏ dày 20cm"
+          },
+          {
+            "name": "Thể tích (m3)",
+            "value": 170.51
+          }
+        ]
+      },
+      {
+        "name": "THAM SỐ ĐỊNH DANH",
+        "properties": [
+          {
+            "name": "101-Mã cấu kiện",
+            "value": "COR"
+          },
+          {
+            "name": "102-Phân loại cấu kiện",
+            "value": "RS"
+          },
+          {
+            "name": "103-Mã định danh theo nhóm Omni",
+            "value": null
+          },
+          {
+            "name": "104-Tên định danh theo nhóm Omni",
+            "value": null
+          },
+          {
+            "name": "105-Mô tả cấu kiện",
+            "value": "Đường giao thông"
+          }
+        ]
+      },
+      {
+        "name": "THAM SỐ ĐỊNH VỊ",
+        "properties": [
+          {
+            "name": "201-Vị trí theo khu vực",
+            "value": "Nút giao Đống Đa-Hoa Lư"
+          },
+          {
+            "name": "202-Vị trí theo dự án",
+            "value": "Tp. Quy Nhơn—Tỉnh Bình Định"
+          },
+          {
+            "name": "203-Tọa độ X thiết kế",
+            "value": null
+          },
+          {
+            "name": "204-Tọa độ Y thiết kế",
+            "value": null
+          },
+          {
+            "name": "205-Cao độ thiết kế",
+            "value": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "expressID": 76407,
+    "type": "IfcBuildingElementProxy",
+    "name": "",
+    "objectType": "",
+    "description": "",
+    "psets": [
+      {
+        "name": "Corridor Identity",
+        "properties": [
+          {
+            "name": "CorridorHandle",
+            "value": null
+          },
+          {
+            "name": "HorizontalBaselineHandle",
+            "value": null
+          },
+          {
+            "name": "VerticalBaselineHandle",
+            "value": null
+          },
+          {
+            "name": "AssemblyHandle",
+            "value": null
+          },
+          {
+            "name": "SubassemblyHandle",
+            "value": null
+          },
+          {
+            "name": "SubassemblyName",
+            "value": null
+          },
+          {
+            "name": "BaselineGuid",
+            "value": null
+          },
+          {
+            "name": "RegionGuid",
+            "value": null
+          },
+          {
+            "name": "OffsetBaselineGuid",
+            "value": null
+          },
+          {
+            "name": "StartStation",
+            "value": null
+          },
+          {
+            "name": "EndStation",
+            "value": null
+          },
+          {
+            "name": "ShapeIndex",
+            "value": null
+          }
+        ]
+      },
+      {
+        "name": "THAM SỐ HÌNH HỌC",
+        "properties": [
+          {
+            "name": "301-Chiều rộng thiết kế",
+            "value": null
+          },
+          {
+            "name": "302-Chiều dài thiết kế",
+            "value": null
+          },
+          {
+            "name": "303-Chiều cao thiết kế",
+            "value": null
+          },
+          {
+            "name": "304-Hình dạng",
+            "value": null
+          },
+          {
+            "name": "305-Diện tích",
+            "value": null
+          },
+          {
+            "name": "306-Thế tích bê tông thiết kế",
+            "value": null
+          },
+          {
+            "name": "307-Thể tích đào đất thiết kế",
+            "value": null
+          },
+          {
+            "name": "308-Thể tích đắp đất thiết kế",
+            "value": null
+          },
+          {
+            "name": "309-Lớp bê tông bảo vệ",
+            "value": null
+          }
+        ]
+      },
+      {
+        "name": "THAM SỐ VẬT LIỆU-NỘI LỰC",
+        "properties": [
+          {
+            "name": "401-Cường độ bê tông thiết kế (MPa)",
+            "value": null
+          },
+          {
+            "name": "402-Vật liệu thiết kế",
+            "value": null
+          },
+          {
+            "name": "403-Mô đun đàn hồi vật liệu",
+            "value": null
+          },
+          {
+            "name": "404-Độ chặt vật liệu",
+            "value": null
+          },
+          {
+            "name": "405-Hàm lượng thép",
+            "value": null
+          },
+          {
+            "name": "406-Màu sắc",
+            "value": null
+          }
+        ]
+      },
+      {
+        "name": "Corridor Model Information",
+        "properties": [
+          {
+            "name": "CorridorName",
+            "value": null
+          },
+          {
+            "name": "CorridorDesc",
+            "value": null
+          },
+          {
+            "name": "BaselineName",
+            "value": null
+          },
+          {
+            "name": "HorizontalBaseline",
+            "value": null
+          },
+          {
+            "name": "VerticalBaseline",
+            "value": null
+          },
+          {
+            "name": "RegionName",
+            "value": null
+          }
+        ]
+      },
+      {
+        "name": "Corridor Shape Information",
+        "properties": [
+          {
+            "name": "CodeName",
+            "value": null
+          },
+          {
+            "name": "Side",
+            "value": null
+          },
+          {
+            "name": "PayItem",
+            "value": null
+          },
+          {
+            "name": "ClassificationCode",
+            "value": null
+          },
+          {
+            "name": "AssemblyName",
+            "value": null
+          },
+          {
+            "name": "AssemblyStartStation",
+            "value": null
+          },
+          {
+            "name": "AssemblyEndStation",
+            "value": null
+          },
+          {
+            "name": "Volume",
+            "value": 0.3082320678527982
+          }
+        ]
+      },
+      {
+        "name": "IFC-ĐƯỜNG GIAO THÔNG2",
+        "properties": [
+          {
+            "name": "Cấu kiện",
+            "value": "Vỉa hè"
+          },
+          {
+            "name": "Vật liệu",
+            "value": "Đá Granit"
+          },
+          {
+            "name": "Thể tích (m3)",
+            "value": 0.31
+          }
+        ]
+      },
+      {
+        "name": "THAM SỐ ĐỊNH DANH",
+        "properties": [
+          {
+            "name": "101-Mã cấu kiện",
+            "value": "COR"
+          },
+          {
+            "name": "102-Phân loại cấu kiện",
+            "value": "RS"
+          },
+          {
+            "name": "103-Mã định danh theo nhóm Omni",
+            "value": null
+          },
+          {
+            "name": "104-Tên định danh theo nhóm Omni",
+            "value": null
+          },
+          {
+            "name": "105-Mô tả cấu kiện",
+            "value": "Đường giao thông"
+          }
+        ]
+      },
+      {
+        "name": "THAM SỐ ĐỊNH VỊ",
+        "properties": [
+          {
+            "name": "201-Vị trí theo khu vực",
+            "value": "Nút giao Đống Đa-Hoa Lư"
+          },
+          {
+            "name": "202-Vị trí theo dự án",
+            "value": "Tp. Quy Nhơn—Tỉnh Bình Định"
+          },
+          {
+            "name": "203-Tọa độ X thiết kế",
+            "value": null
+          },
+          {
+            "name": "204-Tọa độ Y thiết kế",
+            "value": null
+          },
+          {
+            "name": "205-Cao độ thiết kế",
+            "value": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "expressID": 76581,
+    "type": "IfcBuildingElementProxy",
+    "name": "",
+    "objectType": "",
+    "description": "",
+    "psets": [
+      {
+        "name": "Corridor Identity",
+        "properties": [
+          {
+            "name": "CorridorHandle",
+            "value": null
+          },
+          {
+            "name": "HorizontalBaselineHandle",
+            "value": null
+          },
+          {
+            "name": "VerticalBaselineHandle",
+            "value": null
+          },
+          {
+            "name": "AssemblyHandle",
+            "value": null
+          },
+          {
+            "name": "SubassemblyHandle",
+            "value": null
+          },
+          {
+            "name": "SubassemblyName",
+            "value": null
+          },
+          {
+            "name": "BaselineGuid",
+            "value": null
+          },
+          {
+            "name": "RegionGuid",
+            "value": null
+          },
+          {
+            "name": "OffsetBaselineGuid",
+            "value": null
+          },
+          {
+            "name": "StartStation",
+            "value": null
+          },
+          {
+            "name": "EndStation",
+            "value": null
+          },
+          {
+            "name": "ShapeIndex",
+            "value": null
+          }
+        ]
+      },
+      {
+        "name": "THAM SỐ HÌNH HỌC",
+        "properties": [
+          {
+            "name": "301-Chiều rộng thiết kế",
+            "value": null
+          },
+          {
+            "name": "302-Chiều dài thiết kế",
+            "value": null
+          },
+          {
+            "name": "303-Chiều cao thiết kế",
+            "value": null
+          },
+          {
+            "name": "304-Hình dạng",
+            "value": null
+          },
+          {
+            "name": "305-Diện tích",
+            "value": null
+          },
+          {
+            "name": "306-Thế tích bê tông thiết kế",
+            "value": null
+          },
+          {
+            "name": "307-Thể tích đào đất thiết kế",
+            "value": null
+          },
+          {
+            "name": "308-Thể tích đắp đất thiết kế",
+            "value": null
+          },
+          {
+            "name": "309-Lớp bê tông bảo vệ",
+            "value": null
+          }
+        ]
+      },
+      {
+        "name": "THAM SỐ VẬT LIỆU-NỘI LỰC",
+        "properties": [
+          {
+            "name": "401-Cường độ bê tông thiết kế (MPa)",
+            "value": null
+          },
+          {
+            "name": "402-Vật liệu thiết kế",
+            "value": null
+          },
+          {
+            "name": "403-Mô đun đàn hồi vật liệu",
+            "value": null
+          },
+          {
+            "name": "404-Độ chặt vật liệu",
+            "value": null
+          },
+          {
+            "name": "405-Hàm lượng thép",
+            "value": null
+          },
+          {
+            "name": "406-Màu sắc",
+            "value": null
+          }
+        ]
+      },
+      {
+        "name": "Corridor Model Information",
+        "properties": [
+          {
+            "name": "CorridorName",
+            "value": null
+          },
+          {
+            "name": "CorridorDesc",
+            "value": null
+          },
+          {
+            "name": "BaselineName",
+            "value": null
+          },
+          {
+            "name": "HorizontalBaseline",
+            "value": null
+          },
+          {
+            "name": "VerticalBaseline",
+            "value": null
+          },
+          {
+            "name": "RegionName",
+            "value": null
+          }
+        ]
+      },
+      {
+        "name": "Corridor Shape Information",
+        "properties": [
+          {
+            "name": "CodeName",
+            "value": null
+          },
+          {
+            "name": "Side",
+            "value": null
+          },
+          {
+            "name": "PayItem",
+            "value": null
+          },
+          {
+            "name": "ClassificationCode",
+            "value": null
+          },
+          {
+            "name": "AssemblyName",
+            "value": null
+          },
+          {
+            "name": "AssemblyStartStation",
+            "value": null
+          },
+          {
+            "name": "AssemblyEndStation",
+            "value": null
+          },
+          {
+            "name": "Volume",
+            "value": 0.20548804523520045
+          }
+        ]
+      },
+      {
+        "name": "IFC-ĐƯỜNG GIAO THÔNG2",
+        "properties": [
+          {
+            "name": "Cấu kiện",
+            "value": "Vỉa hè"
+          },
+          {
+            "name": "Vật liệu",
+            "value": "Vữa VXM 2cm"
+          },
+          {
+            "name": "Thể tích (m3)",
+            "value": 0.21
+          }
+        ]
+      },
+      {
+        "name": "THAM SỐ ĐỊNH DANH",
+        "properties": [
+          {
+            "name": "101-Mã cấu kiện",
+            "value": "COR"
+          },
+          {
+            "name": "102-Phân loại cấu kiện",
+            "value": "RS"
+          },
+          {
+            "name": "103-Mã định danh theo nhóm Omni",
+            "value": null
+          },
+          {
+            "name": "104-Tên định danh theo nhóm Omni",
+            "value": null
+          },
+          {
+            "name": "105-Mô tả cấu kiện",
+            "value": "Đường giao thông"
+          }
+        ]
+      },
+      {
+        "name": "THAM SỐ ĐỊNH VỊ",
+        "properties": [
+          {
+            "name": "201-Vị trí theo khu vực",
+            "value": "Nút giao Đống Đa-Hoa Lư"
+          },
+          {
+            "name": "202-Vị trí theo dự án",
+            "value": "Tp. Quy Nhơn—Tỉnh Bình Định"
+          },
+          {
+            "name": "203-Tọa độ X thiết kế",
+            "value": null
+          },
+          {
+            "name": "204-Tọa độ Y thiết kế",
+            "value": null
+          },
+          {
+            "name": "205-Cao độ thiết kế",
+            "value": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "expressID": 76755,
+    "type": "IfcBuildingElementProxy",
+    "name": "",
+    "objectType": "",
+    "description": "",
+    "psets": [
+      {
+        "name": "Corridor Identity",
+        "properties": [
+          {
+            "name": "CorridorHandle",
+            "value": null
+          },
+          {
+            "name": "HorizontalBaselineHandle",
+            "value": null
+          },
+          {
+            "name": "VerticalBaselineHandle",
+            "value": null
+          },
+          {
+            "name": "AssemblyHandle",
+            "value": null
+          },
+          {
+            "name": "SubassemblyHandle",
+            "value": null
+          },
+          {
+            "name": "SubassemblyName",
+            "value": null
+          },
+          {
+            "name": "BaselineGuid",
+            "value": null
+          },
+          {
+            "name": "RegionGuid",
+            "value": null
+          },
+          {
+            "name": "OffsetBaselineGuid",
+            "value": null
+          },
+          {
+            "name": "StartStation",
+            "value": null
+          },
+          {
+            "name": "EndStation",
+            "value": null
+          },
+          {
+            "name": "ShapeIndex",
+            "value": null
+          }
+        ]
+      },
+      {
+        "name": "THAM SỐ HÌNH HỌC",
+        "properties": [
+          {
+            "name": "301-Chiều rộng thiết kế",
+            "value": null
+          },
+          {
+            "name": "302-Chiều dài thiết kế",
+            "value": null
+          },
+          {
+            "name": "303-Chiều cao thiết kế",
+            "value": null
+          },
+          {
+            "name": "304-Hình dạng",
+            "value": null
+          },
+          {
+            "name": "305-Diện tích",
+            "value": null
+          },
+          {
+            "name": "306-Thế tích bê tông thiết kế",
+            "value": null
+          },
+          {
+            "name": "307-Thể tích đào đất thiết kế",
+            "value": null
+          },
+          {
+            "name": "308-Thể tích đắp đất thiết kế",
+            "value": null
+          },
+          {
+            "name": "309-Lớp bê tông bảo vệ",
+            "value": null
+          }
+        ]
+      },
+      {
+        "name": "THAM SỐ VẬT LIỆU-NỘI LỰC",
+        "properties": [
+          {
+            "name": "401-Cường độ bê tông thiết kế (MPa)",
+            "value": null
+          },
+          {
+            "name": "402-Vật liệu thiết kế",
+            "value": null
+          },
+          {
+            "name": "403-Mô đun đàn hồi vật liệu",
+            "value": null
+          },
+          {
+            "name": "404-Độ chặt vật liệu",
+            "value": null
+          },
+          {
+            "name": "405-Hàm lượng thép",
+            "value": null
+          },
+          {
+            "name": "406-Màu sắc",
+            "value": null
+          }
+        ]
+      },
+      {
+        "name": "Corridor Model Information",
+        "properties": [
+          {
+            "name": "CorridorName",
+            "value": null
+          },
+          {
+            "name": "CorridorDesc",
+            "value": null
+          },
+          {
+            "name": "BaselineName",
+            "value": null
+          },
+          {
+            "name": "HorizontalBaseline",
+            "value": null
+          },
+          {
+            "name": "VerticalBaseline",
+            "value": null
+          },
+          {
+            "name": "RegionName",
+            "value": null
+          }
+        ]
+      },
+      {
+        "name": "Corridor Shape Information",
+        "properties": [
+          {
+            "name": "CodeName",
+            "value": null
+          },
+          {
+            "name": "Side",
+            "value": null
+          },
+          {
+            "name": "PayItem",
+            "value": null
+          },
+          {
+            "name": "ClassificationCode",
+            "value": null
+          },
+          {
+            "name": "AssemblyName",
+            "value": null
+          },
+          {
+            "name": "AssemblyStartStation",
+            "value": null
+          },
+          {
+            "name": "AssemblyEndStation",
+            "value": null
+          },
+          {
+            "name": "Volume",
+            "value": 0.8219521809408015
+          }
+        ]
+      },
+      {
+        "name": "IFC-ĐƯỜNG GIAO THÔNG2",
+        "properties": [
+          {
+            "name": "Cấu kiện",
+            "value": "Vỉa hè"
+          },
+          {
+            "name": "Vật liệu",
+            "value": "BTXM"
+          },
+          {
+            "name": "Thể tích (m3)",
+            "value": 0.82
+          }
+        ]
+      },
+      {
+        "name": "THAM SỐ ĐỊNH DANH",
+        "properties": [
+          {
+            "name": "101-Mã cấu kiện",
+            "value": "COR"
+          },
+          {
+            "name": "102-Phân loại cấu kiện",
+            "value": "RS"
+          },
+          {
+            "name": "103-Mã định danh theo nhóm Omni",
+            "value": null
+          },
+          {
+            "name": "104-Tên định danh theo nhóm Omni",
+            "value": null
+          },
+          {
+            "name": "105-Mô tả cấu kiện",
+            "value": "Đường giao thông"
+          }
+        ]
+      },
+      {
+        "name": "THAM SỐ ĐỊNH VỊ",
+        "properties": [
+          {
+            "name": "201-Vị trí theo khu vực",
+            "value": "Nút giao Đống Đa-Hoa Lư"
+          },
+          {
+            "name": "202-Vị trí theo dự án",
+            "value": "Tp. Quy Nhơn—Tỉnh Bình Định"
+          },
+          {
+            "name": "203-Tọa độ X thiết kế",
+            "value": null
+          },
+          {
+            "name": "204-Tọa độ Y thiết kế",
+            "value": null
+          },
+          {
+            "name": "205-Cao độ thiết kế",
+            "value": null
+          }
+        ]
+      }
+    ]
+  }
+]

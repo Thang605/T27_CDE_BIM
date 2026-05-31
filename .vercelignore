@@ -1,0 +1,58 @@
+# Dependencies — never upload, Vercel runs npm ci
+node_modules/
+.pnp
+.pnp.js
+
+# Build artifacts (Vercel builds them on its own servers)
+dist/
+build/
+client/dist/
+server/dist/
+*.tsbuildinfo
+
+# Environment secrets
+.env
+.env.local
+.env.production
+server/.env
+
+# Dev tooling
+.vscode/
+.idea/
+.gemini/
+.agents/
+.claude/
+e2e/
+client/src/tests/
+server/src/tests/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+npm-debug.log*
+
+# Local database
+prisma/migrations/
+prisma/*.db
+*.db
+
+# Large runtime / data directories — not needed by serverless function
+uploads/
+fragments/
+INPUT/
+INPUT 2/
+
+# IFC model files — too large for Vercel (234MB+), serve via CDN or blob storage
+*.ifc
+client/public/sample.ifc
+client/public/small.ifc
+
+# WebAssembly files in public — Vite bundles these separately, exclude from upload
+client/public/wasm/
+client/public/web-ifc*.wasm
+
+# Git
+.git/

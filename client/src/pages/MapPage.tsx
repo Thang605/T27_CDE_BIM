@@ -87,9 +87,13 @@ export default function MapPage() {
   const [mapLoaded, setMapLoaded] = useState(false)
   const [loadError, setLoadError] = useState(false)
   const [selectedProject, setSelectedProject] = useState<any | null>(null)
+  const [mapTheme, setMapTheme] = useState<'dark' | 'light'>(() => 
+    (localStorage.getItem('mapTheme') as 'dark' | 'light') || 'dark'
+  )
   
   const mapContainerRef = useRef<HTMLDivElement>(null)
   const mapRef = useRef<any>(null)
+  const tileLayerRef = useRef<any>(null)
   const markersRef = useRef<any[]>([])
   const navigate = useNavigate()
 
@@ -140,15 +144,34 @@ export default function MapPage() {
     // Center map on Da Nang [16.0544, 108.2022] as default
     const map = L.map(mapContainerRef.current).setView([16.0544, 108.2022], 6);
     mapRef.current = map;
+  }, [mapLoaded]);
 
-    // Dark styled tile layer
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
+  // Handle Tile Layer Updates (Theme Toggle)
+  useEffect(() => {
+    if (!mapRef.current || !mapLoaded) return;
+    const L = (window as any).L;
+    if (!L) return;
+
+    // Remove old tile layer if exists
+    if (tileLayerRef.current) {
+      tileLayerRef.current.remove();
+    }
+
+    const tileUrl = mapTheme === 'dark'
+      ? 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png'
+      : 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png';
+
+    const attribution = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>';
+
+    const tileLayer = L.tileLayer(tileUrl, {
+      attribution,
       subdomains: 'abcd',
       maxZoom: 20
-    }).addTo(map);
+    }).addTo(mapRef.current);
 
-  }, [mapLoaded]);
+    tileLayerRef.current = tileLayer;
+    localStorage.setItem('mapTheme', mapTheme);
+  }, [mapTheme, mapLoaded]);
 
   // Handle markers rendering
   useEffect(() => {
@@ -251,7 +274,14 @@ export default function MapPage() {
             {loadError ? 'OFFLINE (SVG)' : 'ONLINE'}
           </span>
         </h1>
-        <div className="topbar-actions">
+        <div className="topbar-actions" style={{ display: 'flex', gap: 10 }}>
+          <button 
+            className="btn btn-secondary btn-sm"
+            onClick={() => setMapTheme(prev => prev === 'dark' ? 'light' : 'dark')}
+            title={mapTheme === 'dark' ? 'Chuyển sang bản đồ sáng' : 'Chuyển sang bản đồ tối'}
+          >
+            {mapTheme === 'dark' ? '☀️ Bản đồ sáng' : '🌙 Bản đồ tối'}
+          </button>
           <button className="btn btn-secondary btn-sm" onClick={fetchProjects}>
             <RefreshCw size={14} style={{ marginRight: 4 }} /> Tải lại
           </button>
