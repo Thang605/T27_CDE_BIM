@@ -257,7 +257,7 @@ export default function ProjectsPage() {
                 </div>
               )}
               <div style={{ marginBottom: 16 }}><label className="form-label">Tên dự án *</label><input name="name" required placeholder="VD: Khu đô thị Sunrise - Phase 2" className="form-input" /></div>
-              <div style={{ marginBottom: 16 }}><label className="form-label">Mã dự án *</label><input name="code" required placeholder="VD: PRJ02" className="form-input" style={{ textTransform: 'uppercase' }} pattern="[A-Za-z0-9]+" /></div>
+              <div style={{ marginBottom: 16 }}><label className="form-label">Mã dự án *</label><input name="code" required placeholder="VD: PRJ02" className="form-input" style={{ textTransform: 'uppercase' }} pattern="[A-Za-z0-9_]+" /></div>
               <div style={{ marginBottom: 20 }}><label className="form-label">Mô tả</label><textarea name="description" rows={3} placeholder="Mô tả ngắn gọn về dự án..." className="form-input" style={{ resize: 'vertical' }} /></div>
               <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
                 <button type="button" className="btn btn-secondary btn-sm" onClick={() => setShowCreate(false)}>Hủy</button>

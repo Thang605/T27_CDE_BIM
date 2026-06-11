@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { authMiddleware, requirePermission, type AuthRequest } from '../middleware/auth.middleware.js';
-import { namingService } from '../services/naming.service.js';
+import { namingService, isSuitabilityValidForStatus, SUITABILITY_BY_STATUS } from '../services/naming.service.js';
 import { fragmentService } from '../services/fragment-converter.service.js';
 import { workflowService } from '../services/workflow.service.js';
 import { auditService } from '../services/audit.service.js';
@@ -13,7 +13,9 @@ import path from 'path';
 import fs from 'fs/promises';
 
 
-const UPLOADS_DIR = path.resolve(process.cwd(), 'uploads/documents');
+const UPLOADS_DIR = process.env.VERCEL
+  ? '/tmp/uploads/documents'
+  : path.resolve(process.cwd(), 'uploads/documents');
 
 // Configure multer for file storage
 const storage = multer.diskStorage({
@@ -209,6 +211,10 @@ documentRouter.post('/upload', requirePermission('document:upload') as any, uplo
       return;
     }
 
+    // ISO 19650 naming check — non-compliant files go to the holding area
+    // instead of being rejected (bulk uploads keep their original names)
+    const namingCompliant = namingService.validate(nameCode).valid;
+
     // Rename file to ISO 19650 name
     const ext = path.extname(file.originalname);
     const newFilename = `${nameCode}${ext}`;
@@ -240,6 +246,8 @@ documentRouter.post('/upload', requirePermission('document:upload') as any, uplo
         uploaderId: req.user!.userId,
         revision: 'P01.01',
         status: 'WIP',
+        suitabilityCode: 'S0',
+        namingCompliant,
       },
     });
 
@@ -319,6 +327,7 @@ documentRouter.get('/:id/download', async (req: AuthRequest, res) => {
 const statusUpdateSchema = z.object({
   status: z.enum(['WIP', 'PENDING', 'APPROVED', 'PUBLISHED', 'REJECTED', 'ARCHIVED']),
   reason: z.string().optional(),
+  suitabilityCode: z.string().max(4).optional(),
 });
 
 documentRouter.patch('/:id/status', async (req: AuthRequest, res) => {
@@ -329,7 +338,7 @@ documentRouter.patch('/:id/status', async (req: AuthRequest, res) => {
       res.status(400).json({ error: 'Invalid status', details: parsed.error.flatten() });
       return;
     }
-    const { status, reason } = parsed.data;
+    const { status, reason, suitabilityCode } = parsed.data;
 
     // Retrieve document to check its project ID
     const doc = await prisma.document.findUnique({ where: { id }, select: { nameCode: true, uploaderId: true, projectId: true } });
@@ -366,7 +375,7 @@ documentRouter.patch('/:id/status', async (req: AuthRequest, res) => {
     // Use workflow service for proper state validation + side effects
     let document;
     if (status === 'APPROVED') {
-      document = await workflowService.approveDocument(id, req.user!.userId);
+      document = await workflowService.approveDocument(id, req.user!.userId, suitabilityCode);
       await auditService.logDocumentApprove(req.user!.userId, id, doc?.nameCode || '');
       if (doc) notificationService.notifyDocumentApproved(req.user!.userId, { id, nameCode: doc.nameCode, uploaderId: doc.uploaderId });
     } else if (status === 'REJECTED') {
@@ -376,16 +385,98 @@ documentRouter.patch('/:id/status', async (req: AuthRequest, res) => {
     } else if (status === 'PENDING') {
       document = await workflowService.submitForReview(id, req.user!.userId);
     } else if (status === 'PUBLISHED') {
-      document = await workflowService.publishDocument(id);
+      document = await workflowService.publishDocument(id, suitabilityCode);
     } else if (status === 'ARCHIVED') {
       document = await workflowService.archiveDocument(id, req.user!.userId);
       await auditService.logDocumentArchive(req.user!.userId, id, doc?.nameCode || '');
     } else {
       // Direct update for WIP
-      document = await prisma.document.update({ where: { id }, data: { status } });
+      document = await prisma.document.update({ where: { id }, data: { status, suitabilityCode: 'S0' } });
     }
 
     res.json(document);
+  } catch (err: any) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+// PATCH /api/documents/:id/suitability - Change suitability code within current state
+documentRouter.patch('/:id/suitability', async (req: AuthRequest, res) => {
+  try {
+    const id = req.params.id as string;
+    const code = String(req.body?.suitabilityCode || '');
+
+    if (!['ADMIN', 'BIM_MANAGER'].includes(req.user!.role)) {
+      res.status(403).json({ error: 'Chỉ BIM Manager hoặc Admin được đổi suitability code' });
+      return;
+    }
+
+    const doc = await prisma.document.findUnique({ where: { id }, select: { status: true, projectId: true } });
+    if (!doc) { res.status(404).json({ error: 'Document not found' }); return; }
+
+    if (!isSuitabilityValidForStatus(code, doc.status)) {
+      res.status(400).json({
+        error: `Suitability code ${code} không hợp lệ cho trạng thái ${doc.status}`,
+        allowed: SUITABILITY_BY_STATUS[doc.status] || [],
+      });
+      return;
+    }
+
+    const updated = await prisma.document.update({ where: { id }, data: { suitabilityCode: code } });
+    res.json(updated);
+  } catch (err: any) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+// PATCH /api/documents/:id/rename - Normalize name to ISO 19650 (exit holding area)
+documentRouter.patch('/:id/rename', requirePermission('document:edit') as any, async (req: AuthRequest, res) => {
+  try {
+    const id = req.params.id as string;
+    const nameCode = String(req.body?.nameCode || '').trim().toUpperCase();
+
+    const validation = namingService.validate(nameCode);
+    if (!validation.valid) {
+      res.status(400).json({ error: 'Tên chưa đạt chuẩn ISO 19650', details: validation.errors });
+      return;
+    }
+
+    const doc = await prisma.document.findUnique({ where: { id } });
+    if (!doc) { res.status(404).json({ error: 'Document not found' }); return; }
+
+    const duplicate = await prisma.document.findUnique({
+      where: { projectId_nameCode: { projectId: doc.projectId, nameCode } },
+    });
+    if (duplicate && duplicate.id !== id) {
+      res.status(409).json({ error: `Mã ${nameCode} đã tồn tại trong dự án` });
+      return;
+    }
+
+    // Rename the file on disk to match the new code
+    let newFilePath = doc.filePath;
+    if (doc.filePath) {
+      const ext = path.extname(doc.filePath);
+      const candidate = path.join(UPLOADS_DIR, `${nameCode}${ext}`);
+      try {
+        await fs.rename(doc.filePath, candidate);
+        newFilePath = candidate;
+      } catch {
+        // Keep old path if the physical rename fails — DB rename still applies
+      }
+    }
+
+    const updated = await prisma.document.update({
+      where: { id },
+      data: { nameCode, namingCompliant: true, filePath: newFilePath },
+    });
+    auditService.logAction({
+      userId: req.user!.userId,
+      action: 'RENAME',
+      entity: 'document',
+      entityId: id,
+      details: { from: doc.nameCode, to: nameCode },
+    });
+    res.json(updated);
   } catch (err: any) {
     res.status(400).json({ error: err.message });
   }
@@ -423,6 +514,7 @@ documentRouter.post('/:id/revise', requirePermission('document:edit') as any, as
         driveFileId,
         fileSize: BigInt(fileSize || 0),
         status: 'WIP', // Reset to WIP on new revision
+        suitabilityCode: 'S0',
       },
     });
 

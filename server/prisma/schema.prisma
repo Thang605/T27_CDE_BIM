@@ -12,8 +12,8 @@ generator client {
 datasource db {
   // SQLite for local dev — swap to "postgresql" when deploying (set DATABASE_URL
   // to a Neon / Supabase / Railway connection string in the Vercel dashboard).
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
+  provider = "sqlite"
+  url      = "file:./dev.db"
 }
 
 // ============================
@@ -190,6 +190,10 @@ model Document {
   // Version control
   revision      String         @default("P01.01")    // Current revision
   status        DocumentStatus @default(WIP)
+
+  // ISO 19650-2 metadata
+  suitabilityCode String?      @default("S0") @map("suitability_code") // S0-S5, A1-A6, CR
+  namingCompliant Boolean      @default(true) @map("naming_compliant") // false = holding area
   
   // Google Drive references
   driveFileId   String?        @map("drive_file_id")

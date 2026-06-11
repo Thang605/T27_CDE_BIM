@@ -10,7 +10,7 @@ const router = Router();
 
 // Temp upload directory
 const upload = multer({
-  dest: path.resolve(process.cwd(), 'uploads/temp'),
+  dest: process.env.VERCEL ? '/tmp/uploads/temp' : path.resolve(process.cwd(), 'uploads/temp'),
   limits: { fileSize: 500 * 1024 * 1024 }, // 500MB max
   fileFilter: (_req, file, cb) => {
     if (file.originalname.toLowerCase().endsWith('.ifc')) {

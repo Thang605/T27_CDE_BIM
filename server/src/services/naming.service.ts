@@ -37,6 +37,37 @@ export const ROLE_CODES: Record<string, string> = {
   P: 'Project Manager',
 };
 
+// ISO 19650-2 suitability codes — what the information container may be used for
+export const SUITABILITY_CODES: Record<string, string> = {
+  S0: 'WIP — Khởi tạo, chưa chia sẻ',
+  S1: 'Shared — Phù hợp để phối hợp (coordination)',
+  S2: 'Shared — Phù hợp để tham khảo thông tin',
+  S3: 'Shared — Phù hợp để soát xét & góp ý',
+  S4: 'Shared — Phù hợp để phê duyệt giai đoạn',
+  S5: 'Shared — Phù hợp để CĐT chấp thuận PIM',
+  A1: 'Published — Được phép thi công (giai đoạn 1)',
+  A2: 'Published — Được phép thi công (giai đoạn 2)',
+  A3: 'Published — Được phép thi công (giai đoạn 3)',
+  A4: 'Published — Được phép thi công (giai đoạn 4)',
+  A5: 'Published — Được phép thi công (giai đoạn 5)',
+  A6: 'Published — Được phép thi công (giai đoạn 6)',
+  CR: 'Published — Hồ sơ hoàn công (as-built)',
+};
+
+// Suitability codes allowed for each workflow state
+export const SUITABILITY_BY_STATUS: Record<string, string[]> = {
+  WIP: ['S0'],
+  REJECTED: ['S0'],
+  PENDING: ['S3'],
+  APPROVED: ['S1', 'S2', 'S3', 'S4', 'S5'],
+  PUBLISHED: ['A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'CR'],
+  ARCHIVED: Object.keys(SUITABILITY_CODES),
+};
+
+export function isSuitabilityValidForStatus(code: string, status: string): boolean {
+  return (SUITABILITY_BY_STATUS[status] || []).includes(code);
+}
+
 // Discipline display names (Vietnamese)
 export const DISCIPLINE_NAMES: Record<Discipline, string> = {
   ARC: 'Kiến trúc',

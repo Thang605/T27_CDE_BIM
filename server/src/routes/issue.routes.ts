@@ -6,6 +6,7 @@ import type { IssueStatus, IssuePriority } from '@prisma/client';
 import { z } from 'zod';
 import { auditService } from '../services/audit.service.js';
 import { notificationService } from '../services/notification.service.js';
+import { bcfService } from '../services/bcf.service.js';
 import multer from 'multer';
 
 export const issueRouter = Router();
@@ -207,6 +208,31 @@ issueRouter.patch('/:id', async (req: AuthRequest, res) => {
     res.json(issue);
   } catch (err: any) {
     res.status(400).json({ error: err.message });
+  }
+});
+
+// GET /api/issues/export-bcf?projectId= - Download BCF 2.1 ZIP with viewpoints + snapshots
+issueRouter.get('/export-bcf', async (req: AuthRequest, res) => {
+  try {
+    const projectId = String(req.query.projectId || '');
+    if (!projectId) { res.status(400).json({ error: 'projectId is required' }); return; }
+
+    const isMember = await prisma.projectMember.findUnique({
+      where: { projectId_userId: { projectId, userId: req.user!.userId } },
+    });
+    if (!isMember) {
+      res.status(403).json({ error: 'Forbidden: You are not a member of this project' });
+      return;
+    }
+
+    const { buffer, totalIssues } = await bcfService.buildBcfZip(projectId);
+    if (totalIssues === 0) { res.status(404).json({ error: 'Dự án chưa có issue nào để export' }); return; }
+
+    res.setHeader('Content-Type', 'application/octet-stream');
+    res.setHeader('Content-Disposition', `attachment; filename="CDE-Issues-${new Date().toISOString().slice(0, 10)}.bcf"`);
+    res.send(buffer);
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
   }
 });
 

@@ -13,7 +13,9 @@ import { fileURLToPath } from 'url';
 
 
 const PROJECT_ROOT = process.cwd();
-const FRAGMENTS_DIR = path.resolve(PROJECT_ROOT, 'fragments');
+const FRAGMENTS_DIR = process.env.VERCEL
+  ? '/tmp/fragments'
+  : path.resolve(PROJECT_ROOT, 'fragments');
 
 function colorKey(r: number, g: number, b: number, a: number): string {
   return `${Math.round(r*100)}_${Math.round(g*100)}_${Math.round(b*100)}_${Math.round(a*100)}`;

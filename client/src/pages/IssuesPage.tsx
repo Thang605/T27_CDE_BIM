@@ -170,9 +170,16 @@ export default function IssuesPage() {
           <button className="btn btn-ghost btn-sm" onClick={fetchIssues} title="Refresh">
             <RefreshCw size={14} />
           </button>
-          <button className="btn btn-secondary btn-sm" onClick={() => {
-            const xml = generateBcfXml(issues)
-            const blob = new Blob([xml], { type: 'application/xml' })
+          <button className="btn btn-secondary btn-sm" onClick={async () => {
+            // BCF 2.1 ZIP from server (with viewpoints + snapshots); plain XML fallback in demo mode
+            let blob: Blob
+            const exportProjectId = localStorage.getItem('activeProjectId') || defaultProjectId
+            try {
+              if (!isLive || !exportProjectId) throw new Error('demo')
+              blob = await issuesApi.exportBcf(exportProjectId)
+            } catch {
+              blob = new Blob([generateBcfXml(issues)], { type: 'application/xml' })
+            }
             const url = URL.createObjectURL(blob)
             const a = document.createElement('a')
             a.href = url

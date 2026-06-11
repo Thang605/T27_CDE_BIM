@@ -25,12 +25,13 @@ export interface TokenPayload {
 
 export const authService = {
   async register(email: string, password: string, name: string, role: UserRole = 'VIEWER') {
-    const existing = await prisma.user.findUnique({ where: { email } });
+    const cleanEmail = email.trim().toLowerCase();
+    const existing = await prisma.user.findUnique({ where: { email: cleanEmail } });
     if (existing) throw new Error('Email already registered');
 
     const passwordHash = await bcrypt.hash(password, 12);
     const user = await prisma.user.create({
-      data: { email, passwordHash, name, role },
+      data: { email: cleanEmail, passwordHash, name, role },
       select: { id: true, email: true, name: true, role: true },
     });
 
@@ -39,7 +40,8 @@ export const authService = {
   },
 
   async login(email: string, password: string) {
-    const user = await prisma.user.findUnique({ where: { email } });
+    const cleanEmail = email.trim().toLowerCase();
+    const user = await prisma.user.findUnique({ where: { email: cleanEmail } });
     if (!user || !user.isActive) throw new Error('Invalid credentials');
 
     const valid = await bcrypt.compare(password, user.passwordHash);

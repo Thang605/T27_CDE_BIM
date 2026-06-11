@@ -1,6 +1,7 @@
 import prisma from '../config/database.js';
 import { googleDriveService, CDE_FOLDERS } from './google-drive.service.js';
 import { emailService } from './email.service.js';
+import { isSuitabilityValidForStatus } from './naming.service.js';
 import type { DocumentStatus } from '@prisma/client';
 
 /**
@@ -21,10 +22,11 @@ export const workflowService = {
 
     if (!doc) throw new Error('Document not found');
     if (doc.status !== 'WIP' && doc.status !== 'REJECTED') throw new Error('Document must be in WIP or REJECTED status to submit for review');
+    if (!doc.namingCompliant) throw new Error('Tài liệu đang ở khu vực chờ (holding area): cần chuẩn hóa tên theo ISO 19650 trước khi gửi duyệt');
 
     return prisma.document.update({
       where: { id: documentId },
-      data: { status: 'PENDING' },
+      data: { status: 'PENDING', suitabilityCode: 'S3' },
     });
   },
 
@@ -32,7 +34,7 @@ export const workflowService = {
    * Approve document (PENDING → APPROVED)
    * Auto-moves file from 01_WIP to 02_SHARED on Google Drive
    */
-  async approveDocument(documentId: string, approverId: string) {
+  async approveDocument(documentId: string, approverId: string, suitabilityCode?: string) {
     const doc = await prisma.document.findUnique({
       where: { id: documentId },
       include: {
@@ -50,10 +52,16 @@ export const workflowService = {
       throw new Error('Only BIM Manager or Admin can approve documents');
     }
 
+    // Resolve suitability: default S1 (shared for coordination)
+    const code = suitabilityCode || 'S1';
+    if (!isSuitabilityValidForStatus(code, 'APPROVED')) {
+      throw new Error(`Suitability code ${code} không hợp lệ cho trạng thái Shared (chọn S1-S5)`);
+    }
+
     // Update status in database
     const updated = await prisma.document.update({
       where: { id: documentId },
-      data: { status: 'APPROVED' },
+      data: { status: 'APPROVED', suitabilityCode: code },
     });
 
     // Move file on Google Drive (if configured)
@@ -90,6 +98,7 @@ export const workflowService = {
       where: { id: documentId },
       data: {
         status: 'REJECTED',
+        suitabilityCode: 'S0',
         description: `Từ chối: ${reason}`,
       },
     });
@@ -98,14 +107,19 @@ export const workflowService = {
   /**
    * Publish document (APPROVED → PUBLISHED)
    */
-  async publishDocument(documentId: string) {
+  async publishDocument(documentId: string, suitabilityCode?: string) {
     const doc = await prisma.document.findUnique({ where: { id: documentId } });
     if (!doc) throw new Error('Document not found');
     if (doc.status !== 'APPROVED') throw new Error('Document must be APPROVED before publishing');
 
+    const code = suitabilityCode || 'A1';
+    if (!isSuitabilityValidForStatus(code, 'PUBLISHED')) {
+      throw new Error(`Suitability code ${code} không hợp lệ cho trạng thái Published (chọn A1-A6, CR)`);
+    }
+
     return prisma.document.update({
       where: { id: documentId },
-      data: { status: 'PUBLISHED' },
+      data: { status: 'PUBLISHED', suitabilityCode: code },
     });
   },
 

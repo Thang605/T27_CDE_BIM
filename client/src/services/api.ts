@@ -112,10 +112,22 @@ export const documentsApi = {
       body: JSON.stringify(data),
     }),
 
-  updateStatus: (id: string, status: string, reason?: string) =>
+  updateStatus: (id: string, status: string, reason?: string, suitabilityCode?: string) =>
     request(`/documents/${id}/status`, {
       method: 'PATCH',
-      body: JSON.stringify({ status, reason }),
+      body: JSON.stringify({ status, reason, suitabilityCode }),
+    }),
+
+  setSuitability: (id: string, suitabilityCode: string) =>
+    request(`/documents/${id}/suitability`, {
+      method: 'PATCH',
+      body: JSON.stringify({ suitabilityCode }),
+    }),
+
+  rename: (id: string, nameCode: string) =>
+    request<any>(`/documents/${id}/rename`, {
+      method: 'PATCH',
+      body: JSON.stringify({ nameCode }),
     }),
 
   getVersions: (id: string) =>
@@ -182,6 +194,18 @@ export const issuesApi = {
 
   getComments: (issueId: string) =>
     request<any[]>(`/issues/${issueId}/comments`),
+
+  exportBcf: async (projectId: string): Promise<Blob> => {
+    const token = getToken();
+    const res = await fetch(`${BASE_URL}/issues/export-bcf?projectId=${encodeURIComponent(projectId)}`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    });
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({ error: 'Export failed' }));
+      throw new Error(data.error || 'Export failed');
+    }
+    return res.blob();
+  },
 
   importBcf: (file: File, projectId: string) => {
     const formData = new FormData();

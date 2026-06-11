@@ -31,6 +31,32 @@ const DISCIPLINE_COLORS: Record<string, string> = {
   ARC: '#3b82f6', STR: '#10b981', MEP: '#f59e0b', ELE: '#8b5cf6',
 }
 
+// ISO 19650-2 suitability codes (mirror of server-side naming.service)
+const SUITABILITY_MAP: Record<string, string> = {
+  S0: 'S0 — Khởi tạo (WIP)',
+  S1: 'S1 — Phối hợp (coordination)',
+  S2: 'S2 — Tham khảo thông tin',
+  S3: 'S3 — Soát xét & góp ý',
+  S4: 'S4 — Phê duyệt giai đoạn',
+  S5: 'S5 — CĐT chấp thuận PIM',
+  A1: 'A1 — Thi công (GĐ1)',
+  A2: 'A2 — Thi công (GĐ2)',
+  A3: 'A3 — Thi công (GĐ3)',
+  A4: 'A4 — Thi công (GĐ4)',
+  A5: 'A5 — Thi công (GĐ5)',
+  A6: 'A6 — Thi công (GĐ6)',
+  CR: 'CR — Hoàn công (as-built)',
+}
+
+const SUITABILITY_BY_STATUS: Record<string, string[]> = {
+  WIP: ['S0'],
+  REJECTED: ['S0'],
+  PENDING: ['S3'],
+  APPROVED: ['S1', 'S2', 'S3', 'S4', 'S5'],
+  PUBLISHED: ['A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'CR'],
+  ARCHIVED: [],
+}
+
 export default function DocumentsPage() {
   const [search, setSearch] = useState('')
   const [filterDiscipline, setFilterDiscipline] = useState('')
@@ -40,7 +66,8 @@ export default function DocumentsPage() {
   const [isLive, setIsLive] = useState(false)
   const [toast, setToast] = useState<{ msg: string; type: 'success' | 'error' } | null>(null)
   const [selectedDoc, setSelectedDoc] = useState<any | null>(null)
-  const [activeTab, setActiveTab] = useState<'WIP' | 'Shared' | 'Published' | 'Archived'>('WIP')
+  const [activeTab, setActiveTab] = useState<'WIP' | 'Shared' | 'Published' | 'Archived' | 'Holding'>('WIP')
+  const [renameInput, setRenameInput] = useState('')
   const navigate = useNavigate()
 
   const user = JSON.parse(localStorage.getItem('user') || '{"name":"Demo User","role":"BIM_MANAGER"}')
@@ -118,9 +145,38 @@ export default function DocumentsPage() {
     }
   }
 
+  const handleSuitabilityChange = async (docId: string, code: string) => {
+    try {
+      await documentsApi.setSuitability(docId, code)
+      showToast(`🏷️ Suitability → ${code}`)
+      setSelectedDoc((prev: any) => prev && prev.id === docId ? { ...prev, suitabilityCode: code } : prev)
+      fetchDocs()
+    } catch (err: any) {
+      showToast(err.message, 'error')
+    }
+  }
+
+  const handleRename = async (docId: string) => {
+    try {
+      const updated = await documentsApi.rename(docId, renameInput)
+      showToast(`✅ Đã chuẩn hóa tên: ${updated.nameCode}`)
+      setSelectedDoc(null)
+      setRenameInput('')
+      fetchDocs()
+    } catch (err: any) {
+      showToast(err.message, 'error')
+    }
+  }
+
+  const isHolding = (d: any) => d.namingCompliant === false
+
   const filtered = docs.filter(d => {
     let matchTab = false
-    if (activeTab === 'WIP') {
+    if (activeTab === 'Holding') {
+      matchTab = isHolding(d)
+    } else if (isHolding(d)) {
+      matchTab = false // non-compliant files live only in the holding tab
+    } else if (activeTab === 'WIP') {
       matchTab = ['WIP', 'PENDING', 'REJECTED'].includes(d.status)
     } else if (activeTab === 'Shared') {
       matchTab = d.status === 'APPROVED'
@@ -163,11 +219,12 @@ export default function DocumentsPage() {
         {/* Folder-like Tabs */}
         <div style={{ display: 'flex', gap: 4, borderBottom: '1px solid var(--border-primary)', marginBottom: 20 }}>
           {[
-            { id: 'WIP', label: 'WIP (Đang làm)', statuses: ['WIP', 'PENDING', 'REJECTED'], count: docs.filter(d => ['WIP', 'PENDING', 'REJECTED'].includes(d.status)).length, color: '#f59e0b', icon: '🔨' },
-            { id: 'Shared', label: 'Shared (Đã duyệt)', statuses: ['APPROVED'], count: docs.filter(d => d.status === 'APPROVED').length, color: '#10b981', icon: '✅' },
-            { id: 'Published', label: 'Published (Xuất bản)', statuses: ['PUBLISHED'], count: docs.filter(d => d.status === 'PUBLISHED').length, color: '#3b82f6', icon: '📤' },
-            { id: 'Archived', label: 'Archived (Lưu trữ)', statuses: ['ARCHIVED'], count: docs.filter(d => d.status === 'ARCHIVED').length, color: '#a855f7', icon: '📁' },
-          ].map(tab => {
+            { id: 'WIP', label: 'WIP (Đang làm)', count: docs.filter(d => !isHolding(d) && ['WIP', 'PENDING', 'REJECTED'].includes(d.status)).length, color: '#f59e0b', icon: '🔨' },
+            { id: 'Shared', label: 'Shared (Đã duyệt)', count: docs.filter(d => !isHolding(d) && d.status === 'APPROVED').length, color: '#10b981', icon: '✅' },
+            { id: 'Published', label: 'Published (Xuất bản)', count: docs.filter(d => !isHolding(d) && d.status === 'PUBLISHED').length, color: '#3b82f6', icon: '📤' },
+            { id: 'Archived', label: 'Archived (Lưu trữ)', count: docs.filter(d => !isHolding(d) && d.status === 'ARCHIVED').length, color: '#a855f7', icon: '📁' },
+            { id: 'Holding', label: 'Holding (Chờ chuẩn hóa)', count: docs.filter(isHolding).length, color: '#ef4444', icon: '⏳' },
+          ].filter(tab => tab.id !== 'Holding' || tab.count > 0).map(tab => {
             const isActive = activeTab === tab.id
             return (
               <button
@@ -254,13 +311,28 @@ export default function DocumentsPage() {
                     </span>
                   </td>
                   <td style={{ fontFamily: 'monospace', fontWeight: 600 }}>{doc.revision}</td>
-                  <td><span className={`badge ${STATUS_MAP[doc.status]?.class}`}>{STATUS_MAP[doc.status]?.label}</span></td>
+                  <td>
+                    <span className={`badge ${STATUS_MAP[doc.status]?.class}`}>{STATUS_MAP[doc.status]?.label}</span>
+                    {doc.suitabilityCode && (
+                      <span title={SUITABILITY_MAP[doc.suitabilityCode] || doc.suitabilityCode} style={{
+                        marginLeft: 6, padding: '2px 6px', borderRadius: 4, fontSize: 10, fontWeight: 700,
+                        fontFamily: 'monospace', background: 'var(--bg-tertiary)', color: 'var(--text-accent)',
+                        border: '1px solid var(--border-primary)', cursor: 'help',
+                      }}>{doc.suitabilityCode}</span>
+                    )}
+                    {isHolding(doc) && (
+                      <span title="Tên file chưa đạt chuẩn ISO 19650 — cần chuẩn hóa" style={{
+                        marginLeft: 6, padding: '2px 6px', borderRadius: 4, fontSize: 10, fontWeight: 700,
+                        background: 'rgba(239,68,68,0.12)', color: '#ef4444', cursor: 'help',
+                      }}>⏳ Chờ chuẩn hóa</span>
+                    )}
+                  </td>
                   <td style={{ fontSize: 13 }}>{typeof doc.uploader === 'string' ? doc.uploader : doc.uploader?.name}</td>
                   <td style={{ fontSize: 13, color: 'var(--text-secondary)' }}>{doc.fileSize ? formatSize(doc.fileSize) : ''}</td>
                   <td style={{ fontSize: 13, color: 'var(--text-secondary)' }}>{(doc.updatedAt || '').slice(0, 10)}</td>
                   <td>
                     <div style={{ display: 'flex', gap: 4 }}>
-                      <button className="btn btn-ghost btn-sm" title="Xem" onClick={() => setSelectedDoc(doc)}><Eye size={14} /></button>
+                      <button className="btn btn-ghost btn-sm" title="Xem" onClick={() => { setSelectedDoc(doc); setRenameInput(doc.nameCode || '') }}><Eye size={14} /></button>
                       {(doc.fileName?.endsWith('.ifc') || doc.docType === 'MO') && (
                         doc.isFragReady ? (
                           <button className="btn btn-ghost btn-sm" title="Xem 3D (Fragment sẵn sàng)" style={{ color: 'var(--color-success)' }}
@@ -275,7 +347,7 @@ export default function DocumentsPage() {
                         )
                       )}
                       <button className="btn btn-ghost btn-sm" title="Download"><Download size={14} /></button>
-                      {userRole === 'ENGINEER' && ['WIP', 'REJECTED'].includes(doc.status) && (
+                      {userRole === 'ENGINEER' && !isHolding(doc) && ['WIP', 'REJECTED'].includes(doc.status) && (
                         <button className="btn btn-ghost btn-sm" title="Gửi duyệt" style={{ color: 'var(--color-primary)' }}
                           onClick={() => handleRequestReview(doc.id, doc.nameCode)}>
                           <Send size={14} />
@@ -343,7 +415,7 @@ export default function DocumentsPage() {
 
             <div style={{ padding: 24 }}>
               {/* Status & Badge */}
-              <div style={{ display: 'flex', gap: 8, marginBottom: 20 }}>
+              <div style={{ display: 'flex', gap: 8, marginBottom: 20, flexWrap: 'wrap' }}>
                 <span className={`badge ${STATUS_MAP[selectedDoc.status]?.class}`}>{STATUS_MAP[selectedDoc.status]?.label}</span>
                 <span style={{ padding: '3px 10px', borderRadius: 4, fontSize: 11, fontWeight: 600, background: `${DISCIPLINE_COLORS[selectedDoc.discipline] || '#666'}20`, color: DISCIPLINE_COLORS[selectedDoc.discipline] || '#666' }}>
                   {selectedDoc.discipline}
@@ -351,7 +423,52 @@ export default function DocumentsPage() {
                 <span style={{ padding: '3px 10px', borderRadius: 4, fontSize: 11, fontWeight: 600, background: 'var(--bg-tertiary)', color: 'var(--text-secondary)' }}>
                   <GitBranch size={10} style={{ marginRight: 4, verticalAlign: 'middle' }} />{selectedDoc.revision}
                 </span>
+                {selectedDoc.suitabilityCode && (
+                  <span title={SUITABILITY_MAP[selectedDoc.suitabilityCode] || ''} style={{ padding: '3px 10px', borderRadius: 4, fontSize: 11, fontWeight: 700, fontFamily: 'monospace', background: 'rgba(59,130,246,0.12)', color: '#3b82f6', cursor: 'help' }}>
+                    {selectedDoc.suitabilityCode}
+                  </span>
+                )}
               </div>
+
+              {/* Holding area: name normalization */}
+              {selectedDoc.namingCompliant === false && (
+                <div style={{ marginBottom: 24, padding: 16, background: 'rgba(239,68,68,0.06)', border: '1px solid rgba(239,68,68,0.25)', borderRadius: 'var(--radius-md)' }}>
+                  <div style={{ fontSize: 12, fontWeight: 700, color: '#ef4444', marginBottom: 6 }}>⏳ KHU VỰC CHỜ — TÊN CHƯA ĐẠT CHUẨN ISO 19650</div>
+                  <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginBottom: 10 }}>
+                    Tài liệu này không thể gửi duyệt cho đến khi tên được chuẩn hóa theo định dạng{' '}
+                    <code style={{ fontFamily: 'monospace', color: 'var(--text-accent)' }}>PRJ01-ZN01-ARC-L01-MO-A-0001</code>
+                  </div>
+                  <div style={{ display: 'flex', gap: 8 }}>
+                    <input
+                      className="form-input"
+                      placeholder="Nhập mã ISO 19650 mới..."
+                      value={renameInput}
+                      onChange={e => setRenameInput(e.target.value.toUpperCase())}
+                      style={{ flex: 1, fontFamily: 'monospace', fontSize: 12 }}
+                    />
+                    <button className="btn btn-primary btn-sm" disabled={!renameInput.trim()} onClick={() => handleRename(selectedDoc.id)}>
+                      Chuẩn hóa
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {/* Suitability code selector (ISO 19650-2) */}
+              {['ADMIN', 'BIM_MANAGER'].includes(userRole) && (SUITABILITY_BY_STATUS[selectedDoc.status] || []).length > 1 && (
+                <div style={{ marginBottom: 24 }}>
+                  <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-muted)', marginBottom: 8, textTransform: 'uppercase', letterSpacing: 0.5 }}>Suitability Code (ISO 19650-2)</div>
+                  <select
+                    className="form-select"
+                    value={selectedDoc.suitabilityCode || ''}
+                    onChange={e => handleSuitabilityChange(selectedDoc.id, e.target.value)}
+                    style={{ width: '100%' }}
+                  >
+                    {(SUITABILITY_BY_STATUS[selectedDoc.status] || []).map(code => (
+                      <option key={code} value={code}>{SUITABILITY_MAP[code]}</option>
+                    ))}
+                  </select>
+                </div>
+              )}
 
               {/* Info Grid */}
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, marginBottom: 24 }}>
@@ -432,7 +549,7 @@ export default function DocumentsPage() {
                   )
                 )}
                 <button className="btn btn-secondary btn-sm"><Download size={14} /> Tải xuống</button>
-                {userRole === 'ENGINEER' && ['WIP', 'REJECTED'].includes(selectedDoc.status) && (
+                {userRole === 'ENGINEER' && selectedDoc.namingCompliant !== false && ['WIP', 'REJECTED'].includes(selectedDoc.status) && (
                   <button className="btn btn-sm" style={{ background: 'rgba(59,130,246,0.15)', color: '#3b82f6', border: 'none' }}
                     onClick={() => { handleRequestReview(selectedDoc.id, selectedDoc.nameCode); setSelectedDoc(null) }}>
                     <Send size={14} /> Gửi duyệt

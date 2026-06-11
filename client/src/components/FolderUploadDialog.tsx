@@ -8,6 +8,7 @@ interface FileItem {
   progress: number
   error?: string
   nameCode?: string
+  holding?: boolean
 }
 
 interface Props {
@@ -101,10 +102,13 @@ export default function FolderUploadDialog({ open, onClose, onUploaded, projectI
           throw new Error(err.error || `HTTP ${res.status}`)
         }
 
+        const createdDoc = await res.json().catch(() => null)
+        const holding = createdDoc?.namingCompliant === false
+
         done++
         setCompleted(done)
         setFiles(prev => prev.map((f, idx) =>
-          idx === i ? { ...f, status: 'success', progress: 100, nameCode } : f
+          idx === i ? { ...f, status: 'success', progress: 100, nameCode, holding } : f
         ))
       } catch (err: any) {
         errors++
@@ -311,6 +315,9 @@ export default function FolderUploadDialog({ open, onClose, onUploaded, projectI
                         {(item.file.size / 1024 / 1024).toFixed(1)} MB
                         {item.status === 'uploading' && ' · Đang upload...'}
                         {item.status === 'success' && item.nameCode && ` · ${item.nameCode}`}
+                        {item.status === 'success' && item.holding && (
+                          <span style={{ color: '#f59e0b', fontWeight: 600 }}> · ⏳ Vào khu vực chờ (tên chưa chuẩn ISO 19650)</span>
+                        )}
                         {item.status === 'error' && item.error && ` · ${item.error.length > 60 ? item.error.slice(0, 60) + '...' : item.error}`}
                       </div>
                     </div>

@@ -1,5 +1,6 @@
 import prisma from '../config/database.js';
 import { v4 as uuid } from 'uuid';
+import JSZip from 'jszip';
 
 /**
  * BCF (BIM Collaboration Format) 2.1 Service
@@ -32,6 +33,8 @@ function markupXml(issue: {
   assigneeName: string;
   createdAt: Date;
   comments: { authorName: string; content: string; createdAt: Date }[];
+  hasViewpoint?: boolean;
+  hasSnapshot?: boolean;
 }): string {
   const commentsXml = issue.comments.map(c => `
     <Comment Guid="${uuid()}">
@@ -39,6 +42,13 @@ function markupXml(issue: {
       <Author>${c.authorName}</Author>
       <Comment>${escapeXml(c.content)}</Comment>
     </Comment>`).join('');
+
+  const viewpointsXml = issue.hasViewpoint ? `
+  <Viewpoints>
+    <ViewPoint Guid="${uuid()}">
+      <Viewpoint>viewpoint.bcfv</Viewpoint>${issue.hasSnapshot ? '\n      <Snapshot>snapshot.png</Snapshot>' : ''}
+    </ViewPoint>
+  </Viewpoints>` : '';
 
   return `<?xml version="1.0" encoding="UTF-8"?>
 <Markup>
@@ -50,13 +60,7 @@ function markupXml(issue: {
     <CreationDate>${issue.createdAt.toISOString()}</CreationDate>
     <CreationAuthor>${escapeXml(issue.creatorName)}</CreationAuthor>
     <AssignedTo>${escapeXml(issue.assigneeName)}</AssignedTo>
-  </Topic>
-  <Viewpoints>
-    <ViewPoint Guid="${uuid()}">
-      <Viewpoint>viewpoint.bcfv</Viewpoint>
-      <Snapshot>snapshot.png</Snapshot>
-    </ViewPoint>
-  </Viewpoints>
+  </Topic>${viewpointsXml}
   ${commentsXml}
 </Markup>`;
 }
@@ -64,14 +68,23 @@ function markupXml(issue: {
 function viewpointXml(camera: {
   x: number; y: number; z: number;
   tx: number; ty: number; tz: number;
-}): string {
+}, elementId?: string | null): string {
   // Calculate direction vector
   const dx = camera.tx - camera.x;
   const dy = camera.ty - camera.y;
   const dz = camera.tz - camera.z;
 
+  // BCF 2.1 Components: mark the related element as selected so
+  // Revit/Navisworks/Tekla highlight it when the viewpoint opens
+  const componentsXml = elementId ? `
+  <Components>
+    <Selection>
+      <Component IfcGuid="${escapeXml(elementId)}" AuthoringToolId="${escapeXml(elementId)}" />
+    </Selection>
+  </Components>` : '';
+
   return `<?xml version="1.0" encoding="UTF-8"?>
-<VisualizationInfo Guid="${uuid()}">
+<VisualizationInfo Guid="${uuid()}">${componentsXml}
   <PerspectiveCamera>
     <CameraViewPoint>
       <X>${camera.x}</X>
@@ -121,6 +134,8 @@ export const bcfService = {
 
     const bcfEntries = issues.map(issue => {
       const guid = issue.id;
+      const hasViewpoint = issue.cameraX != null;
+      const hasSnapshot = /^data:image\/(png|jpe?g);base64,/.test(issue.screenshotUrl || '');
 
       const markup = markupXml({
         guid,
@@ -136,12 +151,14 @@ export const bcfService = {
           content: c.content,
           createdAt: c.createdAt,
         })),
+        hasViewpoint,
+        hasSnapshot,
       });
 
       const viewpoint = issue.cameraX != null ? viewpointXml({
         x: issue.cameraX, y: issue.cameraY!, z: issue.cameraZ!,
         tx: issue.targetX || 0, ty: issue.targetY || 0, tz: issue.targetZ || 0,
-      }) : null;
+      }, issue.elementId) : null;
 
       return { guid, markup, viewpoint, screenshotUrl: issue.screenshotUrl };
     });
@@ -151,5 +168,31 @@ export const bcfService = {
       entries: bcfEntries,
       totalIssues: issues.length,
     };
+  },
+
+  /**
+   * Package issues as a BCF 2.1 ZIP buffer (.bcf) — one folder per topic
+   * with markup.bcf, viewpoint.bcfv and snapshot.png
+   */
+  async buildBcfZip(projectId: string): Promise<{ buffer: Buffer; totalIssues: number }> {
+    const data = await this.generateBcfData(projectId);
+
+    const zip = new JSZip();
+    zip.file('bcf.version', data.version);
+
+    for (const entry of data.entries) {
+      const folder = zip.folder(entry.guid)!;
+      folder.file('markup.bcf', entry.markup);
+      if (entry.viewpoint) folder.file('viewpoint.bcfv', entry.viewpoint);
+
+      // Screenshots are stored as data URLs (data:image/png;base64,...)
+      const match = entry.screenshotUrl?.match(/^data:image\/(png|jpe?g);base64,(.+)$/);
+      if (match) {
+        folder.file('snapshot.png', match[2], { base64: true });
+      }
+    }
+
+    const buffer = await zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' });
+    return { buffer, totalIssues: data.totalIssues };
   },
 };

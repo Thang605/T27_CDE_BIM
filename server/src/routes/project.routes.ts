@@ -56,7 +56,7 @@ projectRouter.get('/:id', async (req: AuthRequest, res) => {
 
 const createProjectSchema = z.object({
   name: z.string().min(1).max(200),
-  code: z.string().min(2).max(20).regex(/^[A-Z0-9]+$/, 'Code must be uppercase alphanumeric'),
+  code: z.string().min(2).max(20).regex(/^[A-Z0-9_]+$/, 'Code must be uppercase alphanumeric and underscores'),
   description: z.string().optional(),
   companyId: z.string().uuid(),
   latitude: z.preprocess((val) => (val === '' || val === null || val === undefined) ? null : Number(val), z.number().min(-90).max(90).nullable()).optional(),

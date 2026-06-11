@@ -15,6 +15,39 @@ async function main() {
   });
   console.log('✅ Company created:', company.name);
 
+  // Create additional companies
+  const ownerCompany = await prisma.company.create({
+    data: {
+      name: 'Tập đoàn Phát triển Đô thị Sunrise',
+      logoUrl: null,
+    },
+  });
+  console.log('✅ Company created:', ownerCompany.name);
+
+  const supervisionCompany = await prisma.company.create({
+    data: {
+      name: 'Công ty Tư vấn Giám sát Xây dựng Delta',
+      logoUrl: null,
+    },
+  });
+  console.log('✅ Company created:', supervisionCompany.name);
+
+  const contractorCompany = await prisma.company.create({
+    data: {
+      name: 'Tổng Công ty Xây dựng Delta',
+      logoUrl: null,
+    },
+  });
+  console.log('✅ Company created:', contractorCompany.name);
+
+  const subContractorCompany = await prisma.company.create({
+    data: {
+      name: 'Công ty Cơ điện Sigma',
+      logoUrl: null,
+    },
+  });
+  console.log('✅ Company created:', subContractorCompany.name);
+
   // Create users
   const passwordHash = await bcrypt.hash('password123', 12);
 
@@ -68,7 +101,67 @@ async function main() {
     },
   });
 
-  console.log('✅ Users created: 5 users');
+  const ownerManager = await prisma.user.create({
+    data: {
+      email: 'pm@sunrise.vn',
+      passwordHash,
+      name: 'Bùi Ban Quản Lý',
+      role: UserRole.BIM_MANAGER,
+      companyId: ownerCompany.id,
+    },
+  });
+
+  const ownerUser = await prisma.user.create({
+    data: {
+      email: 'owner@sunrise.vn',
+      passwordHash,
+      name: 'Nguyễn Chủ Đầu Tư',
+      role: UserRole.VIEWER,
+      companyId: ownerCompany.id,
+    },
+  });
+
+  const supervisor = await prisma.user.create({
+    data: {
+      email: 'supervisor@delta-consult.vn',
+      passwordHash,
+      name: 'Hoàng Giám Sát',
+      role: UserRole.VIEWER,
+      companyId: supervisionCompany.id,
+    },
+  });
+
+  const contractorManager = await prisma.user.create({
+    data: {
+      email: 'site-manager@delta.vn',
+      passwordHash,
+      name: 'Đặng Chỉ Huy Trưởng',
+      role: UserRole.BIM_MANAGER,
+      companyId: contractorCompany.id,
+    },
+  });
+
+  const civilEngineer = await prisma.user.create({
+    data: {
+      email: 'civil@delta.vn',
+      passwordHash,
+      name: 'Vũ Hạ Tầng',
+      role: UserRole.ENGINEER,
+      companyId: contractorCompany.id,
+    },
+  });
+
+  const subContractorMep = await prisma.user.create({
+    data: {
+      email: 'mep-sub@sigma.vn',
+      passwordHash,
+      name: 'Đỗ Cơ Điện Thầu',
+      role: UserRole.ENGINEER,
+      companyId: subContractorCompany.id,
+    },
+  });
+
+  console.log('✅ Users created: 11 users');
 
   // Create project
   const project = await prisma.project.create({
@@ -83,6 +176,17 @@ async function main() {
     },
   });
   console.log('✅ Project created:', project.name);
+
+  // Link companies to project
+  await prisma.projectCompany.createMany({
+    data: [
+      { projectId: project.id, companyId: company.id, role: 'CONSULTANT' },
+      { projectId: project.id, companyId: ownerCompany.id, role: 'OWNER' },
+      { projectId: project.id, companyId: supervisionCompany.id, role: 'CONSULTANT' },
+      { projectId: project.id, companyId: contractorCompany.id, role: 'CONTRACTOR' },
+      { projectId: project.id, companyId: subContractorCompany.id, role: 'SUBCONTRACTOR' },
+    ],
+  });
 
   const project2 = await prisma.project.create({
     data: {
@@ -113,6 +217,12 @@ async function main() {
       { projectId: project.id, userId: arcEngineer.id, role: UserRole.ENGINEER },
       { projectId: project.id, userId: strEngineer.id, role: UserRole.ENGINEER },
       { projectId: project.id, userId: mepEngineer.id, role: UserRole.ENGINEER },
+      { projectId: project.id, userId: ownerManager.id, role: UserRole.BIM_MANAGER },
+      { projectId: project.id, userId: ownerUser.id, role: UserRole.VIEWER },
+      { projectId: project.id, userId: supervisor.id, role: UserRole.VIEWER },
+      { projectId: project.id, userId: contractorManager.id, role: UserRole.BIM_MANAGER },
+      { projectId: project.id, userId: civilEngineer.id, role: UserRole.ENGINEER },
+      { projectId: project.id, userId: subContractorMep.id, role: UserRole.ENGINEER },
       { projectId: project2.id, userId: bimManager.id, role: UserRole.BIM_MANAGER },
     ],
   });
@@ -157,9 +267,17 @@ async function main() {
 
   console.log('\n🎉 Seed completed successfully!');
   console.log('📧 Demo accounts (password: password123):');
-  console.log('   admin@abc-design.vn (ADMIN)');
-  console.log('   bim@abc-design.vn (BIM_MANAGER)');
-  console.log('   arc@abc-design.vn (ENGINEER)');
+  console.log('   admin@abc-design.vn (ADMIN - Consultant)');
+  console.log('   bim@abc-design.vn (BIM_MANAGER - Consultant)');
+  console.log('   arc@abc-design.vn (ENGINEER - Consultant Arc)');
+  console.log('   str@abc-design.vn (ENGINEER - Consultant Str)');
+  console.log('   mep@abc-design.vn (ENGINEER - Consultant Mep)');
+  console.log('   pm@sunrise.vn (BIM_MANAGER - Owner PM)');
+  console.log('   owner@sunrise.vn (VIEWER - Owner Rep)');
+  console.log('   supervisor@delta-consult.vn (VIEWER - Supervision)');
+  console.log('   site-manager@delta.vn (BIM_MANAGER - Contractor PM)');
+  console.log('   civil@delta.vn (ENGINEER - Contractor Civil)');
+  console.log('   mep-sub@sigma.vn (ENGINEER - Subcontractor MEP)');
 }
 
 main()
