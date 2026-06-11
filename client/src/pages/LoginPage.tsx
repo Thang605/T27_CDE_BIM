@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { LogIn, UserPlus, Eye, EyeOff, Building2, ShieldCheck, Box, GitBranch, ArrowRight } from 'lucide-react'
+import { LogIn, UserPlus, Eye, EyeOff, ShieldCheck, Box, GitBranch, ArrowRight } from 'lucide-react'
 
 const FEATURES = [
   { icon: ShieldCheck, title: 'Chuẩn ISO 19650', desc: 'Quy tắc đặt tên, mã phù hợp (suitability) và luồng phê duyệt WIP → Shared → Published' },
@@ -70,20 +70,26 @@ export default function LoginPage({ onLogin }: { onLogin: (token: string) => voi
           <rect width="100%" height="100%" fill="url(#bp-grid)" />
         </svg>
 
-        <div style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 12 }}>
-          <div style={{
-            width: 40, height: 40, background: 'var(--gradient-brand)',
-            borderRadius: 10, display: 'flex', alignItems: 'center', justifyContent: 'center',
-            boxShadow: '0 4px 16px rgba(37, 99, 235, 0.4)',
-          }}>
-            <Building2 size={22} color="white" />
-          </div>
-          <div style={{ fontSize: 19, fontWeight: 700, letterSpacing: -0.3 }}>
-            CDE<span style={{ background: 'linear-gradient(90deg,#60a5fa,#2dd4bf)', WebkitBackgroundClip: 'text', backgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>OpenBIM</span>
+        <div style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 14 }}>
+          <img src="/t27-logo.png" alt="T27" style={{ height: 46, width: 'auto', filter: 'drop-shadow(0 2px 8px rgba(0,0,0,0.35))' }} />
+          <div>
+            <div style={{ fontSize: 19, fontWeight: 700, letterSpacing: -0.3 }}>
+              T27<span style={{ background: 'var(--gradient-gold)', WebkitBackgroundClip: 'text', backgroundClip: 'text', WebkitTextFillColor: 'transparent' }}> CDE</span>
+            </div>
+            <div style={{ fontSize: 11, color: '#9aa7b8', fontWeight: 600, letterSpacing: '0.3px' }}>
+              Công ty Cổ phần Tư vấn T27
+            </div>
           </div>
         </div>
 
         <div style={{ position: 'relative', maxWidth: 520 }}>
+          <div style={{
+            display: 'inline-block', padding: '4px 14px', borderRadius: 100, marginBottom: 18,
+            background: 'rgba(250, 204, 21, 0.1)', border: '1px solid rgba(250, 204, 21, 0.25)',
+            color: '#fde047', fontSize: 12.5, fontWeight: 600, letterSpacing: '0.3px',
+          }}>
+            T27 — Cái Tâm của mọi công trình
+          </div>
           <h1 style={{ fontSize: 38, fontWeight: 800, lineHeight: 1.2, letterSpacing: '-1px', marginBottom: 16 }}>
             Môi trường dữ liệu chung cho dự án xây dựng
           </h1>
@@ -97,7 +103,7 @@ export default function LoginPage({ onLogin }: { onLogin: (token: string) => voi
                 <div style={{
                   width: 38, height: 38, borderRadius: 10, flexShrink: 0,
                   background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.09)',
-                  display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#5eead4',
+                  display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fde047',
                 }}>
                   <f.icon size={18} />
                 </div>
@@ -110,8 +116,9 @@ export default function LoginPage({ onLogin }: { onLogin: (token: string) => voi
           </div>
         </div>
 
-        <div style={{ position: 'relative', fontSize: 12, color: '#6e7b91' }}>
-          © {new Date().getFullYear()} CDE OpenBIM · Nền tảng CDE theo chuẩn ISO 19650 & OpenBIM
+        <div style={{ position: 'relative', fontSize: 12, color: '#6e7b91', lineHeight: 1.7 }}>
+          © {new Date().getFullYear()} Công ty Cổ phần Tư vấn T27 · 38A Lý Tự Trọng, P. Nha Trang, T. Khánh Hòa
+          <br />ĐT: (0258) 3821627 · <a href="https://t27.com.vn" target="_blank" rel="noreferrer" style={{ color: '#9aa7b8', textDecoration: 'none' }}>www.t27.com.vn</a>
         </div>
       </div>
 

@@ -31,7 +31,7 @@ export const emailService = {
 
     const transporter = getTransporter();
     await transporter.sendMail({
-      from: `"CDE OpenBIM" <${process.env.SMTP_USER}>`,
+      from: `"T27 CDE" <${process.env.SMTP_USER}>`,
       to: params.to,
       subject: `✅ Tài liệu đã được duyệt: ${params.documentName}`,
       html: `
@@ -42,7 +42,7 @@ export const emailService = {
           <p><strong>Người duyệt:</strong> ${params.approverName}</p>
           <p>File đã được chuyển sang thư mục <strong>02_SHARED</strong> trên Google Drive.</p>
           <hr style="border-color: #e5e7eb;">
-          <p style="font-size: 12px; color: #9ca3af;">CDE OpenBIM - Common Data Environment</p>
+          <p style="font-size: 12px; color: #9ca3af;">T27 CDE - Môi trường dữ liệu chung | Công ty Cổ phần Tư vấn T27</p>
         </div>
       `,
     });
@@ -61,7 +61,7 @@ export const emailService = {
 
     const transporter = getTransporter();
     await transporter.sendMail({
-      from: `"CDE OpenBIM" <${process.env.SMTP_USER}>`,
+      from: `"T27 CDE" <${process.env.SMTP_USER}>`,
       to: params.to,
       subject: `⚠️ Issue mới được giao: ${params.issueTitle}`,
       html: `
@@ -72,7 +72,7 @@ export const emailService = {
           <p><strong>Người tạo:</strong> ${params.creatorName}</p>
           <p>Vui lòng đăng nhập CDE để xem chi tiết và xử lý.</p>
           <hr style="border-color: #e5e7eb;">
-          <p style="font-size: 12px; color: #9ca3af;">CDE OpenBIM - Common Data Environment</p>
+          <p style="font-size: 12px; color: #9ca3af;">T27 CDE - Môi trường dữ liệu chung | Công ty Cổ phần Tư vấn T27</p>
         </div>
       `,
     });

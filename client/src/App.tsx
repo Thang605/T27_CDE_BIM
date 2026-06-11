@@ -48,8 +48,13 @@ function Sidebar({ onLogout }: { onLogout: () => void }) {
   return (
     <aside className="sidebar">
       <div className="sidebar-header">
-        <div className="sidebar-logo">C</div>
-        <div className="sidebar-brand">CDE<span>OpenBIM</span></div>
+        <img className="brand-logo" src="/t27-logo.png" alt="T27" />
+        <div>
+          <div className="sidebar-brand">T27<span> CDE</span></div>
+          <div style={{ fontSize: 9.5, color: 'var(--sb-muted)', fontWeight: 600, letterSpacing: '0.4px', marginTop: -2 }}>
+            Công ty Cổ phần Tư vấn T27
+          </div>
+        </div>
       </div>
       <nav className="sidebar-nav">
         {activeProjectId && (

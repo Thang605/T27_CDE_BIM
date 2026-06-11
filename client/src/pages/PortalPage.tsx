@@ -55,8 +55,11 @@ export default function PortalPage({ onLogout }: { onLogout: () => void }) {
         position: 'sticky', top: 0, zIndex: 10,
       }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <div style={{ width: 36, height: 36, background: 'var(--gradient-brand)', borderRadius: 'var(--radius-sm)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, color: 'white', boxShadow: '0 2px 10px rgba(37,99,235,0.3)' }}>C</div>
-          <div style={{ fontSize: 18, fontWeight: 700, letterSpacing: '-0.3px' }}>CDE<span style={{ color: 'var(--color-primary)' }}>OpenBIM</span></div>
+          <img src="/t27-logo.png" alt="T27" style={{ height: 38, width: 'auto' }} />
+          <div>
+            <div style={{ fontSize: 17, fontWeight: 700, letterSpacing: '-0.3px', lineHeight: 1.2 }}>T27<span style={{ color: 'var(--color-accent)' }}> CDE</span></div>
+            <div style={{ fontSize: 10.5, color: 'var(--text-muted)', fontWeight: 600 }}>Công ty Cổ phần Tư vấn T27</div>
+          </div>
           <div style={{ width: 1, height: 24, background: 'var(--border-primary)', margin: '0 12px' }} />
           <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-secondary)' }}>Project Portal</div>
         </div>

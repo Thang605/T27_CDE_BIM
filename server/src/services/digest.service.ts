@@ -100,7 +100,7 @@ class DigestService {
 <body>
   <div class="container">
     <div class="header">
-      <h1>📊 CDE-OpenBIM Digest</h1>
+      <h1>📊 T27 CDE Digest</h1>
       <p>${data.period === 'weekly' ? 'Báo cáo tuần' : 'Báo cáo tháng'}: ${formatDate(data.fromDate)} — ${formatDate(data.toDate)}</p>
     </div>
     <div class="content">
@@ -144,7 +144,7 @@ class DigestService {
       </div>` : ''}
     </div>
     <div class="footer">
-      CDE-OpenBIM · ISO 19650 Compliant · © 2026
+      T27 CDE · Công ty Cổ phần Tư vấn T27 · ISO 19650 Compliant · © 2026
     </div>
   </div>
 </body>

@@ -521,7 +521,7 @@ export default function SettingsPage() {
                   <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 4 }}>Phiên bản CDE</div>
                   <div style={{ fontSize: 18, fontWeight: 800, color: 'var(--color-primary)' }}>v{sysInfo.version}</div>
                   <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4 }}>
-                    © 2026 CDE-OpenBIM · ISO 19650 Compliant
+                    © 2026 Công ty Cổ phần Tư vấn T27 · ISO 19650 Compliant
                   </div>
                 </div>
                 </div>
