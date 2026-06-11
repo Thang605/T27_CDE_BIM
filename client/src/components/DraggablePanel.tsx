@@ -84,7 +84,7 @@ export default function DraggablePanel({
         top: position.y,
         left: position.x,
         width,
-        background: 'rgba(17, 24, 39, 0.95)',
+        background: 'var(--bg-overlay)',
         backdropFilter: 'blur(16px)',
         border: '1px solid var(--border-primary)',
         borderRadius: 'var(--radius-lg)',
@@ -108,7 +108,7 @@ export default function DraggablePanel({
           justifyContent: 'space-between',
           alignItems: 'center',
           userSelect: 'none',
-          background: 'rgba(255, 255, 255, 0.02)',
+          background: 'var(--bg-glass)',
         }}
       >
         <span style={{ fontSize: 13, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 6 }}>

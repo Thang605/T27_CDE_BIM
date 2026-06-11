@@ -44,7 +44,7 @@ export default function SearchBar({ open, onClose, onHighlight, onZoomTo }: Prop
   if (!open) return null
 
   return (
-    <div style={{ position: 'absolute', top: 12, left: 70, right: 350, maxWidth: 500, background: 'rgba(17,24,39,0.95)', backdropFilter: 'blur(16px)', border: '1px solid var(--border-primary)', borderRadius: 'var(--radius-lg)', boxShadow: 'var(--shadow-lg)', zIndex: 15, animation: 'fadeIn 0.2s ease' }}>
+    <div style={{ position: 'absolute', top: 12, left: 70, right: 350, maxWidth: 500, background: 'var(--bg-overlay)', backdropFilter: 'blur(16px)', border: '1px solid var(--border-primary)', borderRadius: 'var(--radius-lg)', boxShadow: 'var(--shadow-lg)', zIndex: 15, animation: 'fadeIn 0.2s ease' }}>
       <div style={{ padding: '10px 14px', display: 'flex', gap: 8, alignItems: 'center', borderBottom: results.length > 0 ? '1px solid var(--border-primary)' : 'none' }}>
         <Search size={16} style={{ color: 'var(--color-primary)', flexShrink: 0 }} />
         <input value={query} onChange={e => setQuery(e.target.value)} onKeyDown={e => e.key === 'Enter' && handleSearch()}

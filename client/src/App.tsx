@@ -1,6 +1,6 @@
 import { useState, lazy, Suspense } from 'react'
 import { BrowserRouter, Routes, Route, NavLink, Navigate, useLocation, Outlet } from 'react-router-dom'
-import { LayoutDashboard, FileText, Box, AlertTriangle, Settings, LogOut, FolderOpen, Bot, Building, FileQuestion, MapPin } from 'lucide-react'
+import { LayoutDashboard, FileText, Box, AlertTriangle, Settings, LogOut, FolderOpen, Bot, Building, FileQuestion, MapPin, Sun, Moon, ArrowLeftRight } from 'lucide-react'
 import ErrorBoundary from './components/ErrorBoundary'
 import NotificationBell from './components/NotificationBell'
 import AiAssistantPanel from './components/AiAssistantPanel'
@@ -29,17 +29,27 @@ function PageFallback() {
   )
 }
 
+export function useTheme() {
+  const [theme, setTheme] = useState(() => document.documentElement.dataset.theme || 'light')
+  const toggle = () => {
+    const next = theme === 'dark' ? 'light' : 'dark'
+    document.documentElement.dataset.theme = next
+    localStorage.setItem('cde-theme', next)
+    setTheme(next)
+  }
+  return { theme, toggle }
+}
+
 function Sidebar({ onLogout }: { onLogout: () => void }) {
   const user = JSON.parse(localStorage.getItem('user') || '{"name":"Demo User","role":"BIM_MANAGER"}')
   const activeProjectId = localStorage.getItem('activeProjectId')
   const activeProjectName = localStorage.getItem('activeProjectName') || 'Chưa chọn dự án'
+  const { theme, toggle } = useTheme()
   return (
     <aside className="sidebar">
-      <div className="sidebar-header" style={{ flexDirection: 'column', alignItems: 'flex-start', padding: '16px 20px' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <div className="sidebar-logo">C</div>
-          <div className="sidebar-brand">CDE<span>OpenBIM</span></div>
-        </div>
+      <div className="sidebar-header">
+        <div className="sidebar-logo">C</div>
+        <div className="sidebar-brand">CDE<span>OpenBIM</span></div>
       </div>
       <nav className="sidebar-nav">
         {activeProjectId && (
@@ -77,50 +87,40 @@ function Sidebar({ onLogout }: { onLogout: () => void }) {
         </NavLink>
       </nav>
 
-      {/* Project and User info at bottom */}
-      <div style={{ padding: '16px 12px', borderTop: '1px solid var(--border-primary)', display: 'flex', flexDirection: 'column', gap: 12 }}>
+      <div className="sidebar-footer">
         {activeProjectId && (
-          <div style={{ 
-            display: 'flex', 
-            alignItems: 'center', 
-            gap: 8, 
-            background: 'rgba(255, 255, 255, 0.03)', 
-            padding: '8px 10px', 
-            borderRadius: 'var(--radius-sm)', 
-            border: '1px solid var(--border-primary)',
-            backdropFilter: 'blur(4px)'
-          }}>
+          <div className="sb-project-card">
             <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontSize: 10, color: 'var(--text-muted)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 2 }}>Dự án hiện tại</div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                <span title={activeProjectName} style={{ fontSize: 12, color: 'var(--text-primary)', fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                  {activeProjectName}
-                </span>
-                <span style={{ fontSize: 9, padding: '2px 4px', borderRadius: 3, background: 'rgba(59,130,246,0.1)', color: '#3b82f6', fontWeight: 600, flexShrink: 0 }}>
-                  PG
-                </span>
+              <div style={{ fontSize: 10, color: 'var(--sb-muted)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.8px', marginBottom: 2 }}>
+                Dự án hiện tại
+              </div>
+              <div title={activeProjectName} style={{ fontSize: 12.5, color: 'var(--sb-text)', fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                {activeProjectName}
               </div>
             </div>
-            <NavLink to="/portal" className="btn btn-secondary btn-sm" style={{ padding: '4px 8px', fontSize: 10, height: 'auto', borderRadius: 'var(--radius-sm)', flexShrink: 0 }}>
-              Đổi
+            <NavLink to="/portal" className="sb-icon-btn" title="Đổi dự án" style={{ flexShrink: 0 }}>
+              <ArrowLeftRight size={14} />
             </NavLink>
           </div>
         )}
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '4px 12px' }}>
+        <div className="sb-user">
           <div style={{
             width: 32, height: 32, borderRadius: '50%',
-            background: 'linear-gradient(135deg, var(--color-primary), var(--color-accent))',
+            background: 'var(--gradient-brand)',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
-            fontSize: 13, fontWeight: 700, color: 'white',
+            fontSize: 13, fontWeight: 700, color: 'white', flexShrink: 0,
           }}>
             {user.name?.charAt(0) || 'U'}
           </div>
           <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontSize: 13, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{user.name}</div>
-            <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>{user.role}</div>
+            <div style={{ fontSize: 12.5, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{user.name}</div>
+            <div style={{ fontSize: 10.5, color: 'var(--sb-muted)' }}>{user.role}</div>
           </div>
-          <button className="btn btn-ghost btn-sm" onClick={onLogout} title="Đăng xuất">
+          <button className="sb-icon-btn" onClick={toggle} title={theme === 'dark' ? 'Chuyển nền sáng' : 'Chuyển nền tối'}>
+            {theme === 'dark' ? <Sun size={14} /> : <Moon size={14} />}
+          </button>
+          <button className="sb-icon-btn" onClick={onLogout} title="Đăng xuất">
             <LogOut size={14} />
           </button>
         </div>
@@ -132,13 +132,12 @@ function Sidebar({ onLogout }: { onLogout: () => void }) {
 function MainLayout({ onLogout }: { onLogout: () => void }) {
   const [showAi, setShowAi] = useState(false)
   const location = useLocation()
-  
+
   // Protected route logic: If accessing project-specific route without activeProjectId, redirect to portal
   const activeProjectId = localStorage.getItem('activeProjectId')
-  const activeProjectName = localStorage.getItem('activeProjectName') || 'Chưa chọn dự án'
   const projectRoutes = ['/dashboard', '/documents', '/viewer', '/issues', '/rfi']
   const isProjectRoute = projectRoutes.some(r => location.pathname.startsWith(r))
-  
+
   if (!activeProjectId && isProjectRoute) {
     return <Navigate to="/portal" replace />
   }
@@ -147,10 +146,10 @@ function MainLayout({ onLogout }: { onLogout: () => void }) {
     <div className="app-layout">
       <Sidebar onLogout={onLogout} />
       <main className="main-content">
-        <div style={{ position: 'fixed', top: 16, right: 24, zIndex: 60, display: 'flex', gap: 16, alignItems: 'center' }}>
-          <div style={{ display: 'flex', gap: 8 }}>
+        <div style={{ position: 'fixed', top: 12, right: 24, zIndex: 60 }}>
+          <div className="floating-actions">
             <button className="btn btn-ghost btn-sm" onClick={() => setShowAi(!showAi)} title="AI BIM Assistant"
-              style={{ background: showAi ? 'rgba(139,92,246,0.15)' : undefined, color: showAi ? '#8b5cf6' : undefined }}>
+              style={{ borderRadius: 100, background: showAi ? 'var(--color-primary-light)' : undefined, color: showAi ? 'var(--color-primary)' : undefined }}>
               <Bot size={18} />
             </button>
             <NotificationBell />

@@ -545,7 +545,7 @@ export default function ElementExplorer({ components, world, open, onClose, onSe
                           }}
                           onClick={() => zoomToElement(group.modelId, localId)}
                           onMouseEnter={e => {
-                            if (!isSelected) e.currentTarget.style.background = 'rgba(255,255,255,0.03)'
+                            if (!isSelected) e.currentTarget.style.background = 'var(--bg-hover)'
                           }}
                           onMouseLeave={e => {
                             if (!isSelected) e.currentTarget.style.background = 'transparent'

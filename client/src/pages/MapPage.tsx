@@ -67,7 +67,7 @@ function ProjectItem({ proj, onClick }: { proj: any; onClick: () => void }) {
         padding: '10px 12px',
         borderRadius: 'var(--radius-sm)',
         cursor: 'pointer',
-        background: hover ? 'rgba(255, 255, 255, 0.08)' : 'rgba(255, 255, 255, 0.02)',
+        background: hover ? 'var(--bg-hover)' : 'var(--bg-glass)',
         border: hover ? '1px solid var(--color-primary)' : '1px solid var(--border-primary)',
         marginBottom: 8,
         transition: 'all 0.2s'
@@ -473,7 +473,7 @@ export default function MapPage() {
                   padding: '6px 12px',
                   borderRadius: 4,
                   fontSize: 11,
-                  color: '#9ca3af',
+                  color: 'var(--text-muted)',
                   pointerEvents: 'none'
                 }}>
                   Bản đồ ngoại tuyến (SVG)
@@ -491,11 +491,12 @@ export default function MapPage() {
               transform: 'translateX(-50%)',
               width: '90%',
               maxWidth: 400,
-              background: '#1f2937',
-              border: '1px solid #374151',
+              background: 'var(--bg-overlay)',
+              backdropFilter: 'blur(12px)',
+              border: '1px solid var(--border-primary)',
               borderRadius: 12,
               padding: 16,
-              boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.5)',
+              boxShadow: 'var(--shadow-lg)',
               zIndex: 10
             }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 8 }}>
@@ -504,22 +505,22 @@ export default function MapPage() {
                   <X size={16} />
                 </button>
               </div>
-              <div style={{ fontSize: 12, color: '#9ca3af', marginBottom: 12 }}>
+              <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 12 }}>
                 Mã: {selectedProject.code} | Đơn vị: {selectedProject.company?.name || 'N/A'}
               </div>
               
-              <div style={{ display: 'flex', justifyContent: 'space-around', margin: '16px 0', textAlign: 'center', background: 'rgba(0,0,0,0.2)', padding: '8px 0', borderRadius: 8 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-around', margin: '16px 0', textAlign: 'center', background: 'var(--bg-glass)', padding: '8px 0', borderRadius: 8 }}>
                 <div>
                   <div style={{ fontSize: 16, fontWeight: 700 }}>{selectedProject._count?.documents || 0}</div>
-                  <div style={{ fontSize: 10, color: '#9ca3af' }}>Tài liệu</div>
+                  <div style={{ fontSize: 10, color: 'var(--text-muted)' }}>Tài liệu</div>
                 </div>
                 <div>
                   <div style={{ fontSize: 16, fontWeight: 700 }}>{selectedProject._count?.issues || 0}</div>
-                  <div style={{ fontSize: 10, color: '#9ca3af' }}>Issues</div>
+                  <div style={{ fontSize: 10, color: 'var(--text-muted)' }}>Issues</div>
                 </div>
                 <div>
                   <div style={{ fontSize: 16, fontWeight: 700 }}>{selectedProject._count?.members || 0}</div>
-                  <div style={{ fontSize: 10, color: '#9ca3af' }}>Thành viên</div>
+                  <div style={{ fontSize: 10, color: 'var(--text-muted)' }}>Thành viên</div>
                 </div>
               </div>
               

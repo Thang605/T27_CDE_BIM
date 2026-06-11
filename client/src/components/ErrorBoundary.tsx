@@ -37,7 +37,7 @@ export default class ErrorBoundary extends Component<Props, State> {
           justifyContent: 'center',
           background: 'var(--bg-primary, #0a0e1a)',
           color: 'var(--text-primary, #f1f5f9)',
-          fontFamily: "'Inter', sans-serif",
+          fontFamily: "var(--font-sans, 'Be Vietnam Pro', sans-serif)",
         }}>
           <div style={{
             textAlign: 'center',
@@ -80,7 +80,7 @@ export default class ErrorBoundary extends Component<Props, State> {
                 fontSize: 14,
                 fontWeight: 600,
                 cursor: 'pointer',
-                fontFamily: "'Inter', sans-serif",
+                fontFamily: "var(--font-sans, 'Be Vietnam Pro', sans-serif)",
               }}
             >
               Tải lại trang

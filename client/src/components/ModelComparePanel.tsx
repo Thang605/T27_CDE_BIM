@@ -35,7 +35,7 @@ export default function ModelComparePanel({ open, onClose, loadedModels }: Props
   const sel = { width: '100%', padding: '6px 8px', borderRadius: 4, fontSize: 11, background: 'var(--bg-secondary)', border: '1px solid var(--border-primary)', color: 'var(--text-primary)' }
 
   return (
-    <div style={{ position: 'absolute', top: 12, right: 12, width: 340, background: 'rgba(17,24,39,0.95)', backdropFilter: 'blur(16px)', border: '1px solid var(--border-primary)', borderRadius: 'var(--radius-lg)', boxShadow: 'var(--shadow-lg)', zIndex: 15, maxHeight: 'calc(100% - 24px)', display: 'flex', flexDirection: 'column', animation: 'fadeIn 0.2s ease' }}>
+    <div style={{ position: 'absolute', top: 12, right: 12, width: 340, background: 'var(--bg-overlay)', backdropFilter: 'blur(16px)', border: '1px solid var(--border-primary)', borderRadius: 'var(--radius-lg)', boxShadow: 'var(--shadow-lg)', zIndex: 15, maxHeight: 'calc(100% - 24px)', display: 'flex', flexDirection: 'column', animation: 'fadeIn 0.2s ease' }}>
       <div style={{ padding: '14px 18px', borderBottom: '1px solid var(--border-primary)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}><GitCompare size={16} style={{ color: '#8b5cf6' }} /><span style={{ fontSize: 14, fontWeight: 700 }}>So sánh Model</span></div>
         <button className="btn btn-ghost btn-sm" onClick={onClose}><X size={14} /></button>

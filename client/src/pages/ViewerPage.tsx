@@ -623,7 +623,7 @@ export default function ViewerPage() {
             {/* Custom refresh and load all buttons in body top bar */}
             <div style={{
               padding: '6px 12px', borderBottom: '1px solid var(--border-primary)',
-              display: 'flex', justifyContent: 'flex-end', gap: 6, background: 'rgba(255,255,255,0.01)'
+              display: 'flex', justifyContent: 'flex-end', gap: 6, background: 'var(--bg-glass)'
             }}>
               {availableModels.filter(d => !state.loadedModels.includes(d.nameCode)).length > 0 && (
                 <button className="btn btn-primary btn-sm" style={{ fontSize: 10, padding: '4px 8px', height: 24 }}
@@ -682,7 +682,7 @@ export default function ViewerPage() {
                       </button>
                       <span style={{
                         fontSize: 9, padding: '2px 6px', borderRadius: 4,
-                        background: hiddenModels.has(name) ? 'rgba(255,255,255,0.05)' : 'rgba(16,185,129,0.2)',
+                        background: hiddenModels.has(name) ? 'var(--bg-hover)' : 'rgba(16,185,129,0.2)',
                         color: hiddenModels.has(name) ? 'var(--text-muted)' : '#10b981',
                         fontWeight: 700,
                       }}>{hiddenModels.has(name) ? "HIDDEN" : "LOADED"}</span>
@@ -812,7 +812,7 @@ export default function ViewerPage() {
                       })
                       .map((pset: any, pidx: number) => (
                         <div key={pidx} style={{
-                          marginTop: 10, background: 'rgba(255,255,255,0.02)',
+                          marginTop: 10, background: 'var(--bg-glass)',
                           padding: 8, borderRadius: 4, border: '1px solid var(--border-secondary)'
                         }}>
                           <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--color-primary)', textTransform: 'uppercase', marginBottom: 6 }}>
