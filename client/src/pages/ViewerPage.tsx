@@ -2,7 +2,7 @@ import { useState, useRef, useCallback, useEffect, useMemo } from 'react'
 import { Box, Scissors, MousePointer, RotateCcw, Maximize, Info, Upload, Camera, AlertTriangle, Zap, Layers, RefreshCw, Database, MapPin, FolderOpen, List, Search, GitCompare, Type, Square, Circle, Cloud, ArrowUpRight, Edit3, Trash2, PenTool, Undo, Compass, Footprints, Eye, EyeOff } from 'lucide-react'
 import { useViewer } from '../hooks/useViewer'
 import ViewCube from '../components/ViewCube'
-import { fragmentsApi, issuesApi } from '../services/api'
+import { fragmentsApi, issuesApi, documentsApi, projectsApi } from '../services/api'
 import { useSearchParams, useLocation } from 'react-router-dom'
 import ViewerIssueDialog from '../components/ViewerIssueDialog'
 import FolderUploadDialog from '../components/FolderUploadDialog'
@@ -35,12 +35,111 @@ const DISCIPLINE_COLORS: Record<string, string> = {
 export default function ViewerPage() {
   const containerRef = useRef<HTMLDivElement>(null)
   const { state, actions, componentsRef, worldRef } = useViewer(containerRef)
+  const user = JSON.parse(localStorage.getItem('user') || '{"name":"Demo User","role":"BIM_MANAGER"}')
+  const isManager = user.role === 'ADMIN' || user.role === 'BIM_MANAGER'
+
   const [activeTool, setActiveTool] = useState('select')
   const [showProps, setShowProps] = useState(false)
   const [showModelPanel, setShowModelPanel] = useState(false)
+  const [showMapPanel, setShowMapPanel] = useState(false)
+  const [projectDetails, setProjectDetails] = useState<any | null>(null)
+  const [isSettingsLoaded, setIsSettingsLoaded] = useState(false)
   const [hiddenModels, setHiddenModels] = useState<Set<string>>(new Set())
   const [searchParams] = useSearchParams()
   const location = useLocation()
+
+  const handleDeleteServerModel = async (docId: string, nameCode: string) => {
+    if (!window.confirm(`Bạn có chắc chắn muốn xóa vĩnh viễn mô hình ${nameCode} khỏi máy chủ?\n(Hành động này sẽ xóa file IFC và tất cả dữ liệu liên quan)`)) return;
+    try {
+      await documentsApi.delete(docId);
+      setIssueToast(`🗑️ Đã xóa thành công: ${nameCode}`);
+      setTimeout(() => setIssueToast(null), 4000);
+      fetchModels();
+      
+      const isLoaded = state.loadedModels.includes(nameCode);
+      if (isLoaded) {
+        try {
+          await actions.unloadModel(nameCode);
+        } catch (err) {
+          console.warn('Could not automatically unload deleted model:', err);
+        }
+      }
+    } catch (err: any) {
+      setIssueToast(`❌ Lỗi: ${err.message}`);
+      setTimeout(() => setIssueToast(null), 4000);
+    }
+  };
+
+  const handleSaveBasemapConfig = async () => {
+    if (!projectDetails) return
+
+    const activeProjectId = projectDetails.id
+    const lat = projectDetails.latitude
+    const lon = projectDetails.longitude
+
+    if (lat === null || lat === undefined || lon === null || lon === undefined) {
+      alert('Tọa độ gốc của dự án chưa được thiết lập trên hệ thống!')
+      return
+    }
+
+    const latDegreeMeters = 111132
+    const lonDegreeMeters = 111320 * Math.cos((lat * Math.PI) / 180)
+
+    // Calculate corrected WGS84 coordinates based on current offsets
+    const trueLat = lat + state.mapOffsetZ / latDegreeMeters
+    const trueLon = lon - state.mapOffsetX / lonDegreeMeters
+    const trueHeight = state.mapHeight
+
+    // Check if the first loaded model is georeferenced
+    const origins = Object.values(state.localOrigins)
+    const hasOrigin = origins.length > 0
+    const anchor = hasOrigin ? (origins[0] as any) : { x: 0, y: 0, z: 0 }
+    const isGeoreferenced = hasOrigin && Math.abs(anchor.x) > 1000
+
+    // For georeferenced models, the offset is saved in mapEasting/mapNorthing to persist the visual offset.
+    // For local models, offsets are reset to 0 in database since coordinates are directly updated.
+    const dbOffsetX = isGeoreferenced ? state.mapOffsetX : 0
+    const dbOffsetZ = isGeoreferenced ? state.mapOffsetZ : 0
+
+    try {
+      setIssueToast('⏳ Đang lưu cấu hình định vị...')
+
+      const updatedProject = await projectsApi.update(activeProjectId, {
+        latitude: trueLat,
+        longitude: trueLon,
+        mapHeight: trueHeight,
+        mapEasting: dbOffsetX,
+        mapNorthing: dbOffsetZ
+      })
+
+      // Update local project details
+      setProjectDetails(updatedProject)
+
+      if (!isGeoreferenced) {
+        // Reset offsets in state for local projects
+        actions.setMapOffset(0, 0)
+      }
+
+      // Update localStorage saved settings to reflect the new state
+      const savedSettingsJson = localStorage.getItem(`basemap_settings_${activeProjectId}`)
+      if (savedSettingsJson) {
+        try {
+          const settings = JSON.parse(savedSettingsJson)
+          settings.mapOffsetX = dbOffsetX
+          settings.mapOffsetZ = dbOffsetZ
+          settings.mapHeight = trueHeight
+          localStorage.setItem(`basemap_settings_${activeProjectId}`, JSON.stringify(settings))
+        } catch (e) {}
+      }
+
+      setIssueToast('✅ Đã cố định cấu hình vị trí bản đồ nền thành công!')
+      setTimeout(() => setIssueToast(null), 3000)
+    } catch (err: any) {
+      console.error('Failed to save basemap config:', err)
+      setIssueToast(`❌ Lỗi: ${err.message}`)
+      setTimeout(() => setIssueToast(null), 4000)
+    }
+  }
 
   const markupRef = useRef<CanvasMarkupRef>(null)
   const restoredIssueIdRef = useRef<string | null>(null)
@@ -68,6 +167,131 @@ export default function ViewerPage() {
       })
       .catch(err => console.warn('Could not load ifc_properties.json in ViewerPage:', err))
   }, [])
+
+  // Load project details on mount for map coordinates and load settings
+  useEffect(() => {
+    const activeProjectId = localStorage.getItem('activeProjectId')
+    if (activeProjectId) {
+      projectsApi.get(activeProjectId)
+        .then(data => {
+          setProjectDetails(data)
+          console.log('🌐 Loaded project details for georeferencing:', data)
+          
+          // Load settings from localStorage or DB
+          const savedSettingsJson = localStorage.getItem(`basemap_settings_${activeProjectId}`)
+          if (savedSettingsJson) {
+            try {
+              const settings = JSON.parse(savedSettingsJson)
+              console.log('🌐 Loaded saved basemap settings:', settings)
+              
+              if (settings.mapStyle) actions.setMapStyle(settings.mapStyle)
+              
+              const height = data.mapHeight !== null && data.mapHeight !== undefined ? data.mapHeight : (settings.mapHeight !== undefined ? settings.mapHeight : -0.5)
+              actions.setMapHeight(height)
+              
+              if (settings.mapZoom !== undefined) actions.setMapZoom(settings.mapZoom)
+              if (settings.mapOffsetX !== undefined && settings.mapOffsetZ !== undefined) {
+                actions.setMapOffset(settings.mapOffsetX, settings.mapOffsetZ)
+              }
+              if (settings.mapScale !== undefined) actions.setMapScale(settings.mapScale)
+              
+              if (settings.mapVisible && data.latitude && data.longitude) {
+                actions.toggleMap(true, data.latitude, data.longitude)
+              }
+            } catch (e) {
+              console.warn('Failed to parse saved basemap settings:', e)
+            }
+          } else {
+            // Apply DB values if available
+            if (data.mapHeight !== null && data.mapHeight !== undefined) {
+              actions.setMapHeight(data.mapHeight)
+            }
+            if (data.mapEasting !== null && data.mapNorthing !== null && data.mapEasting !== undefined && data.mapNorthing !== undefined) {
+              actions.setMapOffset(data.mapEasting, data.mapNorthing)
+            }
+          }
+          
+          // Use timeout to allow states to settle before enabling autosave
+          setTimeout(() => setIsSettingsLoaded(true), 100)
+        })
+        .catch(err => {
+          console.warn('Could not load project details:', err)
+          setIsSettingsLoaded(true)
+        })
+    } else {
+      setIsSettingsLoaded(true)
+    }
+  }, [])
+
+  // Autosave basemap settings to localStorage on state changes
+  useEffect(() => {
+    if (!isSettingsLoaded) return
+    const activeProjectId = localStorage.getItem('activeProjectId')
+    if (!activeProjectId || !projectDetails) return
+
+    const settings = {
+      mapVisible: state.mapVisible,
+      mapStyle: state.mapStyle,
+      mapHeight: state.mapHeight,
+      mapZoom: state.mapZoom,
+      mapOffsetX: state.mapOffsetX,
+      mapOffsetZ: state.mapOffsetZ,
+      mapScale: state.mapScale,
+    }
+
+    localStorage.setItem(`basemap_settings_${activeProjectId}`, JSON.stringify(settings))
+    console.log('🌐 Autosaved basemap settings to localStorage:', settings)
+  }, [
+    isSettingsLoaded,
+    state.mapVisible,
+    state.mapStyle,
+    state.mapHeight,
+    state.mapZoom,
+    state.mapOffsetX,
+    state.mapOffsetZ,
+    state.mapScale,
+    projectDetails
+  ])
+
+  // Listen to keyboard arrow keys to adjust map offsets when map panel is open
+  useEffect(() => {
+    if (!showMapPanel || !state.mapVisible) return;
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      // Ignore if user is typing in an input or textarea
+      const target = e.target as HTMLElement;
+      if (target.tagName === 'INPUT' && (target as HTMLInputElement).type !== 'range') return;
+      if (target.tagName === 'TEXTAREA') return;
+
+      const step = e.shiftKey ? 10 : 1; // 10m with Shift, 1m otherwise
+
+      switch (e.key) {
+        case 'ArrowLeft':
+          e.preventDefault();
+          actions.setMapOffset(state.mapOffsetX - step, state.mapOffsetZ);
+          break;
+        case 'ArrowRight':
+          e.preventDefault();
+          actions.setMapOffset(state.mapOffsetX + step, state.mapOffsetZ);
+          break;
+        case 'ArrowUp':
+          e.preventDefault();
+          actions.setMapOffset(state.mapOffsetX, state.mapOffsetZ - step);
+          break;
+        case 'ArrowDown':
+          e.preventDefault();
+          actions.setMapOffset(state.mapOffsetX, state.mapOffsetZ + step);
+          break;
+        default:
+          break;
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [showMapPanel, state.mapVisible, state.mapOffsetX, state.mapOffsetZ, actions]);
 
   // Synchronize canvas selection with parsed IFC properties
   useEffect(() => {
@@ -111,6 +335,19 @@ export default function ViewerPage() {
     setLoadingModels(false)
   }, [])
 
+  const activeDocumentId = useMemo(() => {
+    const docId = searchParams.get('doc')
+    if (docId) return docId
+    const modelName = searchParams.get('model')
+    if (modelName && availableModels.length > 0) {
+      const match = availableModels.find(
+        (doc) => doc.nameCode === modelName || doc.nameCode.replace(/\.ifc$/i, '') === modelName.replace(/\.ifc$/i, '')
+      )
+      if (match) return match.id
+    }
+    return null
+  }, [searchParams, availableModels])
+
   // Dynamically calculate default positions to prevent overlap
   const defaultPositions = useMemo(() => {
     const w = typeof window !== 'undefined' ? window.innerWidth : 1200
@@ -124,12 +361,13 @@ export default function ViewerPage() {
       clash: { x: containerWidth - 340 - 16, y: 100 },
       search: { x: 68, y: 16 },
       compare: { x: containerWidth - 340 - 16, y: 16 },
+      map: { x: 68, y: 16 },
     }
   }, [state.isReady])
 
   useEffect(() => {
     const token = localStorage.getItem('accessToken')
-    if (token && token !== 'demo-token') {
+    if (token) {
       fetchModels()
     }
   }, [fetchModels])
@@ -151,7 +389,7 @@ export default function ViewerPage() {
 
     // Case 1: Fragment ready → load from fragment URL
     const modelName = searchParams.get('model');
-    if (modelName && !state.loadedModels.includes(modelName)) {
+    if (modelName && !state.loadedModels.includes(modelName) && !state.loadedModels.includes(`${modelName}.ifc`)) {
       const fragUrl = fragmentsApi.getUrl(modelName);
       actions.loadFragmentFromUrl(fragUrl, modelName);
       return;
@@ -160,7 +398,7 @@ export default function ViewerPage() {
     // Case 2: Direct IFC load from Documents page → download & load
     const docId = searchParams.get('doc');
     const docName = searchParams.get('name') || 'IFC Model';
-    if (docId && !state.loadedModels.includes(docName)) {
+    if (docId && !state.loadedModels.includes(docName) && !state.loadedModels.includes(`${docName}.ifc`)) {
       (async () => {
         try {
           const token = localStorage.getItem('accessToken');
@@ -244,6 +482,15 @@ export default function ViewerPage() {
     }
   }, [availableModels, state.loadedModels, handleLoadFragment])
 
+  const handleUnloadModel = useCallback((name: string) => {
+    actions.unloadModel(name)
+    setHiddenModels(prev => {
+      const next = new Set(prev)
+      next.delete(name)
+      return next
+    })
+  }, [actions])
+
   const getMergedScreenshot = useCallback((): Promise<string | null> => {
     return new Promise((resolve) => {
       const screenshot = actions.takeScreenshot()
@@ -325,6 +572,7 @@ export default function ViewerPage() {
             setShowModelPanel(false)
             setShowProps(false)
             setShowElementExplorer(false)
+            setShowMapPanel(false)
           }
           return next
         })
@@ -339,6 +587,7 @@ export default function ViewerPage() {
             setShowModelPanel(false)
             setShowProps(false)
             setShowElementExplorer(false)
+            setShowMapPanel(false)
           }
           return next
         })
@@ -353,6 +602,7 @@ export default function ViewerPage() {
             setShowModelPanel(false)
             setShowProps(false)
             setShowElementExplorer(false)
+            setShowMapPanel(false)
           }
           return next
         })
@@ -447,6 +697,7 @@ export default function ViewerPage() {
                   setShowClash(false)
                   setShowSearch(false)
                   setShowCompare(false)
+                  setShowMapPanel(false)
                 }
                 return next
               })
@@ -454,6 +705,26 @@ export default function ViewerPage() {
             title="Models Panel"
           >
             <Layers size={14} /> Models
+          </button>
+          <button
+            className={`btn btn-sm ${showMapPanel ? 'btn-primary' : 'btn-secondary'}`}
+            onClick={() => {
+              setShowMapPanel(prev => {
+                const next = !prev
+                if (next) {
+                  setShowModelPanel(false)
+                  setShowProps(false)
+                  setShowElementExplorer(false)
+                  setShowClash(false)
+                  setShowSearch(false)
+                  setShowCompare(false)
+                }
+                return next
+              })
+            }}
+            title="Cài đặt bản đồ nền"
+          >
+            <MapPin size={14} /> Bản đồ nền
           </button>
           <button className="btn btn-secondary btn-sm" onClick={() => actions.loadIfc('/small.ifc', 'Demo: Wall+Column+Slab')}>
             <Box size={14} /> Load mẫu
@@ -476,6 +747,7 @@ export default function ViewerPage() {
                   setShowClash(false)
                   setShowSearch(false)
                   setShowCompare(false)
+                  setShowMapPanel(false)
                 }
                 return next
               })
@@ -494,6 +766,7 @@ export default function ViewerPage() {
                   setShowClash(false)
                   setShowSearch(false)
                   setShowCompare(false)
+                  setShowMapPanel(false)
                 }
                 return next
               })
@@ -666,6 +939,17 @@ export default function ViewerPage() {
                         style={{ padding: '2px 4px', height: 'auto', display: 'flex', alignItems: 'center' }}
                         onClick={(e) => {
                           e.stopPropagation();
+                          actions.zoomToModel(name);
+                        }}
+                        title="Zoom đến mô hình"
+                      >
+                        <Search size={14} style={{ color: 'var(--color-primary)' }} />
+                      </button>
+                      <button
+                        className="btn btn-ghost btn-sm"
+                        style={{ padding: '2px 4px', height: 'auto', display: 'flex', alignItems: 'center' }}
+                        onClick={(e) => {
+                          e.stopPropagation();
                           const isHidden = hiddenModels.has(name);
                           const nextHidden = new Set(hiddenModels);
                           if (isHidden) {
@@ -679,6 +963,19 @@ export default function ViewerPage() {
                         title={hiddenModels.has(name) ? "Hiện mô hình" : "Ẩn mô hình"}
                       >
                         {hiddenModels.has(name) ? <EyeOff size={14} style={{ color: 'var(--text-muted)' }} /> : <Eye size={14} style={{ color: 'var(--color-primary)' }} />}
+                      </button>
+                      <button
+                        className="btn btn-ghost btn-sm"
+                        style={{ padding: '2px 4px', height: 'auto', display: 'flex', alignItems: 'center' }}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          if (window.confirm(`Bạn có chắc chắn muốn unload mô hình "${name}"?`)) {
+                            handleUnloadModel(name);
+                          }
+                        }}
+                        title="Unload mô hình"
+                      >
+                        <Trash2 size={14} style={{ color: 'var(--color-danger)' }} />
                       </button>
                       <span style={{
                         fontSize: 9, padding: '2px 6px', borderRadius: 4,
@@ -752,6 +1049,16 @@ export default function ViewerPage() {
                             <Box size={10} /> Load
                           </button>
                         )}
+                        {isManager && (
+                          <button
+                            className="btn btn-ghost btn-sm"
+                            style={{ color: 'var(--color-danger)', padding: '4px', height: 24, flexShrink: 0 }}
+                            onClick={(e) => { e.stopPropagation(); handleDeleteServerModel(doc.id, doc.nameCode) }}
+                            title="Xóa vĩnh viễn khỏi server"
+                          >
+                            <Trash2 size={12} />
+                          </button>
+                        )}
                       </div>
                     )
                   })}
@@ -784,7 +1091,30 @@ export default function ViewerPage() {
         {/* Properties Panel */}
         {showProps && (
           <DraggablePanel
-            title={<span>🧱 Thuộc tính cấu kiện</span>}
+            title={
+              <div style={{ display: 'flex', alignItems: 'center', width: '100%', gap: 8 }}>
+                <span>🧱 Thuộc tính cấu kiện</span>
+                {(selectedIfcElement || state.selectedElement) && (
+                  <button
+                    className="btn btn-primary btn-sm"
+                    style={{
+                      fontSize: 10, padding: '2px 6px', height: 20,
+                      display: 'flex', alignItems: 'center', gap: 4,
+                      marginLeft: 'auto', marginRight: 16
+                    }}
+                    onClick={() => {
+                      if (selectedIfcElement) {
+                        actions.selectElement(selectedIfcElement.expressID);
+                      }
+                      actions.zoomToSelected();
+                    }}
+                    title="Zoom đến cấu kiện"
+                  >
+                    <Maximize size={10} /> Zoom
+                  </button>
+                )}
+              </div>
+            }
             open={showProps}
             onClose={() => setShowProps(false)}
             defaultPosition={defaultPositions.properties}
@@ -860,25 +1190,271 @@ export default function ViewerPage() {
           actions={actions}
         />
 
+        {/* Map Background Settings Panel */}
+        {showMapPanel && (
+          <DraggablePanel
+            title={
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <MapPin size={16} style={{ color: 'var(--color-primary)' }} />
+                <span style={{ fontSize: 14, fontWeight: 700 }}>Bản đồ nền 3D</span>
+              </div>
+            }
+            open={showMapPanel}
+            onClose={() => setShowMapPanel(false)}
+            defaultPosition={defaultPositions.map}
+            width={320}
+            zIndex={15}
+          >
+            <div style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: 16 }}>
+              {/* Map Toggle Switch */}
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <span style={{ fontSize: 13, fontWeight: 600 }}>Kích hoạt bản đồ nền</span>
+                <button
+                  className={`btn btn-sm ${state.mapVisible ? 'btn-primary' : 'btn-secondary'}`}
+                  onClick={() => {
+                    if (projectDetails?.latitude && projectDetails?.longitude) {
+                      actions.toggleMap(!state.mapVisible, projectDetails.latitude, projectDetails.longitude);
+                    } else {
+                      alert('Dự án này chưa được cấu hình tọa độ latitude/longitude trên hệ thống!');
+                    }
+                  }}
+                  disabled={!projectDetails}
+                >
+                  {state.mapVisible ? 'ĐANG BẬT' : 'ĐANG TẮT'}
+                </button>
+              </div>
+
+              {projectDetails?.latitude && projectDetails?.longitude ? (
+                <div style={{
+                  fontSize: 11,
+                  color: 'var(--text-secondary)',
+                  background: 'rgba(255, 255, 255, 0.03)',
+                  padding: '8px 12px',
+                  borderRadius: 4,
+                  border: '1px solid var(--border-secondary)',
+                  lineHeight: '1.4'
+                }}>
+                  📍 Tọa độ dự án: {projectDetails.latitude.toFixed(6)}, {projectDetails.longitude.toFixed(6)}
+                  <br />
+                  🗺️ Hệ tọa độ: {projectDetails.mapCrs || 'VN-2000'}
+                  {state.loadedModels.length > 0 && Object.keys(state.localOrigins).length > 0 ? (
+                    <div style={{ color: '#10b981', marginTop: 4, fontWeight: 600 }}>
+                      ✓ Đã tự động khớp tọa độ mô hình VN-2000
+                    </div>
+                  ) : (
+                    <div style={{ color: '#f59e0b', marginTop: 4 }}>
+                      ⚠ Chờ tải mô hình để căn chỉnh tọa độ
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <div style={{ fontSize: 12, color: '#ef4444', padding: 8, background: 'rgba(239, 68, 68, 0.08)', borderRadius: 4 }}>
+                  ⚠ Dự án chưa được cấu hình định vị tọa độ. Hãy cấu hình tại trang bản đồ 2D trước.
+                </div>
+              )}
+
+              {state.mapVisible && (
+                <>
+                  {/* Style Select */}
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                    <span style={{ fontSize: 12, fontWeight: 600 }}>Loại bản đồ</span>
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
+                      {([
+                        { id: 'satellite', label: 'Vệ tinh (Esri)' },
+                        { id: 'light', label: 'Bản đồ Sáng' },
+                        { id: 'dark', label: 'Bản đồ Tối' },
+                        { id: 'osm', label: 'OpenStreetMap' }
+                      ] as const).map(s => (
+                        <button
+                          key={s.id}
+                          className={`btn btn-sm ${state.mapStyle === s.id ? 'btn-primary' : 'btn-secondary'}`}
+                          style={{ fontSize: 11, padding: '6px 4px', height: 'auto' }}
+                          onClick={() => actions.setMapStyle(s.id)}
+                        >
+                          {s.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Height Slider */}
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12 }}>
+                      <span style={{ fontWeight: 600 }}>Độ cao nền map (Cao độ Y)</span>
+                      <span style={{ fontFamily: 'monospace', color: 'var(--color-primary)', fontWeight: 600 }}>
+                        {state.mapHeight.toFixed(1)}m
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min="-100"
+                      max="100"
+                      step="0.5"
+                      value={state.mapHeight}
+                      onChange={(e) => actions.setMapHeight(parseFloat(e.target.value))}
+                      style={{ width: '100%', cursor: 'pointer' }}
+                    />
+                  </div>
+
+                  {/* Zoom Slider */}
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12 }}>
+                      <span style={{ fontWeight: 600 }}>Độ phân giải map (Zoom)</span>
+                      <span style={{ fontFamily: 'monospace', color: 'var(--color-primary)', fontWeight: 600 }}>
+                        Cấp {state.mapZoom}
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min="15"
+                      max="19"
+                      step="1"
+                      value={state.mapZoom}
+                      onChange={(e) => actions.setMapZoom(parseInt(e.target.value))}
+                      style={{ width: '100%', cursor: 'pointer' }}
+                    />
+                    <span style={{ fontSize: 10, color: 'var(--text-muted)' }}>
+                      Zoom 18-19 phù hợp nhất cho mô hình hạ tầng chi tiết.
+                    </span>
+                  </div>
+
+                  {/* Offset X (East-West) Slider */}
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12 }}>
+                      <span style={{ fontWeight: 600 }}>Dịch chuyển Đông - Tây (X Offset)</span>
+                      <span style={{ fontFamily: 'monospace', color: 'var(--color-primary)', fontWeight: 600 }}>
+                        {state.mapOffsetX > 0 ? `+${state.mapOffsetX.toFixed(1)}` : state.mapOffsetX.toFixed(1)}m
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min="-1000"
+                      max="1000"
+                      step="1"
+                      value={state.mapOffsetX}
+                      onChange={(e) => actions.setMapOffset(parseFloat(e.target.value), state.mapOffsetZ)}
+                      style={{ width: '100%', cursor: 'pointer' }}
+                    />
+                  </div>
+
+                  {/* Offset Z (North-South) Slider */}
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12 }}>
+                      <span style={{ fontWeight: 600 }}>Dịch chuyển Bắc - Nam (Z Offset)</span>
+                      <span style={{ fontFamily: 'monospace', color: 'var(--color-primary)', fontWeight: 600 }}>
+                        {state.mapOffsetZ > 0 ? `+${state.mapOffsetZ.toFixed(1)}` : state.mapOffsetZ.toFixed(1)}m
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min="-1000"
+                      max="1000"
+                      step="1"
+                      value={state.mapOffsetZ}
+                      onChange={(e) => actions.setMapOffset(state.mapOffsetX, parseFloat(e.target.value))}
+                      style={{ width: '100%', cursor: 'pointer' }}
+                    />
+                  </div>
+
+                  {/* Map Scale Slider */}
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12 }}>
+                      <span style={{ fontWeight: 600 }}>Tỷ lệ bản đồ (Scale)</span>
+                      <span style={{ fontFamily: 'monospace', color: 'var(--color-primary)', fontWeight: 600 }}>
+                        {state.mapScale.toFixed(2)}x
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min="0.1"
+                      max="10.0"
+                      step="0.01"
+                      value={state.mapScale}
+                      onChange={(e) => actions.setMapScale(parseFloat(e.target.value))}
+                      style={{ width: '100%', cursor: 'pointer' }}
+                    />
+                  </div>
+
+                  {/* Keyboard Shortcuts Hint */}
+                  <div style={{
+                    fontSize: 10,
+                    color: 'var(--text-secondary)',
+                    background: 'rgba(255, 255, 255, 0.02)',
+                    padding: '6px 10px',
+                    borderRadius: 4,
+                    border: '1px dashed var(--border-secondary)',
+                    lineHeight: '1.4',
+                    marginTop: 4
+                  }}>
+                    💡 <b>Mẹo dịch nhanh:</b> Sử dụng phím mũi tên <b>← → ↑ ↓</b> để di chuyển map (giữ <b>Shift</b> để tịnh tiến nhanh 10m).
+                  </div>
+
+                  {/* Action Buttons */}
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 8 }}>
+                    {isManager && (
+                      <button
+                        className="btn btn-primary btn-sm"
+                        style={{ fontSize: 11, padding: '6px 8px', width: '100%', fontWeight: 600 }}
+                        onClick={handleSaveBasemapConfig}
+                      >
+                        🔒 Cố định & Lưu cấu hình
+                      </button>
+                    )}
+
+                    {(state.mapOffsetX !== (projectDetails?.mapEasting || 0) || 
+                      state.mapOffsetZ !== (projectDetails?.mapNorthing || 0) || 
+                      state.mapHeight !== (projectDetails?.mapHeight !== null && projectDetails?.mapHeight !== undefined ? projectDetails.mapHeight : -0.5) || 
+                      state.mapScale !== 1.0) && (
+                      <button
+                        className="btn btn-secondary btn-sm"
+                        style={{ fontSize: 11, padding: '4px 8px', width: '100%' }}
+                        onClick={() => {
+                          const dbX = projectDetails?.mapEasting || 0;
+                          const dbZ = projectDetails?.mapNorthing || 0;
+                          const dbHeight = projectDetails?.mapHeight !== null && projectDetails?.mapHeight !== undefined ? projectDetails.mapHeight : -0.5;
+                          actions.setMapOffset(dbX, dbZ);
+                          actions.setMapHeight(dbHeight);
+                          actions.setMapScale(1.0);
+                        }}
+                      >
+                        Reset vị trí & tỷ lệ bản đồ
+                      </button>
+                    )}
+                  </div>
+                </>
+              )}
+            </div>
+          </DraggablePanel>
+        )}
+
         {/* Phase 2C: Clash Detection Panel */}
-        <ClashPanel
-          open={showClash}
-          onClose={() => setShowClash(false)}
-          loadedModels={state.loadedModels}
-        />
+        {showClash && (
+          <ClashPanel
+            open={showClash}
+            onClose={() => setShowClash(false)}
+            loadedModels={state.loadedModels}
+            defaultPosition={defaultPositions.clash}
+          />
+        )}
 
         {/* Phase 2C: IFC Search Bar */}
-        <SearchBar
-          open={showSearch}
-          onClose={() => setShowSearch(false)}
-        />
+        {showSearch && (
+          <SearchBar
+            open={showSearch}
+            onClose={() => setShowSearch(false)}
+            defaultPosition={defaultPositions.search}
+          />
+        )}
 
         {/* Phase 2C: Model Comparison */}
-        <ModelComparePanel
-          open={showCompare}
-          onClose={() => setShowCompare(false)}
-          loadedModels={state.loadedModels}
-        />
+        {showCompare && (
+          <ModelComparePanel
+            open={showCompare}
+            onClose={() => setShowCompare(false)}
+            loadedModels={state.loadedModels}
+            defaultPosition={defaultPositions.compare}
+          />
+        )}
       </div>
 
       {/* Status Bar Footer */}
@@ -919,6 +1495,7 @@ export default function ViewerPage() {
         onClose={() => setShowIssueDialog(false)}
         screenshot={issueScreenshot}
         cameraPosition={issueCameraPos}
+        documentId={activeDocumentId}
         onCreated={() => {
           setIssueToast('✅ Issue đã tạo thành công với screenshot + camera position!')
           setTimeout(() => setIssueToast(null), 4000)

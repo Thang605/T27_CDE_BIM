@@ -73,3 +73,5 @@ DanhSachNguoiDung.csv
 
 
 .vercel
+
+.env*

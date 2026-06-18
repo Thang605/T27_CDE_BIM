@@ -260,6 +260,16 @@ code, pre, .mono {
   color: var(--sb-muted);
 }
 
+.nav-section-label.label-project {
+  color: #38bdf8; /* Vibrant sky blue for project-level scope */
+  text-shadow: 0 0 10px rgba(56, 189, 248, 0.15);
+}
+
+.nav-section-label.label-system {
+  color: #fbbf24; /* Warm gold/amber for system-level scope */
+  text-shadow: 0 0 10px rgba(251, 191, 36, 0.15);
+}
+
 .nav-item {
   position: relative;
   display: flex;

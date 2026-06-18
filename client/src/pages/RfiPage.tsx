@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import { FileQuestion, Plus, X, Send, RefreshCw, ChevronDown, MessageSquare, Clock, CheckCircle2, Calendar } from 'lucide-react'
 import { rfiApi, projectsApi } from '../services/api'
+import Footer from '../components/Footer'
 
 const STS_MAP: Record<string, { label: string; cls: string }> = {
   DRAFT: { label: 'Nháp', cls: 'badge-wip' },
@@ -232,6 +233,7 @@ export default function RfiPage() {
             </table>
           )}
         </div>
+        <Footer />
       </div>
 
       {/* Create RFI Modal */}

@@ -121,20 +121,20 @@ export const namingService = {
       return { valid: false, errors };
     }
 
-    if (!/^[A-Z]{2,5}\d{2}$/.test(parsed.projectCode)) {
-      errors.push('Mã dự án phải có 2-5 ký tự chữ + 2 số (VD: PRJ01)');
+    if (!/^[A-Z0-9_]{2,15}$/.test(parsed.projectCode)) {
+      errors.push('Mã dự án phải từ 2-15 ký tự chữ, số hoặc dấu gạch dưới (VD: PRJ01, PRJ_DIENLAC)');
     }
-    if (!/^[A-Z]{2}\d{2}$/.test(parsed.zoneCode)) {
-      errors.push('Mã phân khu phải có 2 ký tự + 2 số (VD: ZN01)');
+    if (!/^[A-Z0-9_]{2,10}$/.test(parsed.zoneCode)) {
+      errors.push('Mã phân khu phải từ 2-10 ký tự chữ, số hoặc dấu gạch dưới (VD: ZN01, T27)');
     }
-    if (!Object.keys(DISCIPLINE_NAMES).includes(parsed.discipline)) {
-      errors.push(`Bộ môn không hợp lệ. Chọn: ${Object.keys(DISCIPLINE_NAMES).join(', ')}`);
+    if (!/^[A-Z0-9_]{2,5}$/.test(parsed.discipline)) {
+      errors.push('Mã bộ môn phải từ 2-5 ký tự chữ, số hoặc gạch dưới (không dấu, viết hoa)');
     }
-    if (!/^L\d{2}$/.test(parsed.level)) {
-      errors.push('Tầng phải có định dạng L + 2 số (VD: L01, L00)');
+    if (!/^[A-Z0-9_]{2,5}$/.test(parsed.level)) {
+      errors.push('Mã tầng phải từ 2-5 ký tự chữ, số hoặc gạch dưới (không dấu, viết hoa)');
     }
-    if (!DOC_TYPES[parsed.docType]) {
-      errors.push(`Loại tài liệu không hợp lệ. Chọn: ${Object.keys(DOC_TYPES).join(', ')}`);
+    if (!/^[A-Z0-9_]{2,5}$/.test(parsed.docType)) {
+      errors.push('Mã loại tài liệu phải từ 2-5 ký tự chữ, số hoặc gạch dưới (không dấu, viết hoa)');
     }
 
     return { valid: errors.length === 0, errors };

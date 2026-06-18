@@ -21,6 +21,7 @@ interface Props {
   ifcProps: any[]
   actions?: {
     setElementsVisibility: (modelId: string, localIds: number[], visible: boolean) => Promise<void>
+    selectElement?: (expressID: number | null, customMesh?: THREE.Object3D, customInstanceId?: number) => void
   }
 }
 
@@ -320,9 +321,11 @@ export default function ElementExplorer({ components, world, open, onClose, onSe
         }
       }
 
-      // Highlight the element (disabled for now)
+      // Highlight the element
       try {
-        // ...
+        if (actions?.selectElement) {
+          actions.selectElement(localId)
+        }
       } catch (e) {
         console.warn('Highlight failed:', e)
       }
@@ -382,11 +385,18 @@ export default function ElementExplorer({ components, world, open, onClose, onSe
   const clearHighlight = useCallback(async () => {
     if (!components) return
     try {
-      const fragmentsManager = components.get(OBC.FragmentsManager)
-      await fragmentsManager.resetHighlight()
+      if (actions?.selectElement) {
+        actions.selectElement(null)
+      } else {
+        const fragmentsManager = components.get(OBC.FragmentsManager)
+        await fragmentsManager.resetHighlight()
+      }
       setSelectedId(null)
+      if (onSelectElement) {
+        onSelectElement(null)
+      }
     } catch {}
-  }, [components])
+  }, [components, actions, onSelectElement])
 
   // Filter groups by search
   const filteredGroups = useMemo(() => {

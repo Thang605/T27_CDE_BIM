@@ -1,5 +1,6 @@
-import { useState, useCallback, useRef } from 'react'
+import { useState, useCallback, useRef, useEffect } from 'react'
 import { FolderOpen, Upload, X, Check, Loader, AlertTriangle, Trash2, File } from 'lucide-react'
+import { projectsApi } from '../services/api'
 
 interface FileItem {
   file: File
@@ -19,34 +20,49 @@ interface Props {
   projectCode?: string
 }
 
-export default function FolderUploadDialog({ open, onClose, onUploaded, projectId, projectCode }: Props) {
+export default function FolderUploadDialog({ open, onClose, onUploaded, projectId, projectCode: propProjectCode }: Props) {
   const [files, setFiles] = useState<FileItem[]>([])
   const [uploading, setUploading] = useState(false)
   const [completed, setCompleted] = useState(0)
   const [totalErrors, setTotalErrors] = useState(0)
+  const [localProjectCode, setLocalProjectCode] = useState(propProjectCode || '')
   const abortRef = useRef(false)
   const inputRef = useRef<HTMLInputElement>(null)
+
+  // Fetch project code from API based on active projectId
+  useEffect(() => {
+    if (!open || !projectId) return
+    projectsApi.list()
+      .then(data => {
+        const p = data.find((x: any) => x.id === projectId)
+        if (p) setLocalProjectCode(p.code)
+      })
+      .catch(() => {
+        // Silent fallback
+      })
+  }, [open, projectId])
 
   const handleFolderSelect = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     const fileList = e.target.files
     if (!fileList) return
 
-    const ifcFiles: FileItem[] = []
+    const allFiles: FileItem[] = []
     for (let i = 0; i < fileList.length; i++) {
       const f = fileList[i]
-      if (f.name.toLowerCase().endsWith('.ifc')) {
-        ifcFiles.push({
-          file: f,
-          relativePath: (f as any).webkitRelativePath || f.name,
-          status: 'pending',
-          progress: 0,
-        })
-      }
+      // Exclude hidden system files
+      if (f.name.startsWith('.') || f.name === 'desktop.ini' || f.name === 'Thumbs.db') continue
+
+      allFiles.push({
+        file: f,
+        relativePath: (f as any).webkitRelativePath || f.name,
+        status: 'pending',
+        progress: 0,
+      })
     }
 
     // Sort by name for consistent display
-    ifcFiles.sort((a, b) => a.relativePath.localeCompare(b.relativePath))
-    setFiles(ifcFiles)
+    allFiles.sort((a, b) => a.relativePath.localeCompare(b.relativePath))
+    setFiles(allFiles)
     setCompleted(0)
     setTotalErrors(0)
   }, [])
@@ -76,11 +92,13 @@ export default function FolderUploadDialog({ open, onClose, onUploaded, projectI
       try {
         const token = localStorage.getItem('accessToken')
 
-        // Generate a name based on filename
-        const baseName = item.file.name.replace(/\.ifc$/i, '')
+        // Generate a name based on filename (remove last extension)
+        const lastDotIdx = item.file.name.lastIndexOf('.')
+        const baseName = lastDotIdx !== -1 ? item.file.name.substring(0, lastDotIdx) : item.file.name
+        
         // Use filename as nameCode, sanitized
-        const nameCode = projectCode
-          ? `${projectCode}-${baseName.replace(/[^a-zA-Z0-9_-]/g, '_')}`
+        const nameCode = localProjectCode
+          ? `${localProjectCode}-${baseName.replace(/[^a-zA-Z0-9_-]/g, '_')}`
           : baseName.replace(/[^a-zA-Z0-9_-]/g, '_')
 
         const formData = new FormData()
@@ -89,7 +107,7 @@ export default function FolderUploadDialog({ open, onClose, onUploaded, projectI
         formData.append('nameCode', nameCode)
         formData.append('discipline', detectDiscipline(item.file.name))
         formData.append('level', 'L00')
-        formData.append('docType', 'MO')
+        formData.append('docType', detectDocType(item.file.name))
 
         const res = await fetch('/api/documents/upload', {
           method: 'POST',
@@ -121,7 +139,7 @@ export default function FolderUploadDialog({ open, onClose, onUploaded, projectI
 
     setUploading(false)
     if (done > 0) onUploaded?.()
-  }, [files, projectId, projectCode, onUploaded])
+  }, [files, projectId, localProjectCode, onUploaded])
 
   const handleAbort = useCallback(() => {
     abortRef.current = true
@@ -161,7 +179,7 @@ export default function FolderUploadDialog({ open, onClose, onUploaded, projectI
         }}>
           <h2 style={{ fontSize: 18, fontWeight: 700 }}>
             <FolderOpen size={18} style={{ marginRight: 8, verticalAlign: 'middle', color: 'var(--color-primary)' }} />
-            Upload Thư mục IFC
+            Upload Thư mục Tài liệu
           </h2>
           {!uploading && (
             <button className="btn btn-ghost" onClick={onClose}><X size={18} /></button>
@@ -194,10 +212,10 @@ export default function FolderUploadDialog({ open, onClose, onUploaded, projectI
             >
               <FolderOpen size={56} style={{ color: 'var(--color-primary)', opacity: 0.6, marginBottom: 16 }} />
               <div style={{ fontSize: 17, fontWeight: 700, marginBottom: 6 }}>
-                Chọn thư mục chứa file IFC
+                Chọn thư mục chứa tài liệu
               </div>
               <div style={{ fontSize: 13, color: 'var(--text-muted)', marginBottom: 16 }}>
-                Hệ thống sẽ quét tất cả file <strong>.ifc</strong> trong thư mục (bao gồm thư mục con)
+                Hệ thống sẽ quét tất cả tài liệu trong thư mục (bao gồm thư mục con)
               </div>
               <div style={{
                 display: 'inline-flex', alignItems: 'center', gap: 6,
@@ -230,7 +248,7 @@ export default function FolderUploadDialog({ open, onClose, onUploaded, projectI
               }}>
                 <div>
                   <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--text-accent)' }}>
-                    {files.length} file IFC
+                    {files.length} tài liệu
                   </span>
                   <span style={{ fontSize: 12, color: 'var(--text-muted)', marginLeft: 8 }}>
                     ({(totalSize / 1024 / 1024).toFixed(1)} MB tổng)
@@ -400,4 +418,12 @@ function detectDiscipline(filename: string): string {
     if (upper.includes(d)) return d
   }
   return 'GEN'
+}
+
+function detectDocType(filename: string): string {
+  const ext = filename.substring(filename.lastIndexOf('.')).toLowerCase()
+  if (ext === '.ifc') return 'MO'
+  if (ext === '.pdf' || ext === '.dwg') return 'DR'
+  if (ext === '.xls' || ext === '.xlsx' || ext === '.csv') return 'SC'
+  return 'RP' // Default to Report
 }

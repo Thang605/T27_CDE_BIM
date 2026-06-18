@@ -1,10 +1,11 @@
 /**
  * ProjectsPage — Multi-project dashboard (Phase 3.13)
  */
-import { useState, useEffect } from 'react'
-import { FolderOpen, Plus, X, Users, FileText, AlertTriangle, ArrowRight, Building, Trash2, Edit2 } from 'lucide-react'
+import { useState, useEffect, useRef } from 'react'
+import { FolderOpen, Plus, X, Users, FileText, AlertTriangle, ArrowRight, Building, Trash2, Edit2, MapPin } from 'lucide-react'
 import { projectsApi, companiesApi } from '../services/api'
 import { useNavigate, useLocation } from 'react-router-dom'
+import Footer from '../components/Footer'
 
 const STATUS_MAP: Record<string, { label: string; color: string }> = {
   ACTIVE: { label: 'Đang hoạt động', color: '#10b981' },
@@ -30,6 +31,178 @@ export default function ProjectsPage() {
   const [showEdit, setShowEdit] = useState(false)
   const [editingProject, setEditingProject] = useState<any | null>(null)
 
+  const [editLat, setEditLat] = useState<string>('')
+  const [editLng, setEditLng] = useState<string>('')
+  const [showEditMap, setShowEditMap] = useState(false)
+
+  const [createLat, setCreateLat] = useState<string>('')
+  const [createLng, setCreateLng] = useState<string>('')
+  const [showCreateMap, setShowCreateMap] = useState(false)
+
+  const editMapRef = useRef<HTMLDivElement | null>(null);
+  const editMapInstanceRef = useRef<any>(null);
+  const editMarkerRef = useRef<any>(null);
+
+  const createMapRef = useRef<HTMLDivElement | null>(null);
+  const createMapInstanceRef = useRef<any>(null);
+  const createMarkerRef = useRef<any>(null);
+
+  useEffect(() => {
+    if (editingProject) {
+      setEditLat(editingProject.latitude !== null && editingProject.latitude !== undefined ? editingProject.latitude.toString() : '');
+      setEditLng(editingProject.longitude !== null && editingProject.longitude !== undefined ? editingProject.longitude.toString() : '');
+      setShowEditMap(false);
+    }
+  }, [editingProject]);
+
+  useEffect(() => {
+    if (showCreate) {
+      setCreateLat('');
+      setCreateLng('');
+      setShowCreateMap(false);
+    }
+  }, [showCreate]);
+
+  const handleEditCoordsChange = (latVal: string, lngVal: string) => {
+    setEditLat(latVal);
+    setEditLng(lngVal);
+    
+    const L = (window as any).L;
+    if (!L || !editMapInstanceRef.current) return;
+
+    const lat = parseFloat(latVal);
+    const lng = parseFloat(lngVal);
+    if (!isNaN(lat) && !isNaN(lng) && lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180) {
+      const newLatLng = [lat, lng];
+      editMapInstanceRef.current.setView(newLatLng, editMapInstanceRef.current.getZoom());
+      if (editMarkerRef.current) {
+        editMarkerRef.current.setLatLng(newLatLng);
+      } else {
+        editMarkerRef.current = L.marker(newLatLng).addTo(editMapInstanceRef.current);
+      }
+    }
+  };
+
+  const handleCreateCoordsChange = (latVal: string, lngVal: string) => {
+    setCreateLat(latVal);
+    setCreateLng(lngVal);
+    
+    const L = (window as any).L;
+    if (!L || !createMapInstanceRef.current) return;
+
+    const lat = parseFloat(latVal);
+    const lng = parseFloat(lngVal);
+    if (!isNaN(lat) && !isNaN(lng) && lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180) {
+      const newLatLng = [lat, lng];
+      createMapInstanceRef.current.setView(newLatLng, createMapInstanceRef.current.getZoom());
+      if (createMarkerRef.current) {
+        createMarkerRef.current.setLatLng(newLatLng);
+      } else {
+        createMarkerRef.current = L.marker(newLatLng).addTo(createMapInstanceRef.current);
+      }
+    }
+  };
+
+  useEffect(() => {
+    if (!showEditMap || !editMapRef.current) {
+      if (editMapInstanceRef.current) {
+        editMapInstanceRef.current.remove();
+        editMapInstanceRef.current = null;
+        editMarkerRef.current = null;
+      }
+      return;
+    }
+
+    const L = (window as any).L;
+    if (!L) return;
+
+    const initialLat = editLat ? parseFloat(editLat) : 16.0544;
+    const initialLng = editLng ? parseFloat(editLng) : 108.2022;
+    const initialZoom = editLat && editLng ? 12 : 5;
+
+    const map = L.map(editMapRef.current).setView([initialLat, initialLng], initialZoom);
+    editMapInstanceRef.current = map;
+
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+      attribution: '&copy; <a href="https://carto.com/attributions">CARTO</a>',
+      maxZoom: 20
+    }).addTo(map);
+
+    if (editLat && editLng) {
+      editMarkerRef.current = L.marker([initialLat, initialLng]).addTo(map);
+    }
+
+    map.on('click', (e: any) => {
+      const { lat, lng } = e.latlng;
+      setEditLat(lat.toFixed(6));
+      setEditLng(lng.toFixed(6));
+
+      if (editMarkerRef.current) {
+        editMarkerRef.current.setLatLng(e.latlng);
+      } else {
+        editMarkerRef.current = L.marker(e.latlng).addTo(map);
+      }
+    });
+
+    return () => {
+      if (editMapInstanceRef.current) {
+        editMapInstanceRef.current.remove();
+        editMapInstanceRef.current = null;
+        editMarkerRef.current = null;
+      }
+    };
+  }, [showEditMap]);
+
+  useEffect(() => {
+    if (!showCreateMap || !createMapRef.current) {
+      if (createMapInstanceRef.current) {
+        createMapInstanceRef.current.remove();
+        createMapInstanceRef.current = null;
+        createMarkerRef.current = null;
+      }
+      return;
+    }
+
+    const L = (window as any).L;
+    if (!L) return;
+
+    const initialLat = createLat ? parseFloat(createLat) : 16.0544;
+    const initialLng = createLng ? parseFloat(createLng) : 108.2022;
+    const initialZoom = createLat && createLng ? 12 : 5;
+
+    const map = L.map(createMapRef.current).setView([initialLat, initialLng], initialZoom);
+    createMapInstanceRef.current = map;
+
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+      attribution: '&copy; <a href="https://carto.com/attributions">CARTO</a>',
+      maxZoom: 20
+    }).addTo(map);
+
+    if (createLat && createLng) {
+      createMarkerRef.current = L.marker([initialLat, initialLng]).addTo(map);
+    }
+
+    map.on('click', (e: any) => {
+      const { lat, lng } = e.latlng;
+      setCreateLat(lat.toFixed(6));
+      setCreateLng(lng.toFixed(6));
+
+      if (createMarkerRef.current) {
+        createMarkerRef.current.setLatLng(e.latlng);
+      } else {
+        createMarkerRef.current = L.marker(e.latlng).addTo(map);
+      }
+    });
+
+    return () => {
+      if (createMapInstanceRef.current) {
+        createMapInstanceRef.current.remove();
+        createMapInstanceRef.current = null;
+        createMarkerRef.current = null;
+      }
+    };
+  }, [showCreateMap]);
+
   const fetchProjects = async () => {
     setLoading(true)
     try { 
@@ -50,7 +223,31 @@ export default function ProjectsPage() {
         const newCompany = await companiesApi.create({ name: newCompanyName });
         companyId = newCompany.id;
       }
-      await projectsApi.create({ name: fd.get('name') as string, code: (fd.get('code') as string).toUpperCase(), description: fd.get('description') as string, companyId } as any)
+      const eastingStr = fd.get('mapEasting') as string;
+      const northingStr = fd.get('mapNorthing') as string;
+      const heightStr = fd.get('mapHeight') as string;
+      const mapCrs = fd.get('mapCrs') as string || null;
+      const latStr = fd.get('latitude') as string;
+      const lngStr = fd.get('longitude') as string;
+
+      const mapEasting = eastingStr ? parseFloat(eastingStr) : null;
+      const mapNorthing = northingStr ? parseFloat(northingStr) : null;
+      const mapHeight = heightStr ? parseFloat(heightStr) : null;
+      const latitude = latStr ? parseFloat(latStr) : null;
+      const longitude = lngStr ? parseFloat(lngStr) : null;
+
+      await projectsApi.create({
+        name: fd.get('name') as string,
+        code: (fd.get('code') as string).toUpperCase(),
+        description: fd.get('description') as string,
+        companyId,
+        latitude,
+        longitude,
+        mapEasting,
+        mapNorthing,
+        mapHeight,
+        mapCrs,
+      } as any)
       setShowCreate(false); setIsNewCompany(false); setToast('✅ Đã tạo dự án mới'); fetchProjects()
     } catch (err: any) { setToast(`❌ ${err.message}`) }
     setTimeout(() => setToast(null), 3000)
@@ -70,12 +267,25 @@ export default function ProjectsPage() {
       const latitude = latStr ? parseFloat(latStr) : null;
       const longitude = lngStr ? parseFloat(lngStr) : null;
 
+      const eastingStr = fd.get('mapEasting') as string;
+      const northingStr = fd.get('mapNorthing') as string;
+      const heightStr = fd.get('mapHeight') as string;
+      const mapCrs = fd.get('mapCrs') as string || null;
+
+      const mapEasting = eastingStr ? parseFloat(eastingStr) : null;
+      const mapNorthing = northingStr ? parseFloat(northingStr) : null;
+      const mapHeight = heightStr ? parseFloat(heightStr) : null;
+
       await projectsApi.update(editingProject.id, {
         name,
         description,
         status,
         latitude,
         longitude,
+        mapEasting,
+        mapNorthing,
+        mapHeight,
+        mapCrs,
       });
       setShowEdit(false);
       setEditingProject(null);
@@ -187,6 +397,7 @@ export default function ProjectsPage() {
             })}
           </div>
         )}
+        <Footer />
       </div>
 
       {/* Edit Project Modal */}
@@ -214,16 +425,29 @@ export default function ProjectsPage() {
                 <label className="form-label">Mô tả</label>
                 <textarea name="description" rows={3} defaultValue={editingProject.description || ''} className="form-input" style={{ resize: 'vertical' }} />
               </div>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 20 }}>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 16 }}>
                 <div>
                   <label className="form-label">Vĩ độ (Latitude)</label>
-                  <input name="latitude" type="number" step="any" min="-90" max="90" defaultValue={editingProject.latitude ?? ''} placeholder="VD: 16.0544" className="form-input" />
+                  <input name="latitude" type="number" step="any" min="-90" max="90" value={editLat} onChange={(e) => handleEditCoordsChange(e.target.value, editLng)} placeholder="VD: 16.0544" className="form-input" />
                 </div>
                 <div>
                   <label className="form-label">Kinh độ (Longitude)</label>
-                  <input name="longitude" type="number" step="any" min="-180" max="180" defaultValue={editingProject.longitude ?? ''} placeholder="VD: 108.2022" className="form-input" />
+                  <input name="longitude" type="number" step="any" min="-180" max="180" value={editLng} onChange={(e) => handleEditCoordsChange(editLat, e.target.value)} placeholder="VD: 108.2022" className="form-input" />
                 </div>
               </div>
+              <div style={{ marginBottom: 20 }}>
+                <button type="button" className="btn btn-secondary btn-sm" style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }} onClick={() => setShowEditMap(!showEditMap)}>
+                  <MapPin size={14} /> {showEditMap ? 'Ẩn bản đồ chọn vị trí' : 'Chọn vị trí trực quan trên bản đồ'}
+                </button>
+              </div>
+              {showEditMap && (
+                <div style={{ marginBottom: 20 }}>
+                  <div ref={editMapRef} style={{ width: '100%', height: '220px', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border-primary)', zIndex: 1 }} />
+                  <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4, textAlign: 'center' }}>
+                    Click chuột trên bản đồ để chọn tọa độ dự án
+                  </div>
+                </div>
+              )}
               <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
                 <button type="button" className="btn btn-secondary btn-sm" onClick={() => { setShowEdit(false); setEditingProject(null); }}>Hủy</button>
                 <button type="submit" className="btn btn-primary btn-sm">Lưu thay đổi</button>
@@ -258,7 +482,30 @@ export default function ProjectsPage() {
               )}
               <div style={{ marginBottom: 16 }}><label className="form-label">Tên dự án *</label><input name="name" required placeholder="VD: Khu đô thị Sunrise - Phase 2" className="form-input" /></div>
               <div style={{ marginBottom: 16 }}><label className="form-label">Mã dự án *</label><input name="code" required placeholder="VD: PRJ02" className="form-input" style={{ textTransform: 'uppercase' }} pattern="[A-Za-z0-9_]+" /></div>
-              <div style={{ marginBottom: 20 }}><label className="form-label">Mô tả</label><textarea name="description" rows={3} placeholder="Mô tả ngắn gọn về dự án..." className="form-input" style={{ resize: 'vertical' }} /></div>
+              <div style={{ marginBottom: 16 }}><label className="form-label">Mô tả</label><textarea name="description" rows={3} placeholder="Mô tả ngắn gọn về dự án..." className="form-input" style={{ resize: 'vertical' }} /></div>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 16 }}>
+                <div>
+                  <label className="form-label">Vĩ độ (Latitude)</label>
+                  <input name="latitude" type="number" step="any" min="-90" max="90" value={createLat} onChange={(e) => handleCreateCoordsChange(e.target.value, createLng)} placeholder="VD: 16.0544" className="form-input" />
+                </div>
+                <div>
+                  <label className="form-label">Kinh độ (Longitude)</label>
+                  <input name="longitude" type="number" step="any" min="-180" max="180" value={createLng} onChange={(e) => handleCreateCoordsChange(createLat, e.target.value)} placeholder="VD: 108.2022" className="form-input" />
+                </div>
+              </div>
+              <div style={{ marginBottom: 20 }}>
+                <button type="button" className="btn btn-secondary btn-sm" style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }} onClick={() => setShowCreateMap(!showCreateMap)}>
+                  <MapPin size={14} /> {showCreateMap ? 'Ẩn bản đồ chọn vị trí' : 'Chọn vị trí trực quan trên bản đồ'}
+                </button>
+              </div>
+              {showCreateMap && (
+                <div style={{ marginBottom: 20 }}>
+                  <div ref={createMapRef} style={{ width: '100%', height: '220px', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border-primary)', zIndex: 1 }} />
+                  <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4, textAlign: 'center' }}>
+                    Click chuột trên bản đồ để chọn tọa độ dự án
+                  </div>
+                </div>
+              )}
               <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
                 <button type="button" className="btn btn-secondary btn-sm" onClick={() => setShowCreate(false)}>Hủy</button>
                 <button type="submit" className="btn btn-primary btn-sm"><Plus size={14} /> Tạo dự án</button>

@@ -55,8 +55,8 @@ rfiRouter.post('/', requirePermission('issue:create') as any, async (req: AuthRe
   try {
     const projectId = req.params.projectId as string;
 
-    // Verify project membership
-    const isMember = await prisma.projectMember.findUnique({
+    // Verify project membership (ADMIN bypasses)
+    const isMember = req.user!.role === 'ADMIN' || await prisma.projectMember.findUnique({
       where: {
         projectId_userId: {
           projectId,
@@ -155,8 +155,8 @@ rfiRouter.patch('/:rfiId', async (req: AuthRequest, res) => {
   try {
     const projectId = req.params.projectId as string;
 
-    // Verify project membership
-    const isMember = await prisma.projectMember.findUnique({
+    // Verify project membership (ADMIN bypasses)
+    const isMember = req.user!.role === 'ADMIN' || await prisma.projectMember.findUnique({
       where: {
         projectId_userId: {
           projectId,

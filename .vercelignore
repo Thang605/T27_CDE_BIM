@@ -38,7 +38,6 @@ npm-debug.log*
 prisma/migrations/
 prisma/*.db
 *.db
-!server/prisma/dev.db
 
 # Large runtime / data directories — not needed by serverless function
 uploads/

@@ -4,6 +4,7 @@ import { namingService, isSuitabilityValidForStatus, SUITABILITY_BY_STATUS } fro
 import { fragmentService } from '../services/fragment-converter.service.js';
 import { workflowService } from '../services/workflow.service.js';
 import { auditService } from '../services/audit.service.js';
+import { googleDriveService, CDE_FOLDERS } from '../services/google-drive.service.js';
 import { notificationService } from '../services/notification.service.js';
 import prisma from '../config/database.js';
 import type { Discipline, DocumentStatus } from '@prisma/client';
@@ -11,6 +12,8 @@ import { z } from 'zod';
 import multer from 'multer';
 import path from 'path';
 import fs from 'fs/promises';
+import fsStream from 'fs';
+import readline from 'readline';
 
 
 const UPLOADS_DIR = process.env.VERCEL
@@ -34,6 +37,153 @@ const upload = multer({
   limits: { fileSize: 500 * 1024 * 1024 }, // 500MB max
 });
 
+/**
+ * Preprocess IFC file to override georeferencing coordinate parameters
+ */
+export async function preprocessIfcFile(
+  filePath: string,
+  outputPath: string,
+  overrides: {
+    mapEasting?: number | null;
+    mapNorthing?: number | null;
+    mapHeight?: number | null;
+    mapCrs?: string | null;
+  }
+): Promise<boolean> {
+  const fileStream = fsStream.createReadStream(filePath);
+  const rl = readline.createInterface({
+    input: fileStream,
+    crlfDelay: Infinity
+  });
+
+  const writeStream = fsStream.createWriteStream(outputPath);
+  let modified = false;
+
+  const mapConversionRegex = /^(\s*#\d+\s*=\s*IFCMAPCONVERSION\s*\(\s*#\d+\s*,\s*#\d+\s*,\s*)([^,]+)\s*,\s*([^,]+)\s*,\s*([^,]+)(.*)/i;
+  const projectedCrsRegex = /^(\s*#\d+\s*=\s*IFCPROJECTEDCRS\s*\(\s*')([^']+)('(.*))/i;
+  const coordRefSysRegex = /^(\s*#\d+\s*=\s*IFCCOORDINATEREFERENCESYSTEM\s*\(\s*')([^']+)('(.*))/i;
+
+  for await (const line of rl) {
+    let newLine = line;
+
+    if (overrides.mapEasting !== undefined || overrides.mapNorthing !== undefined || overrides.mapHeight !== undefined) {
+      const match = line.match(mapConversionRegex);
+      if (match) {
+        const prefix = match[1];
+        const easting = overrides.mapEasting !== null && overrides.mapEasting !== undefined ? `${overrides.mapEasting}` : match[2];
+        const northing = overrides.mapNorthing !== null && overrides.mapNorthing !== undefined ? `${overrides.mapNorthing}` : match[3];
+        const height = overrides.mapHeight !== null && overrides.mapHeight !== undefined ? `${overrides.mapHeight}` : match[4];
+        const suffix = match[5];
+        newLine = `${prefix}${easting},${northing},${height}${suffix}`;
+        modified = true;
+        console.log(`[Coordinate Override] Modified IFCMAPCONVERSION line: "${line.trim()}" -> "${newLine.trim()}"`);
+      }
+    }
+
+    if (overrides.mapCrs) {
+      const crsMatch = line.match(projectedCrsRegex) || line.match(coordRefSysRegex);
+      if (crsMatch) {
+        const prefix = crsMatch[1];
+        const suffix = crsMatch[3];
+        newLine = `${prefix}${overrides.mapCrs}${suffix}`;
+        modified = true;
+        console.log(`[Coordinate Override] Modified CRS line: "${line.trim()}" -> "${newLine.trim()}"`);
+      }
+    }
+
+    writeStream.write(newLine + '\n');
+  }
+
+  writeStream.end();
+
+  return new Promise<boolean>((resolve, reject) => {
+    writeStream.on('finish', () => resolve(modified));
+    writeStream.on('error', (err) => reject(err));
+  });
+}
+
+async function getOrCreateUploadFolder(
+  rootDriveId: string,
+  projectName: string,
+  folderType: string,
+  discipline: string
+): Promise<string | null> {
+  return googleDriveService.getOrCreateUploadFolder({
+    projectName,
+    folderType,
+    discipline,
+    projectDriveRootId: rootDriveId,
+  });
+}
+
+async function handlePostConversion(
+  documentId: string,
+  projectId: string,
+  result: { fragPath: string; jsonPath: string; sizeReduction: string; durationMs: number }
+): Promise<string> {
+  const project = await prisma.project.findUnique({ where: { id: projectId } });
+  let fragFileId = result.fragPath;
+
+  console.log(`[Fragment Debug] handlePostConversion: documentId=${documentId}, projectId=${projectId}`);
+  console.log(`[Fragment Debug] Project found: name="${project?.name}", driveRootId="${project?.driveRootId}"`);
+
+  if (project?.driveRootId) {
+    try {
+      const doc = await prisma.document.findUnique({ where: { id: documentId } });
+      const discipline = doc?.discipline || 'OTH';
+
+      const targetFolderId = await getOrCreateUploadFolder(
+        project.driveRootId,
+        project.name,
+        CDE_FOLDERS.WIP,
+        discipline
+      );
+
+      if (targetFolderId) {
+        console.log(`[Fragment Upload] Uploading converted files to Google Drive WIP path for project ${project.name} / discipline ${discipline}...`);
+        
+        // 1. Read and upload GLB file
+        const glbBuffer = await fs.readFile(result.fragPath);
+        const glbFilename = path.basename(result.fragPath);
+        const glbDriveFile = await googleDriveService.uploadFile({
+          fileName: glbFilename,
+          mimeType: 'application/octet-stream',
+          body: glbBuffer,
+          parentFolderId: targetFolderId,
+        });
+
+        // 2. Read and upload JSON file
+        const jsonBuffer = await fs.readFile(result.jsonPath);
+        const jsonFilename = path.basename(result.jsonPath);
+        const jsonDriveFile = await googleDriveService.uploadFile({
+          fileName: jsonFilename,
+          mimeType: 'application/json',
+          body: jsonBuffer,
+          parentFolderId: targetFolderId,
+        });
+
+        if (glbDriveFile.id && jsonDriveFile.id) {
+          fragFileId = `gdrive:${glbDriveFile.id},${jsonDriveFile.id}`;
+          console.log(`[Fragment Upload] ✅ Uploaded both to Google Drive: GLB ID = ${glbDriveFile.id}, JSON ID = ${jsonDriveFile.id}`);
+        }
+      }
+    } catch (err: any) {
+      console.error('[Fragment Upload] ❌ Failed to upload to Google Drive, falling back to local paths:', err.message);
+    }
+  }
+
+  // Update DB
+  await prisma.document.update({
+    where: { id: documentId },
+    data: {
+      isFragReady: true,
+      fragFileId,
+    },
+  });
+
+  return fragFileId;
+}
+
 export const documentRouter = Router();
 
 // All document routes require auth
@@ -45,10 +195,49 @@ documentRouter.get('/', async (req: AuthRequest, res) => {
     const { projectId, discipline, status, page = '1', limit = '20' } = req.query;
     const skip = (Number(page) - 1) * Number(limit);
 
-    const where: Record<string, unknown> = {};
+    // Fetch requester's companyId
+    const reqUser = await prisma.user.findUnique({
+      where: { id: req.user!.userId },
+      select: { companyId: true }
+    });
+    const userCompanyId = reqUser?.companyId;
+
+    const where: any = {};
     if (projectId) where.projectId = projectId;
     if (discipline) where.discipline = discipline;
-    if (status) where.status = status;
+
+    // Visibility Guard: WIP and REJECTED files are only visible to the same company
+    const visibilityFilter = {
+      OR: [
+        {
+          status: {
+            notIn: ['WIP', 'REJECTED']
+          }
+        },
+        {
+          status: {
+            in: ['WIP', 'REJECTED']
+          },
+          uploader: {
+            companyId: userCompanyId || 'no-company-id'
+          }
+        }
+      ]
+    };
+
+    if (status) {
+      const statusStr = status as string;
+      if (['WIP', 'REJECTED'].includes(statusStr)) {
+        where.status = statusStr;
+        where.uploader = {
+          companyId: userCompanyId || 'no-company-id'
+        };
+      } else {
+        where.status = statusStr;
+      }
+    } else {
+      where.AND = [visibilityFilter];
+    }
 
     const [documents, total] = await Promise.all([
       prisma.document.findMany({
@@ -56,8 +245,42 @@ documentRouter.get('/', async (req: AuthRequest, res) => {
         skip,
         take: Number(limit),
         orderBy: { updatedAt: 'desc' },
-        include: {
-          uploader: { select: { id: true, name: true, email: true } },
+        select: {
+          id: true,
+          projectId: true,
+          zoneId: true,
+          nameCode: true,
+          discipline: true,
+          level: true,
+          docType: true,
+          revision: true,
+          status: true,
+          suitabilityCode: true,
+          namingCompliant: true,
+          driveFileId: true,
+          fragFileId: true,
+          fileName: true,
+          fileSize: true,
+          mimeType: true,
+          filePath: true,
+          uploaderId: true,
+          description: true,
+          isFragReady: true,
+          createdAt: true,
+          updatedAt: true,
+          uploader: {
+            select: {
+              id: true,
+              name: true,
+              email: true,
+              company: {
+                select: {
+                  id: true,
+                  name: true
+                }
+              }
+            }
+          },
           project: { select: { id: true, name: true, code: true } },
         },
       }),
@@ -99,7 +322,7 @@ const createDocumentSchema = z.object({
   projectId: z.string().uuid().optional(),
   zoneId: z.string().uuid().optional().nullable(),
   nameCode: z.string().min(1).max(200),
-  discipline: z.enum(['ARC','STR','MEP','ELE','PLB','FPR','LDS','CIV','GEN']),
+  discipline: z.string().max(20),
   level: z.string().max(20).default('L00'),
   docType: z.string().max(10).default('DR'),
   fileName: z.string().min(1).max(255),
@@ -134,8 +357,8 @@ documentRouter.post('/', requirePermission('document:upload') as any, async (req
       finalProjectId = defaultProject.id;
     }
 
-    // Require project membership to create documents
-    const member = await prisma.projectMember.findUnique({
+    // Require project membership to create documents (ADMIN bypasses)
+    const member = req.user!.role === 'ADMIN' || await prisma.projectMember.findUnique({
       where: { projectId_userId: { projectId: finalProjectId, userId: req.user!.userId } },
       select: { id: true },
     });
@@ -144,12 +367,15 @@ documentRouter.post('/', requirePermission('document:upload') as any, async (req
       return;
     }
 
+    const validPrismaDisciplines = ['ARC','STR','MEP','ELE','PLB','FPR','LDS','CIV','GEN','OTH'];
+    const prismaDiscipline = validPrismaDisciplines.includes(discipline) ? discipline : 'OTH';
+
     const document = await prisma.document.create({
       data: {
         projectId: finalProjectId,
         zoneId: zoneId ?? null,
         nameCode,
-        discipline: discipline as Discipline,
+        discipline: prismaDiscipline as Discipline,
         level,
         docType,
         fileName,
@@ -201,7 +427,14 @@ documentRouter.post('/upload', requirePermission('document:upload') as any, uplo
     }
 
     // Require project membership to upload
-    const uploadMember = await prisma.projectMember.findUnique({
+    const project = await prisma.project.findUnique({ where: { id: finalProjectId } });
+    if (!project) {
+      await fs.unlink(file.path).catch(() => {});
+      res.status(404).json({ error: 'Project not found' });
+      return;
+    }
+
+    const uploadMember = req.user!.role === 'ADMIN' || await prisma.projectMember.findUnique({
       where: { projectId_userId: { projectId: finalProjectId, userId: req.user!.userId } },
       select: { id: true },
     });
@@ -228,26 +461,90 @@ documentRouter.post('/upload', requirePermission('document:upload') as any, uplo
       await fs.unlink(file.path).catch(() => {});
     }
 
+    // Apply project-wide georeferencing coordinate overrides if configured
+    if (ext.toLowerCase() === '.ifc' && project && (
+      project.mapEasting !== null ||
+      project.mapNorthing !== null ||
+      project.mapHeight !== null ||
+      project.mapCrs !== null
+    )) {
+      console.log(`[Upload] 🌍 Project coordinate override active. Preprocessing ${newFilename}...`);
+      const tempOutPath = `${newPath}.geo-override.tmp`;
+      try {
+        const modified = await preprocessIfcFile(newPath, tempOutPath, {
+          mapEasting: project.mapEasting,
+          mapNorthing: project.mapNorthing,
+          mapHeight: project.mapHeight,
+          mapCrs: project.mapCrs,
+        });
+        if (modified) {
+          await fs.unlink(newPath).catch(() => {});
+          await fs.rename(tempOutPath, newPath);
+          console.log(`[Upload] 🌍 Successfully wrote georeference-overridden IFC file to disk.`);
+        } else {
+          // No replacements occurred, clean up temp file
+          await fs.unlink(tempOutPath).catch(() => {});
+          console.log(`[Upload] 🌍 Preprocessing completed, but no georeference records found to override.`);
+        }
+      } catch (err: any) {
+        console.error(`[Upload] ❌ Failed to preprocess coordinates:`, err.message);
+        await fs.unlink(tempOutPath).catch(() => {});
+      }
+    }
+
+    // Read the binary file data to store in database as a fallback
+    const fileData = await fs.readFile(newPath);
+
     const mimeType = ext === '.ifc' ? 'application/x-step'
       : ext === '.pdf' ? 'application/pdf'
       : 'application/octet-stream';
+
+    // Upload to Google Drive if configured
+    let driveFileId = '';
+    if (project.driveRootId) {
+      try {
+        const targetFolderId = await getOrCreateUploadFolder(
+          project.driveRootId,
+          project.name,
+          CDE_FOLDERS.WIP,
+          discipline || 'OTH'
+        );
+        if (targetFolderId) {
+          const driveFile = await googleDriveService.uploadFile({
+            fileName: newFilename,
+            mimeType,
+            body: fileData,
+            parentFolderId: targetFolderId,
+          });
+          driveFileId = driveFile.id || '';
+          console.log(`[Upload] ✅ Uploaded ${newFilename} to Google Drive WIP path (ID: ${driveFileId})`);
+        }
+      } catch (err: any) {
+        console.error('[Upload] Failed to upload to Google Drive:', err.message);
+      }
+    }
+
+    const validPrismaDisciplines = ['ARC','STR','MEP','ELE','PLB','FPR','LDS','CIV','GEN','OTH'];
+    const prismaDiscipline = validPrismaDisciplines.includes(discipline) ? discipline : 'OTH';
 
     const document = await prisma.document.create({
       data: {
         projectId: finalProjectId,
         nameCode,
-        discipline: discipline as Discipline,
+        discipline: prismaDiscipline as Discipline,
         level: level || 'L00',
         docType: docType || 'MO',
         fileName: file.originalname,
         fileSize: BigInt(file.size),
         mimeType,
         filePath: newPath,
+        fileData,
         uploaderId: req.user!.userId,
         revision: 'P01.01',
         status: 'WIP',
         suitabilityCode: 'S0',
         namingCompliant,
+        driveFileId,
       },
     });
 
@@ -255,7 +552,7 @@ documentRouter.post('/upload', requirePermission('document:upload') as any, uplo
       data: {
         documentId: document.id,
         revision: 'P01.01',
-        driveFileId: '',
+        driveFileId,
         fileSize: BigInt(file.size),
         uploaderId: req.user!.userId,
       },
@@ -268,15 +565,8 @@ documentRouter.post('/upload', requirePermission('document:upload') as any, uplo
       console.log(`[Upload] 🔄 Triggering fragment conversion for ${nameCode}...`);
       fragmentService.convertIfc(newPath, nameCode)
         .then(async (result) => {
-          // Update document with fragment info
-          await prisma.document.update({
-            where: { id: document.id },
-            data: {
-              isFragReady: true,
-              fragFileId: result.fragPath,
-            },
-          });
-          console.log(`[Upload] ✅ Fragment ready: ${nameCode} (${result.sizeReduction} smaller, ${(result.durationMs / 1000).toFixed(1)}s)`);
+          await handlePostConversion(document.id, finalProjectId, result);
+          console.log(`[Upload] ✅ Fragment ready and uploaded: ${nameCode} (${result.sizeReduction} smaller, ${(result.durationMs / 1000).toFixed(1)}s)`);
         })
         .catch((err) => {
           console.error(`[Upload] ❌ Fragment conversion failed for ${nameCode}:`, err.message);
@@ -291,32 +581,53 @@ documentRouter.post('/upload', requirePermission('document:upload') as any, uplo
 });
 
 // GET /api/documents/:id/download - Download file
-documentRouter.get('/:id/download', async (req: AuthRequest, res) => {
+documentRouter.get(['/:id/download', '/:id/file'], async (req: AuthRequest, res) => {
   try {
-    const doc = await prisma.document.findUnique({ where: { id: req.params.id as string } });
+    const doc = await prisma.document.findUnique({
+      where: { id: req.params.id as string },
+      include: { uploader: { select: { companyId: true } } }
+    });
     if (!doc) { res.status(404).json({ error: 'Not found' }); return; }
 
-    const filePath = doc.filePath;
-    if (!filePath) { res.status(404).json({ error: 'File not on disk' }); return; }
-
-    // Security: prevent path traversal
-    const resolvedPath = path.resolve(filePath);
-    if (!resolvedPath.startsWith(path.resolve(UPLOADS_DIR))) {
-      res.status(403).json({ error: 'Access denied' }); return;
+    // Visibility Guard: WIP and REJECTED files are only visible to the same company
+    if (['WIP', 'REJECTED'].includes(doc.status)) {
+      const reqUser = await prisma.user.findUnique({
+        where: { id: req.user!.userId },
+        select: { companyId: true }
+      });
+      if (!reqUser?.companyId || reqUser.companyId !== doc.uploader.companyId) {
+        res.status(403).json({ error: 'Forbidden: Bạn không có quyền truy cập tài liệu nội bộ (WIP) của công ty khác.' });
+        return;
+      }
     }
 
-    try {
-      await fs.access(resolvedPath);
-    } catch {
-      res.status(404).json({ error: 'File missing' }); return;
-    }
-
-    const ext = path.extname(resolvedPath);
+    const ext = doc.fileName ? path.extname(doc.fileName) : '';
     res.setHeader('Content-Disposition', `attachment; filename="${doc.nameCode}${ext}"`);
     res.setHeader('Content-Type', doc.mimeType || 'application/octet-stream');
 
-    const { createReadStream } = await import('fs');
-    createReadStream(resolvedPath).pipe(res);
+    // Try to serve from local disk first
+    if (doc.filePath) {
+      const resolvedPath = path.resolve(doc.filePath);
+      // Security check: prevent path traversal
+      if (resolvedPath.startsWith(path.resolve(UPLOADS_DIR))) {
+        try {
+          await fs.access(resolvedPath);
+          const { createReadStream } = await import('fs');
+          createReadStream(resolvedPath).pipe(res);
+          return;
+        } catch {
+          // File missing on disk, fall back to database
+        }
+      }
+    }
+
+    // Fall back to database blob
+    if (doc.fileData) {
+      res.send(Buffer.from(doc.fileData));
+      return;
+    }
+
+    res.status(404).json({ error: 'Tập tin không tồn tại trên máy chủ và cơ sở dữ liệu' });
   } catch (err: any) {
     res.status(500).json({ error: err.message });
   }
@@ -354,12 +665,35 @@ documentRouter.patch('/:id/status', async (req: AuthRequest, res) => {
       return;
     }
     if (userRole === 'VIEWER') {
-      res.status(403).json({ error: 'Viewers are not allowed to update status' });
-      return;
+      let isOwnerPublishing = false;
+      if (status === 'PUBLISHED') {
+        const reqUser = await prisma.user.findUnique({
+          where: { id: req.user!.userId },
+          select: { companyId: true }
+        });
+        const userCompanyId = reqUser?.companyId;
+        if (userCompanyId) {
+          const projectCompany = await prisma.projectCompany.findUnique({
+            where: {
+              projectId_companyId: {
+                projectId: doc.projectId,
+                companyId: userCompanyId
+              }
+            }
+          });
+          if (projectCompany?.role === 'OWNER') {
+            isOwnerPublishing = true;
+          }
+        }
+      }
+      if (!isOwnerPublishing) {
+        res.status(403).json({ error: 'Viewers are not allowed to update status' });
+        return;
+      }
     }
 
-    // Verify project membership
-    const isMember = await prisma.projectMember.findUnique({
+    // Verify project membership (ADMIN bypasses)
+    const isMember = req.user!.role === 'ADMIN' || await prisma.projectMember.findUnique({
       where: {
         projectId_userId: {
           projectId: doc.projectId,
@@ -370,6 +704,78 @@ documentRouter.patch('/:id/status', async (req: AuthRequest, res) => {
     if (!isMember) {
       res.status(403).json({ error: 'Forbidden: You are not a member of this project' });
       return;
+    }
+
+    // 1. Issue/Workflow Constraint: block APPROVED or PUBLISHED if open issues exist
+    if (['APPROVED', 'PUBLISHED'].includes(status)) {
+      const openIssuesCount = await prisma.issue.count({
+        where: { documentId: id, status: 'OPEN' }
+      });
+      if (openIssuesCount > 0) {
+        res.status(400).json({
+          error: `Không thể duyệt hoặc xuất bản tài liệu vì đang có ${openIssuesCount} Issue (lỗi kỹ thuật) chưa đóng (OPEN).`
+        });
+        return;
+      }
+    }
+
+    // 2. Owner Check: only OWNER company representatives can transition to PUBLISHED
+    if (status === 'PUBLISHED') {
+      const reqUser = await prisma.user.findUnique({
+        where: { id: req.user!.userId },
+        select: { companyId: true }
+      });
+      const userCompanyId = reqUser?.companyId;
+      if (!userCompanyId) {
+        res.status(403).json({ error: 'Forbidden: Bạn không thuộc công ty nào nên không thể xuất bản' });
+        return;
+      }
+
+      const projectCompany = await prisma.projectCompany.findUnique({
+        where: {
+          projectId_companyId: {
+            projectId: doc.projectId,
+            companyId: userCompanyId
+          }
+        }
+      });
+      if (projectCompany?.role !== 'OWNER') {
+        res.status(403).json({ error: 'Chỉ đại diện Chủ đầu tư (Appointing Party - OWNER) mới được phép xuất bản tài liệu' });
+        return;
+      }
+    }
+
+    // 3. Dynamic Approval Matrix: check ApprovalRule for APPROVED or REJECTED status
+    if (['APPROVED', 'REJECTED'].includes(status)) {
+      const docFull = await prisma.document.findUnique({ where: { id }, select: { discipline: true } });
+      const rule = await prisma.approvalRule.findUnique({
+        where: {
+          projectId_discipline: {
+            projectId: doc.projectId,
+            discipline: docFull!.discipline as string
+          }
+        }
+      });
+
+      if (rule) {
+        if (rule.userId) {
+          if (req.user!.userId !== rule.userId) {
+            res.status(403).json({ error: `Chỉ người dùng được chỉ định phê duyệt bộ môn ${docFull!.discipline} mới được phê duyệt/từ chối tài liệu này` });
+            return;
+          }
+        } else {
+          if (req.user!.role !== rule.role) {
+            res.status(403).json({ error: `Chỉ tài khoản có vai trò ${rule.role} mới được phê duyệt/từ chối bộ môn ${docFull!.discipline}` });
+            return;
+          }
+        }
+      } else {
+        // Default check
+        if (!['ADMIN', 'BIM_MANAGER'].includes(req.user!.role)) {
+          res.status(403).json({ error: 'Chỉ BIM Manager hoặc Admin được phép phê duyệt/từ chối tài liệu' });
+          return;
+        }
+      }
     }
 
     // Use workflow service for proper state validation + side effects
@@ -541,13 +947,75 @@ documentRouter.get('/:id', async (req: AuthRequest, res) => {
   try {
     const doc = await prisma.document.findUnique({
       where: { id: req.params.id as string },
-      include: {
-        uploader: { select: { id: true, name: true, email: true } },
+      select: {
+        id: true,
+        projectId: true,
+        zoneId: true,
+        nameCode: true,
+        discipline: true,
+        level: true,
+        docType: true,
+        revision: true,
+        status: true,
+        suitabilityCode: true,
+        namingCompliant: true,
+        driveFileId: true,
+        fragFileId: true,
+        fileName: true,
+        fileSize: true,
+        mimeType: true,
+        filePath: true,
+        uploaderId: true,
+        description: true,
+        isFragReady: true,
+        createdAt: true,
+        updatedAt: true,
+        uploader: {
+          select: {
+            id: true,
+            name: true,
+            email: true,
+            companyId: true,
+            company: {
+              select: {
+                id: true,
+                name: true
+              }
+            }
+          }
+        },
         project: { select: { id: true, name: true, code: true } },
-        versions: { orderBy: { createdAt: 'desc' }, take: 10 },
+        versions: {
+          orderBy: { createdAt: 'desc' },
+          take: 10,
+          select: {
+            id: true,
+            documentId: true,
+            revision: true,
+            driveFileId: true,
+            fragFileId: true,
+            fileSize: true,
+            uploaderId: true,
+            comment: true,
+            createdAt: true,
+          }
+        },
       },
     });
     if (!doc) { res.status(404).json({ error: 'Document not found' }); return; }
+
+    // Visibility Guard: WIP and REJECTED files are only visible to the same company
+    if (['WIP', 'REJECTED'].includes(doc.status)) {
+      const reqUser = await prisma.user.findUnique({
+        where: { id: req.user!.userId },
+        select: { companyId: true }
+      });
+      if (!reqUser?.companyId || reqUser.companyId !== doc.uploader.companyId) {
+        res.status(403).json({ error: 'Forbidden: Bạn không có quyền truy cập tài liệu nội bộ (WIP) của công ty khác.' });
+        return;
+      }
+    }
+
     res.json(doc);
   } catch (err: any) {
     res.status(500).json({ error: err.message });
@@ -595,12 +1063,9 @@ documentRouter.post('/:id/convert', async (req: AuthRequest, res) => {
 
     console.log(`[Convert] 🔄 Manual conversion triggered for ${doc.nameCode}`);
 
-    const result = await fragmentService.convertIfc(filePath, doc.nameCode);
-
-    await prisma.document.update({
-      where: { id: doc.id },
-      data: { isFragReady: true, fragFileId: result.fragPath },
-    });
+     const result = await fragmentService.convertIfc(filePath, doc.nameCode);
+ 
+     await handlePostConversion(doc.id, doc.projectId, result);
 
     res.json({
       success: true,

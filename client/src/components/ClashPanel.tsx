@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { Zap, AlertTriangle, Download, X } from 'lucide-react'
+import { Zap, AlertTriangle, Download } from 'lucide-react'
+import DraggablePanel from './DraggablePanel'
 
 interface ClashResult {
   id: string; elementA: string; elementB: string; modelA: string; modelB: string
@@ -10,12 +11,14 @@ interface ClashResult {
 interface Props {
   open: boolean; onClose: () => void; loadedModels: string[]
   onHighlightClash?: (clash: ClashResult) => void
+  defaultPosition?: { x: number; y: number }
 }
 
-export default function ClashPanel({ open, onClose, loadedModels, onHighlightClash }: Props) {
+export default function ClashPanel({ open, onClose, loadedModels, onHighlightClash, defaultPosition }: Props) {
   const [modelA, setModelA] = useState(''); const [modelB, setModelB] = useState('')
   const [results, setResults] = useState<ClashResult[]>([]); const [running, setRunning] = useState(false)
   const [selectedClash, setSelectedClash] = useState<string | null>(null)
+
   if (!open) return null
 
   const typeColor: Record<string, string> = { Hard: '#ef4444', Soft: '#f59e0b', Clearance: '#3b82f6' }
@@ -37,47 +40,87 @@ export default function ClashPanel({ open, onClose, loadedModels, onHighlightCla
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([xml])); a.download = `Clash-${Date.now()}.bcf`; a.click()
   }
 
-  const selectStyle = { width: '100%', padding: '6px 8px', borderRadius: 4, fontSize: 11, background: 'var(--bg-secondary)', border: '1px solid var(--border-primary)', color: 'var(--text-primary)' }
+  const selectStyle = { width: '100%', padding: '6px 8px', borderRadius: 4, fontSize: 11, background: 'var(--bg-secondary)', border: '1px solid var(--border-primary)', color: 'var(--text-primary)', outline: 'none' }
 
   return (
-    <div style={{ position: 'absolute', top: 12, right: 12, width: 340, background: 'var(--bg-overlay)', backdropFilter: 'blur(16px)', border: '1px solid var(--border-primary)', borderRadius: 'var(--radius-lg)', boxShadow: 'var(--shadow-lg)', zIndex: 15, maxHeight: 'calc(100% - 24px)', display: 'flex', flexDirection: 'column', animation: 'fadeIn 0.2s ease' }}>
-      <div style={{ padding: '14px 18px', borderBottom: '1px solid var(--border-primary)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+    <DraggablePanel
+      title={
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <Zap size={16} style={{ color: '#ef4444' }} /><span style={{ fontSize: 14, fontWeight: 700 }}>Clash Detection</span>
-          {results.length > 0 && <span style={{ fontSize: 10, fontWeight: 700, padding: '2px 8px', borderRadius: 10, background: 'rgba(239,68,68,0.15)', color: '#ef4444' }}>{results.length}</span>}
+          <Zap size={16} style={{ color: '#ef4444' }} />
+          <span style={{ fontSize: 13, fontWeight: 700 }}>Clash Detection</span>
+          {results.length > 0 && (
+            <span style={{ fontSize: 10, fontWeight: 700, padding: '2px 8px', borderRadius: 10, background: 'rgba(239,68,68,0.15)', color: '#ef4444' }}>
+              {results.length}
+            </span>
+          )}
         </div>
-        <button className="btn btn-ghost btn-sm" onClick={onClose}><X size={14} /></button>
-      </div>
-      <div style={{ padding: '12px 18px', borderBottom: '1px solid var(--border-primary)' }}>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 8 }}>
-          <div><div style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-muted)', marginBottom: 4 }}>MODEL A</div>
-            <select value={modelA} onChange={e => setModelA(e.target.value)} style={selectStyle}><option value="">Chọn...</option>{loadedModels.map(m => <option key={m} value={m}>{m}</option>)}</select></div>
-          <div><div style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-muted)', marginBottom: 4 }}>MODEL B</div>
-            <select value={modelB} onChange={e => setModelB(e.target.value)} style={selectStyle}><option value="">Chọn...</option>{loadedModels.filter(m => m !== modelA).map(m => <option key={m} value={m}>{m}</option>)}</select></div>
-        </div>
-        <button className="btn btn-primary btn-sm" style={{ width: '100%', justifyContent: 'center' }} onClick={handleRun} disabled={!modelA || !modelB || running}>
-          {running ? '⚡ Đang phân tích...' : <><Zap size={14} /> Chạy Clash Detection</>}
-        </button>
-      </div>
-      <div style={{ overflow: 'auto', flex: 1 }}>
-        {results.length === 0 ? (
-          <div style={{ padding: 32, textAlign: 'center', color: 'var(--text-muted)', fontSize: 12 }}><AlertTriangle size={28} style={{ opacity: 0.2, marginBottom: 8 }} /><div>Chọn 2 model để phát hiện va chạm</div></div>
-        ) : results.map(r => (
-          <div key={r.id} onClick={() => { setSelectedClash(r.id); onHighlightClash?.(r) }}
-            style={{ padding: '10px 18px', borderBottom: '1px solid var(--border-primary)', cursor: 'pointer', background: selectedClash === r.id ? 'rgba(239,68,68,0.08)' : 'transparent' }}
-            onMouseEnter={e => (e.currentTarget.style.background = 'var(--bg-hover)')} onMouseLeave={e => (e.currentTarget.style.background = selectedClash === r.id ? 'rgba(239,68,68,0.08)' : 'transparent')}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <div style={{ fontSize: 12, fontWeight: 600 }}>{r.elementA} <span style={{ color: typeColor[r.type] }}>↔</span> {r.elementB}</div>
-              <span style={{ fontSize: 9, fontWeight: 700, padding: '2px 6px', borderRadius: 4, background: `${typeColor[r.type]}20`, color: typeColor[r.type] }}>{r.type}</span>
+      }
+      open={open}
+      onClose={onClose}
+      defaultPosition={defaultPosition || { x: 280, y: 16 }}
+      width={340}
+      zIndex={15}
+    >
+      <div style={{ display: 'flex', flexDirection: 'column', height: '100%', maxHeight: '450px' }}>
+        <div style={{ padding: '12px 16px', borderBottom: '1px solid var(--border-primary)', flexShrink: 0 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 8 }}>
+            <div>
+              <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-muted)', marginBottom: 4 }}>MODEL A</div>
+              <select value={modelA} onChange={e => setModelA(e.target.value)} style={selectStyle}>
+                <option value="">Chọn...</option>
+                {loadedModels.map(m => <option key={m} value={m}>{m}</option>)}
+              </select>
             </div>
-            <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4 }}>({r.position.x.toFixed(1)}, {r.position.y.toFixed(1)}, {r.position.z.toFixed(1)}){r.distance > 0 && ` · ${r.distance}mm`}</div>
+            <div>
+              <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-muted)', marginBottom: 4 }}>MODEL B</div>
+              <select value={modelB} onChange={e => setModelB(e.target.value)} style={selectStyle}>
+                <option value="">Chọn...</option>
+                {loadedModels.filter(m => m !== modelA).map(m => <option key={m} value={m}>{m}</option>)}
+              </select>
+            </div>
           </div>
-        ))}
+          <button className="btn btn-primary btn-sm" style={{ width: '100%', justifyContent: 'center' }} onClick={handleRun} disabled={!modelA || !modelB || running}>
+            {running ? '⚡ Đang phân tích...' : <><Zap size={14} /> Chạy Clash Detection</>}
+          </button>
+        </div>
+
+        <div style={{ overflow: 'auto', flex: 1, padding: 8 }}>
+          {results.length === 0 ? (
+            <div style={{ padding: 32, textAlign: 'center', color: 'var(--text-muted)', fontSize: 12 }}>
+              <AlertTriangle size={28} style={{ opacity: 0.2, marginBottom: 8, margin: '0 auto 8px' }} />
+              <div>Chọn 2 model để phát hiện va chạm</div>
+            </div>
+          ) : (
+            results.map(r => (
+              <div key={r.id} onClick={() => { setSelectedClash(r.id); onHighlightClash?.(r) }}
+                style={{
+                  padding: '10px 12px',
+                  borderBottom: '1px solid var(--border-secondary)',
+                  cursor: 'pointer',
+                  borderRadius: 'var(--radius-sm)',
+                  background: selectedClash === r.id ? 'rgba(239,68,68,0.08)' : 'transparent',
+                  marginBottom: 4
+                }}
+                onMouseEnter={e => { if (selectedClash !== r.id) e.currentTarget.style.background = 'var(--bg-hover)' }}
+                onMouseLeave={e => { if (selectedClash !== r.id) e.currentTarget.style.background = 'transparent' }}
+              >
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <div style={{ fontSize: 12, fontWeight: 600 }}>{r.elementA} <span style={{ color: typeColor[r.type] }}>↔</span> {r.elementB}</div>
+                  <span style={{ fontSize: 9, fontWeight: 700, padding: '2px 6px', borderRadius: 4, background: `${typeColor[r.type]}20`, color: typeColor[r.type] }}>{r.type}</span>
+                </div>
+                <div style={{ fontSize: 10, color: 'var(--text-muted)', marginTop: 4 }}>({r.position.x.toFixed(1)}, {r.position.y.toFixed(1)}, {r.position.z.toFixed(1)}){r.distance > 0 && ` · ${r.distance}mm`}</div>
+              </div>
+            ))
+          )}
+        </div>
+
+        {results.length > 0 && (
+          <div style={{ padding: '8px 12px', borderTop: '1px solid var(--border-primary)', display: 'flex', gap: 8, flexShrink: 0 }}>
+            <button className="btn btn-secondary btn-sm" style={{ flex: 1, fontSize: 11 }} onClick={handleExportBcf}><Download size={12} /> Export BCF</button>
+            <button className="btn btn-secondary btn-sm" style={{ flex: 1, fontSize: 11 }} onClick={() => { setResults([]); setSelectedClash(null) }}>Xóa</button>
+          </div>
+        )}
       </div>
-      {results.length > 0 && <div style={{ padding: '10px 18px', borderTop: '1px solid var(--border-primary)', display: 'flex', gap: 8 }}>
-        <button className="btn btn-secondary btn-sm" style={{ flex: 1, fontSize: 11 }} onClick={handleExportBcf}><Download size={12} /> Export BCF</button>
-        <button className="btn btn-secondary btn-sm" style={{ flex: 1, fontSize: 11 }} onClick={() => { setResults([]); setSelectedClash(null) }}>Xóa</button>
-      </div>}
-    </div>
+    </DraggablePanel>
   )
 }

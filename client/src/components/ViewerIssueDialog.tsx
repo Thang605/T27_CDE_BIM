@@ -18,9 +18,10 @@ interface Props {
     tx: number; ty: number; tz: number
   } | null
   onCreated?: () => void
+  documentId?: string | null
 }
 
-export default function ViewerIssueDialog({ open, onClose, screenshot, cameraPosition, onCreated }: Props) {
+export default function ViewerIssueDialog({ open, onClose, screenshot, cameraPosition, onCreated, documentId }: Props) {
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
   const [priority, setPriority] = useState('MEDIUM')
@@ -54,6 +55,7 @@ export default function ViewerIssueDialog({ open, onClose, screenshot, cameraPos
 
       await issuesApi.create({
         projectId,
+        documentId: documentId || null,
         title: title.trim(),
         description: description.trim() || null,
         priority,

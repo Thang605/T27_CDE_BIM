@@ -8,8 +8,8 @@ import { authMiddleware, requirePermission, type AuthRequest } from '../middlewa
 import prisma from '../config/database.js';
 import { auditService } from '../services/audit.service.js';
 import { z } from 'zod';
-
 import { rfiRouter } from './rfi.routes.js';
+import { googleDriveService } from '../services/google-drive.service.js';
 
 export const projectRouter = Router();
 projectRouter.use(authMiddleware as any);
@@ -61,6 +61,10 @@ const createProjectSchema = z.object({
   companyId: z.string().uuid(),
   latitude: z.preprocess((val) => (val === '' || val === null || val === undefined) ? null : Number(val), z.number().min(-90).max(90).nullable()).optional(),
   longitude: z.preprocess((val) => (val === '' || val === null || val === undefined) ? null : Number(val), z.number().min(-180).max(180).nullable()).optional(),
+  mapEasting: z.preprocess((val) => (val === '' || val === null || val === undefined) ? null : Number(val), z.number().nullable()).optional(),
+  mapNorthing: z.preprocess((val) => (val === '' || val === null || val === undefined) ? null : Number(val), z.number().nullable()).optional(),
+  mapHeight: z.preprocess((val) => (val === '' || val === null || val === undefined) ? null : Number(val), z.number().nullable()).optional(),
+  mapCrs: z.string().optional().nullable(),
 });
 
 const updateProjectSchema = z.object({
@@ -69,6 +73,10 @@ const updateProjectSchema = z.object({
   status: z.enum(['ACTIVE', 'ARCHIVED', 'COMPLETED']).optional(),
   latitude: z.preprocess((val) => (val === '' || val === null || val === undefined) ? null : Number(val), z.number().min(-90).max(90).nullable()).optional(),
   longitude: z.preprocess((val) => (val === '' || val === null || val === undefined) ? null : Number(val), z.number().min(-180).max(180).nullable()).optional(),
+  mapEasting: z.preprocess((val) => (val === '' || val === null || val === undefined) ? null : Number(val), z.number().nullable()).optional(),
+  mapNorthing: z.preprocess((val) => (val === '' || val === null || val === undefined) ? null : Number(val), z.number().nullable()).optional(),
+  mapHeight: z.preprocess((val) => (val === '' || val === null || val === undefined) ? null : Number(val), z.number().nullable()).optional(),
+  mapCrs: z.string().optional().nullable(),
 });
 
 // POST /api/projects — create project
@@ -86,6 +94,17 @@ projectRouter.post('/', requirePermission('project:create') as any, async (req: 
       return;
     }
 
+    let driveRootId: string | null = null;
+    if (process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET && process.env.GOOGLE_REFRESH_TOKEN && process.env.GOOGLE_SHARED_DRIVE_ID) {
+      try {
+        const folders = await googleDriveService.setupProjectFolders(parsed.data.name, process.env.GOOGLE_SHARED_DRIVE_ID);
+        driveRootId = folders.projectFolderId || null;
+        console.log(`[Project] Google Drive folders configured successfully. Root folder ID: ${driveRootId}`);
+      } catch (err: any) {
+        console.error('[Project] Failed to setup Google Drive folders:', err.message);
+      }
+    }
+
     const project = await prisma.project.create({
       data: {
         name: parsed.data.name,
@@ -94,6 +113,11 @@ projectRouter.post('/', requirePermission('project:create') as any, async (req: 
         companyId,
         latitude: parsed.data.latitude,
         longitude: parsed.data.longitude,
+        driveRootId,
+        mapEasting: parsed.data.mapEasting,
+        mapNorthing: parsed.data.mapNorthing,
+        mapHeight: parsed.data.mapHeight,
+        mapCrs: parsed.data.mapCrs,
       },
     });
 
@@ -118,7 +142,7 @@ projectRouter.patch('/:id', requirePermission('project:edit') as any, async (req
       return;
     }
 
-    const { name, description, status, latitude, longitude } = parsed.data;
+    const { name, description, status, latitude, longitude, mapEasting, mapNorthing, mapHeight, mapCrs } = parsed.data;
     const project = await prisma.project.update({
       where: { id: req.params.id as string },
       data: {
@@ -127,6 +151,10 @@ projectRouter.patch('/:id', requirePermission('project:edit') as any, async (req
         ...(status !== undefined && { status }),
         ...(latitude !== undefined && { latitude }),
         ...(longitude !== undefined && { longitude }),
+        ...(mapEasting !== undefined && { mapEasting }),
+        ...(mapNorthing !== undefined && { mapNorthing }),
+        ...(mapHeight !== undefined && { mapHeight }),
+        ...(mapCrs !== undefined && { mapCrs }),
       },
     });
 
@@ -135,7 +163,7 @@ projectRouter.patch('/:id', requirePermission('project:edit') as any, async (req
       action: 'UPDATE',
       entity: 'project',
       entityId: project.id,
-      details: { name, status, latitude, longitude },
+      details: { name, status, latitude, longitude, mapEasting, mapNorthing, mapHeight, mapCrs },
     });
 
     res.json(project);
@@ -145,29 +173,41 @@ projectRouter.patch('/:id', requirePermission('project:edit') as any, async (req
 });
 
 // DELETE /api/projects/:id — delete project (ADMIN only)
-// Safety: prevent deletion if project has documents or issues
+// Safety: prevent deletion if project has documents or open issues/RFIs
 projectRouter.delete('/:id', requirePermission('system:settings') as any, async (req: AuthRequest, res) => {
   try {
     const projectId = req.params.id as string;
 
-    // Check for dependent data before deleting
-    const [docCount, issueCount, rfiCount] = await Promise.all([
+    // Check for dependent data before deleting (only documents, open issues, or open RFIs block deletion)
+    const [docCount, openIssueCount, openRfiCount] = await Promise.all([
       prisma.document.count({ where: { projectId } }),
-      prisma.issue.count({ where: { projectId } }),
-      prisma.rfi.count({ where: { projectId } }),
+      prisma.issue.count({ where: { projectId, NOT: { status: 'CLOSED' } } }),
+      prisma.rfi.count({ where: { projectId, NOT: { status: 'CLOSED' } } }),
     ]);
 
-    if (docCount > 0 || issueCount > 0 || rfiCount > 0) {
+    if (docCount > 0 || openIssueCount > 0 || openRfiCount > 0) {
       res.status(400).json({
-        error: `Không thể xóa dự án có ${docCount} tài liệu, ${issueCount} issues và ${rfiCount} RFIs. Hãy xóa hoặc chuyển dữ liệu trước.`,
+        error: `Không thể xóa dự án có ${docCount} tài liệu, ${openIssueCount} issues chưa đóng và ${openRfiCount} RFIs chưa đóng. Hãy đóng hoặc xóa dữ liệu trước.`,
         documents: docCount,
-        issues: issueCount,
-        rfis: rfiCount,
+        issues: openIssueCount,
+        rfis: openRfiCount,
       });
       return;
     }
 
-    await prisma.project.delete({ where: { id: projectId } });
+    // Transactional cleanup of all project-related entities (closed issues, closed RFIs, members, zones, etc.)
+    await prisma.$transaction([
+      prisma.comment.deleteMany({ where: { issue: { projectId } } }),
+      prisma.issue.deleteMany({ where: { projectId } }),
+      prisma.rfiComment.deleteMany({ where: { rfi: { projectId } } }),
+      prisma.rfi.deleteMany({ where: { projectId } }),
+      prisma.approvalRule.deleteMany({ where: { projectId } }),
+      prisma.projectMember.deleteMany({ where: { projectId } }),
+      prisma.projectCompany.deleteMany({ where: { projectId } }),
+      prisma.zone.deleteMany({ where: { projectId } }),
+      prisma.project.delete({ where: { id: projectId } }),
+    ]);
+
     auditService.logAction({ userId: req.user!.userId, action: 'DELETE', entity: 'project', entityId: projectId });
     res.json({ deleted: true });
   } catch (err: any) {
@@ -196,13 +236,17 @@ projectRouter.post('/:id/members', requirePermission('project:edit') as any, asy
       }
     }
 
+    const adder = await prisma.user.findUnique({ where: { id: req.user!.userId } });
+    const addedByName = adder?.name || 'Hệ thống';
+
     const member = await prisma.projectMember.create({
       data: {
         projectId: req.params.id as string,
         userId,
         role: role || 'ENGINEER',
+        addedByName,
       },
-      include: { user: { select: { id: true, name: true, email: true } } },
+      include: { user: { select: { id: true, name: true, email: true, role: true, company: { select: { name: true } } } } },
     });
     res.status(201).json(member);
   } catch (err: any) {
@@ -217,6 +261,28 @@ projectRouter.delete('/:id/members/:userId', requirePermission('project:edit') a
       where: { projectId: req.params.id as string, userId: req.params.userId as string },
     });
     res.json({ removed: true });
+  } catch (err: any) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+// PATCH /api/projects/:id/members/:userId — update member role
+projectRouter.patch('/:id/members/:userId', requirePermission('project:edit') as any, async (req: AuthRequest, res) => {
+  try {
+    const { role } = req.body;
+    if (!role) { res.status(400).json({ error: 'role is required' }); return; }
+
+    const updatedMember = await prisma.projectMember.update({
+      where: {
+        projectId_userId: {
+          projectId: req.params.id as string,
+          userId: req.params.userId as string
+        }
+      },
+      data: { role },
+      include: { user: { select: { id: true, name: true, email: true, role: true, company: { select: { name: true } } } } },
+    });
+    res.json(updatedMember);
   } catch (err: any) {
     res.status(400).json({ error: err.message });
   }
@@ -289,3 +355,75 @@ projectRouter.delete('/:id/companies/:companyId', requirePermission('project:edi
     res.status(400).json({ error: err.message });
   }
 });
+
+// GET /api/projects/:id/approval-rules — List project approval rules
+projectRouter.get('/:id/approval-rules', async (req: AuthRequest, res) => {
+  try {
+    const rules = await prisma.approvalRule.findMany({
+      where: { projectId: req.params.id as string },
+      include: { user: { select: { id: true, name: true, email: true } } },
+    });
+    res.json(rules);
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// POST /api/projects/:id/approval-rules — Upsert an approval rule
+projectRouter.post('/:id/approval-rules', requirePermission('project:edit') as any, async (req: AuthRequest, res) => {
+  try {
+    const { discipline, role, userId } = req.body;
+    if (!discipline) {
+      res.status(400).json({ error: 'discipline is required' });
+      return;
+    }
+
+    const projectId = req.params.id as string;
+
+    const rule = await prisma.approvalRule.upsert({
+      where: {
+        projectId_discipline: {
+          projectId,
+          discipline
+        }
+      },
+      update: {
+        role: role || 'BIM_MANAGER',
+        userId: userId || null
+      },
+      create: {
+        projectId,
+        discipline,
+        role: role || 'BIM_MANAGER',
+        userId: userId || null
+      },
+      include: { user: { select: { id: true, name: true, email: true } } }
+    });
+
+    res.status(200).json(rule);
+  } catch (err: any) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+// DELETE /api/projects/:id/approval-rules/:discipline — Delete an approval rule
+projectRouter.delete('/:id/approval-rules/:discipline', requirePermission('project:edit') as any, async (req: AuthRequest, res) => {
+  try {
+    const projectId = req.params.id as string;
+    const discipline = req.params.discipline as string;
+
+    await prisma.approvalRule.delete({
+      where: {
+        projectId_discipline: {
+          projectId,
+          discipline
+        }
+      }
+    });
+
+    res.json({ deleted: true });
+  } catch (err: any) {
+    res.status(400).json({ error: err.message });
+  }
+});
+

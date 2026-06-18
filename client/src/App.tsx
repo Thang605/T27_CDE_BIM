@@ -1,6 +1,6 @@
 import { useState, lazy, Suspense } from 'react'
 import { BrowserRouter, Routes, Route, NavLink, Navigate, useLocation, Outlet } from 'react-router-dom'
-import { LayoutDashboard, FileText, Box, AlertTriangle, Settings, LogOut, FolderOpen, Bot, Building, FileQuestion, MapPin, Sun, Moon, ArrowLeftRight } from 'lucide-react'
+import { LayoutDashboard, FileText, Box, AlertTriangle, Settings, LogOut, FolderOpen, Bot, Building, FileQuestion, MapPin, Sun, Moon, ArrowLeftRight, Users, Shield } from 'lucide-react'
 import ErrorBoundary from './components/ErrorBoundary'
 import NotificationBell from './components/NotificationBell'
 import AiAssistantPanel from './components/AiAssistantPanel'
@@ -20,6 +20,8 @@ const CompaniesPage = lazy(() => import('./pages/CompaniesPage'))
 const RfiPage = lazy(() => import('./pages/RfiPage'))
 const PortalPage = lazy(() => import('./pages/PortalPage'))
 const MapPage = lazy(() => import('./pages/MapPage'))
+const ProjectMembersPage = lazy(() => import('./pages/ProjectMembersPage'))
+const ApprovalMatrixPage = lazy(() => import('./pages/ApprovalMatrixPage'))
 
 function PageFallback() {
   return (
@@ -59,7 +61,7 @@ function Sidebar({ onLogout }: { onLogout: () => void }) {
       <nav className="sidebar-nav">
         {activeProjectId && (
           <>
-            <div className="nav-section-label">Dự án hiện tại</div>
+            <div className="nav-section-label label-project">Dự án hiện tại</div>
             <NavLink to="/dashboard" className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}>
               <LayoutDashboard /> Dashboard
             </NavLink>
@@ -75,9 +77,17 @@ function Sidebar({ onLogout }: { onLogout: () => void }) {
             <NavLink to="/rfi" className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}>
               <FileQuestion /> Phiếu yêu cầu (RFI)
             </NavLink>
+            <NavLink to="/project-members" className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}>
+              <Users /> Thành viên dự án
+            </NavLink>
+            {['ADMIN', 'BIM_MANAGER'].includes(user.role) && (
+              <NavLink to="/approval-matrix" className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}>
+                <Shield /> Ma trận phê duyệt
+              </NavLink>
+            )}
           </>
         )}
-        <div className="nav-section-label">Hệ thống</div>
+        <div className="nav-section-label label-system">Hệ thống</div>
         <NavLink to="/projects" className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}>
           <FolderOpen /> Quản lý Dự án
         </NavLink>
@@ -208,6 +218,8 @@ export default function App() {
               <Route path="/issues" element={<IssuesPage />} />
               <Route path="/rfi" element={<RfiPage />} />
               <Route path="/map" element={<MapPage />} />
+              <Route path="/project-members" element={<ProjectMembersPage />} />
+              <Route path="/approval-matrix" element={<ApprovalMatrixPage />} />
               <Route path="/settings" element={<SettingsPage />} />
             </Route>
           </Routes>

@@ -32,7 +32,7 @@ export const authService = {
     const passwordHash = await bcrypt.hash(password, 12);
     const user = await prisma.user.create({
       data: { email: cleanEmail, passwordHash, name, role },
-      select: { id: true, email: true, name: true, role: true },
+      select: { id: true, email: true, name: true, role: true, companyId: true },
     });
 
     const tokens = this.generateTokens({ userId: user.id, email: user.email, role: user.role });
@@ -49,7 +49,7 @@ export const authService = {
 
     const tokens = this.generateTokens({ userId: user.id, email: user.email, role: user.role });
     return {
-      user: { id: user.id, email: user.email, name: user.name, role: user.role },
+      user: { id: user.id, email: user.email, name: user.name, role: user.role, companyId: user.companyId },
       ...tokens,
     };
   },

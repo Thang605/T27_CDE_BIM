@@ -1,7 +1,8 @@
 import { useState, useEffect, useCallback } from 'react'
-import { AlertTriangle, Plus, Download, MessageSquare, X, Send, RefreshCw, ChevronDown, Upload, Eye } from 'lucide-react'
+import { AlertTriangle, Plus, Download, MessageSquare, X, Send, RefreshCw, ChevronDown, Upload, Eye, Trash2 } from 'lucide-react'
 import { issuesApi, projectsApi } from '../services/api'
 import { useNavigate } from 'react-router-dom'
+import Footer from '../components/Footer'
 
 interface Issue {
   id: string
@@ -64,6 +65,7 @@ function escapeXml(s: string): string {
 }
 
 export default function IssuesPage() {
+  const currentUser = JSON.parse(localStorage.getItem('user') || '{"name":"Demo User","role":"BIM_MANAGER"}')
   const [issues, setIssues] = useState<Issue[]>([])
   const [filter, setFilter] = useState('')
   const [isLive, setIsLive] = useState(false)
@@ -120,6 +122,20 @@ export default function IssuesPage() {
       setToast(`✅ Đã cập nhật trạng thái → ${STS_MAP[newStatus]?.label}`)
     } catch {
       setToast('❌ Không thể cập nhật trạng thái')
+    }
+    setTimeout(() => setToast(null), 3000)
+  }
+
+  // Delete issue
+  const deleteIssue = async (issueId: string) => {
+    if (!window.confirm('Bạn có chắc chắn muốn xóa issue này không?')) return
+    try {
+      await issuesApi.delete(issueId)
+      setIssues(prev => prev.filter(i => i.id !== issueId))
+      setSelectedIssue(null)
+      setToast('✅ Đã xóa issue thành công')
+    } catch {
+      setToast('❌ Không thể xóa issue')
     }
     setTimeout(() => setToast(null), 3000)
   }
@@ -313,6 +329,7 @@ export default function IssuesPage() {
             </table>
           )}
         </div>
+        <Footer />
       </div>
 
       {/* Create Issue Modal */}
@@ -412,7 +429,7 @@ export default function IssuesPage() {
                 </div>
               ))}
             </div>
-            <div style={{ marginTop: 20, display: 'flex', gap: 8 }}>
+            <div style={{ marginTop: 20, display: 'flex', gap: 8, flexWrap: 'wrap' }}>
               {selectedIssue.cameraX != null && (
                 <button className="btn btn-primary btn-sm" onClick={() => navigate(`/viewer?issueId=${selectedIssue.id}`)}>
                   <Eye size={14} /> Xem trong 3D
@@ -428,6 +445,11 @@ export default function IssuesPage() {
                     → {v.label}
                   </button>
                 ))}
+              {(currentUser.role === 'ADMIN' || currentUser.role === 'BIM_MANAGER') && (
+                <button className="btn btn-danger btn-sm" onClick={() => deleteIssue(selectedIssue.id)}>
+                  <Trash2 size={14} /> Xóa Issue
+                </button>
+              )}
             </div>
 
             {/* Comment Thread */}

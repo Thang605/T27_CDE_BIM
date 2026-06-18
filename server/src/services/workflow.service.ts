@@ -67,9 +67,24 @@ export const workflowService = {
     // Move file on Google Drive (if configured)
     if (doc.driveFileId && doc.project.driveRootId) {
       try {
-        // TODO: Need to store folder IDs for WIP and SHARED per project
-        // await googleDriveService.moveFile(doc.driveFileId, wipFolderId, sharedFolderId);
-        console.log(`[Workflow] Would move file ${doc.nameCode} from WIP to SHARED`);
+        const wipFolderId = await googleDriveService.getOrCreateUploadFolder({
+          projectName: doc.project.name,
+          folderType: CDE_FOLDERS.WIP,
+          discipline: doc.discipline || 'OTH',
+          projectDriveRootId: doc.project.driveRootId,
+        });
+        const sharedFolderId = await googleDriveService.getOrCreateUploadFolder({
+          projectName: doc.project.name,
+          folderType: CDE_FOLDERS.SHARED,
+          discipline: doc.discipline || 'OTH',
+          projectDriveRootId: doc.project.driveRootId,
+        });
+        if (wipFolderId && sharedFolderId) {
+          await googleDriveService.moveFile(doc.driveFileId, wipFolderId, sharedFolderId);
+          console.log(`[Workflow] Successfully moved file ${doc.nameCode} from WIP (${wipFolderId}) to SHARED (${sharedFolderId}) on Google Drive`);
+        } else {
+          console.warn(`[Workflow] Google Drive folders not found/created for project: WIP: ${wipFolderId}, SHARED: ${sharedFolderId}`);
+        }
       } catch (err) {
         console.error('[Workflow] Failed to move file on Drive:', err);
       }

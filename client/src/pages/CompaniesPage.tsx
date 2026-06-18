@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { Building, Plus, Trash2, X, AlertTriangle } from 'lucide-react'
 import { companiesApi } from '../services/api'
+import Footer from '../components/Footer'
 
 export default function CompaniesPage() {
   const [companies, setCompanies] = useState<any[]>([])
@@ -95,6 +96,7 @@ export default function CompaniesPage() {
             </table>
           </div>
         )}
+        <Footer />
       </div>
 
       {/* Modal xác nhận xóa */}

@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { useLocation } from 'react-router-dom'
 import { Settings, Users, Database, Shield, Globe, Server, Check, Trash2, UserPlus, ScrollText, Building, Plus, X, Edit2 } from 'lucide-react'
 import { projectsApi, auditApi, companiesApi, usersApi } from '../services/api'
+import Footer from '../components/Footer'
 
 interface SystemInfo {
   dbStatus: 'connected' | 'disconnected'
@@ -22,7 +23,7 @@ interface UserInfo {
 
 export default function SettingsPage() {
   const location = useLocation()
-  const [activeTab, setActiveTab] = useState<'general' | 'project_members' | 'companies' | 'users' | 'system' | 'audit'>(location.state?.tab || 'general')
+  const [activeTab, setActiveTab] = useState<'general' | 'companies' | 'users' | 'system' | 'audit'>(location.state?.tab || 'general')
   const [projects, setProjects] = useState<any[]>([])
   const [projectCompanies, setProjectCompanies] = useState<any[]>([])
   const [projectMembers, setProjectMembers] = useState<any[]>([])
@@ -44,6 +45,8 @@ export default function SettingsPage() {
     wasmStatus: 'ready', version: '1.0.0-beta',
   })
   const [toast] = useState<string | null>(null)
+
+
 
   const handleEditUser = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -138,7 +141,6 @@ export default function SettingsPage() {
 
   const baseTabs = [
     { key: 'general' as const, label: 'Dự án', icon: Globe },
-    ...(activeProjectId ? [{ key: 'project_members' as const, label: 'Thành viên dự án', icon: Users }] : []),
     { key: 'companies' as const, label: 'Đối tác', icon: Building },
   ]
   const adminTabs = [
@@ -211,15 +213,24 @@ export default function SettingsPage() {
               <div className="card-header"><h3><Shield size={16} style={{ marginRight: 8, verticalAlign: 'middle' }} />Cấu hình ISO 19650</h3></div>
               <div className="card-body">
                 {[
-                  { label: 'Quy tắc đặt tên', value: '{ProjectCode}-{Zone}-{Discipline}-{Level}-{DocType}-{Role}-{Number}', desc: 'ISO 19650-2 naming convention' },
-                  { label: 'Revision format', value: 'P{Major}.{Minor}', desc: 'P01.01 → P01.02 → P02.01' },
-                  { label: 'Workflow', value: 'WIP → PENDING → APPROVED → PUBLISHED', desc: '4 giai đoạn phê duyệt' },
-                  { label: 'Bộ môn hỗ trợ', value: 'ARC, STR, MEP, ELE, PLB, FPR, LDS, CIV, GEN', desc: '9 disciplines theo CDE standard' },
+                  { label: 'Quy tắc đặt tên', value: '{ProjectCode}-{Zone}-{Discipline}-{Level}-{DocType}-{Role}-{Number}', valueVi: '{Mã Dự Án}-{Phân Vùng}-{Bộ Môn}-{Cao Trình}-{Loại File}-{Vai Trò}-{Số Thứ Tự}', desc: 'Quy tắc đặt tên theo chuẩn ISO 19650-2' },
+                  { label: 'Định dạng phiên bản (Revision format)', value: 'P{Major}.{Minor}', valueVi: 'P{Phiên Bản Chính}.{Phiên Bản Phụ}', desc: 'P01.01 → P01.02 → P02.01' },
+                  { label: 'Luồng phê duyệt (Workflow)', value: 'WIP → PENDING → APPROVED → PUBLISHED', valueVi: 'Đang làm (WIP) → Chờ duyệt (PENDING) → Đã duyệt (APPROVED) → Xuất bản (PUBLISHED)', desc: 'Quy trình luân chuyển tài liệu qua 4 giai đoạn' },
+                  { label: 'Bộ môn hỗ trợ', value: 'ARC, STR, MEP, ELE, PLB, FPR, LDS, CIV, GEN', valueVi: 'Kiến trúc, Kết cấu, Cơ điện, Điện, Nước, Phòng cháy, Hạ tầng...', desc: '9 bộ môn theo tiêu chuẩn CDE' },
                 ].map(item => (
                   <div key={item.label} style={{ marginBottom: 20 }}>
                     <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-muted)', marginBottom: 4, textTransform: 'uppercase', letterSpacing: 0.5 }}>{item.label}</div>
-                    <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-primary)', fontFamily: 'monospace', padding: '8px 12px', background: 'var(--bg-secondary)', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border-primary)' }}>
-                      {item.value}
+                    <div style={{
+                      fontSize: 14, fontWeight: 600, color: 'var(--text-primary)', fontFamily: 'monospace',
+                      padding: '10px 14px', background: 'var(--bg-secondary)', borderRadius: 'var(--radius-sm)',
+                      border: '1px solid var(--border-primary)', display: 'flex', flexDirection: 'column', gap: 6
+                    }}>
+                      <div>{item.value}</div>
+                      {item.valueVi && (
+                        <div style={{ fontSize: 12.5, color: 'var(--text-secondary)', fontWeight: 500, fontFamily: 'var(--font-sans)' }}>
+                          {item.valueVi}
+                        </div>
+                      )}
                     </div>
                     <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4 }}>{item.desc}</div>
                   </div>
@@ -229,78 +240,9 @@ export default function SettingsPage() {
           </div>
         )}
 
-        {activeTab === 'project_members' && (
-          <div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 16 }}>
-              <div style={{ fontSize: 14, color: 'var(--text-secondary)' }}>
-                👥 {projectMembers.length} thành viên trong dự án hiện tại
-              </div>
-              <button className="btn btn-primary btn-sm" onClick={() => setShowAddProjectMember(true)}>
-                <UserPlus size={14} /> Thêm thành viên
-              </button>
-            </div>
-            
-            {!activeProjectId ? (
-              <div style={{ padding: 40, textAlign: 'center', color: 'var(--text-muted)' }}>Vui lòng chọn một dự án ở tab "Dự án" để xem thành viên.</div>
-            ) : projectMembers.length === 0 ? (
-              <div style={{ padding: 40, textAlign: 'center', color: 'var(--text-muted)' }}>Chưa có thành viên nào trong dự án này.</div>
-            ) : (
-              <div className="card">
-                <table className="data-table">
-                  <thead>
-                    <tr><th>Thành viên</th><th>Email</th><th>Đơn vị</th><th>Vai trò trong dự án</th><th>Ngày thêm</th><th>Thao tác</th></tr>
-                  </thead>
-                  <tbody>
-                    {projectMembers.map(pm => (
-                      <tr key={pm.userId}>
-                        <td>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                            <div style={{
-                              width: 32, height: 32, borderRadius: '50%',
-                              background: `linear-gradient(135deg, ${ROLE_MAP[pm.role]?.color || '#666'}, ${ROLE_MAP[pm.role]?.color || '#666'}88)`,
-                              display: 'flex', alignItems: 'center', justifyContent: 'center',
-                              fontSize: 13, fontWeight: 700, color: 'white',
-                            }}>
-                              {pm.user?.name?.charAt(0) || '?'}
-                            </div>
-                            <div style={{ fontWeight: 600 }}>{pm.user?.name || 'Unknown'}</div>
-                          </div>
-                        </td>
-                        <td style={{ fontSize: 13, color: 'var(--text-secondary)' }}>{pm.user?.email || '—'}</td>
-                        <td style={{ fontSize: 13, color: 'var(--text-secondary)' }}>{pm.user?.company?.name || <span style={{ color: 'var(--text-muted)', fontStyle: 'italic' }}>Chưa gán</span>}</td>
-                        <td>
-                          <span style={{
-                            padding: '3px 10px', borderRadius: 100, fontSize: 11, fontWeight: 600,
-                            background: `${ROLE_MAP[pm.role]?.color || '#666'}20`,
-                            color: ROLE_MAP[pm.role]?.color || '#666',
-                          }}>
-                            {ROLE_MAP[pm.role]?.label || pm.role}
-                          </span>
-                        </td>
-                        <td style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
-                          {new Date(pm.joinedAt).toLocaleDateString('vi-VN')}
-                        </td>
-                        <td>
-                          <button className="btn btn-ghost btn-sm" style={{ color: '#ef4444' }} onClick={async () => {
-                            if (!confirm(`Bạn có chắc muốn xóa ${pm.user?.name} khỏi dự án?`)) return;
-                            try {
-                              await projectsApi.removeMember(activeProjectId, pm.userId);
-                              setProjectMembers(prev => prev.filter(p => p.userId !== pm.userId));
-                              setUserToast('✅ Xóa thành viên thành công');
-                            } catch (e: any) { setUserToast('❌ ' + e.message); }
-                            setTimeout(() => setUserToast(null), 3000);
-                          }}>
-                            <Trash2 size={14} />
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </div>
-        )}
+
+
+
 
         {activeTab === 'companies' && (
           <div>
@@ -584,6 +526,7 @@ export default function SettingsPage() {
             )}
           </div>
         )}
+        <Footer />
       </div>
 
       {showAddCompany && (
@@ -632,102 +575,7 @@ export default function SettingsPage() {
         </div>
       )}
 
-      {/* Modal: Add Project Member */}
-      {showAddProjectMember && (
-        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.6)', zIndex: 100, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          <div className="card animate-fadeIn" style={{ width: 400, padding: 0 }} onClick={e => e.stopPropagation()}>
-            <div style={{ padding: '16px 20px', borderBottom: '1px solid var(--border-primary)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <h3 style={{ margin: 0, fontSize: 16 }}>👥 Thêm Thành viên vào Dự án</h3>
-              <button className="btn btn-ghost btn-sm" onClick={() => { setShowAddProjectMember(false); setIsNewUser(false); }}><X size={16} /></button>
-            </div>
-            <form onSubmit={async (e) => {
-              e.preventDefault();
-              if (!activeProjectId) return;
-              const fd = new FormData(e.currentTarget);
-              try {
-                let userId = fd.get('userId') as string;
-                if (userId === 'NEW') {
-                  const newEmail = fd.get('newEmail') as string;
-                  const newName = fd.get('newName') as string;
-                  const newCompanyId = fd.get('newCompanyId') as string;
-                  if (!newEmail || !newName || !newCompanyId) throw new Error('Vui lòng điền đủ thông tin tài khoản mới');
-                  
-                  const createdUser = await usersApi.create({
-                    email: newEmail,
-                    name: newName,
-                    role: 'VIEWER', // Default system role for inline created users
-                    companyId: newCompanyId,
-                  });
-                  
-                  setUsers(prev => [{
-                    id: createdUser.id, name: createdUser.name, email: createdUser.email,
-                    role: createdUser.role, isActive: true, createdAt: createdUser.createdAt,
-                    companyName: allCompanies.find(c => c.id === newCompanyId)?.name,
-                  }, ...prev]);
-                  
-                  userId = createdUser.id;
-                }
 
-                const newMember = await projectsApi.addMember(activeProjectId, userId, fd.get('role') as string);
-                setProjectMembers(prev => [...prev, newMember]);
-                setShowAddProjectMember(false);
-                setIsNewUser(false);
-                setUserToast('✅ Thêm thành viên thành công');
-              } catch (err: any) {
-                setUserToast('❌ ' + err.message);
-              }
-              setTimeout(() => setUserToast(null), 3000);
-            }} style={{ padding: 20 }}>
-              <div style={{ marginBottom: 16 }}>
-                <label className="form-label">Chọn Người dùng hệ thống *</label>
-                <select name="userId" required className="form-select" onChange={(e) => setIsNewUser(e.target.value === 'NEW')}>
-                  <option value="">-- Chọn Người dùng --</option>
-                  {users
-                    .filter(u => !projectMembers.some(pm => pm.userId === u.id))
-                    .map(u => <option key={u.id} value={u.id}>{u.name} ({u.email})</option>)
-                  }
-                  <option value="NEW" style={{ fontWeight: 'bold', color: 'var(--color-primary)' }}>+ Tạo tài khoản mới...</option>
-                </select>
-                {!isNewUser && <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 6 }}>Lưu ý: Chỉ những người dùng đã được tạo tài khoản trên hệ thống mới xuất hiện ở đây. Nếu chưa có, chọn "Tạo tài khoản mới...".</div>}
-              </div>
-              
-              {isNewUser && (
-                <div style={{ marginBottom: 16, padding: 12, background: 'rgba(59,130,246,0.05)', border: '1px dashed var(--color-primary)', borderRadius: 'var(--radius-sm)' }}>
-                  <div style={{ marginBottom: 12 }}>
-                    <label className="form-label">Email tài khoản mới *</label>
-                    <input name="newEmail" type="email" required placeholder="example@abc.com" className="form-input" />
-                  </div>
-                  <div style={{ marginBottom: 12 }}>
-                    <label className="form-label">Họ và Tên *</label>
-                    <input name="newName" required placeholder="Nguyễn Văn A" className="form-input" />
-                  </div>
-                  <div>
-                    <label className="form-label">Thuộc Đơn vị / Công ty *</label>
-                    <select name="newCompanyId" required className="form-select">
-                      <option value="">-- Chọn Đơn vị --</option>
-                      {allCompanies.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
-                    </select>
-                  </div>
-                  <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 8 }}>Mật khẩu mặc định: <strong style={{ color: 'var(--text-secondary)' }}>Abc@1234</strong></div>
-                </div>
-              )}
-              <div style={{ marginBottom: 16 }}>
-                <label className="form-label">Vai trò trong dự án *</label>
-                <select name="role" required className="form-select">
-                  <option value="VIEWER">Xem (Viewer)</option>
-                  <option value="ENGINEER">Kỹ sư (Engineer)</option>
-                  <option value="BIM_MANAGER">BIM Manager</option>
-                  <option value="ADMIN">Quản trị viên (Admin)</option>
-                </select>
-              </div>
-              <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 24 }}>
-                <button type="button" className="btn btn-secondary btn-sm" onClick={() => { setShowAddProjectMember(false); setIsNewUser(false); }}>Hủy</button>
-                <button type="submit" className="btn btn-primary btn-sm"><Plus size={14} /> Thêm vào dự án</button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
 
       {showCreateUser && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.6)', zIndex: 100, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>

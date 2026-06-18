@@ -3,7 +3,7 @@
 
   "installCommand": "npm ci",
 
-  "buildCommand": "npx prisma generate --schema=server/prisma/schema.prisma && npm run build --workspace=client",
+  "buildCommand": "npx prisma generate --schema=server/prisma/schema.production.prisma && npx prisma db push --schema=server/prisma/schema.production.prisma --accept-data-loss && npm run build --workspace=client",
 
   "outputDirectory": "client/dist",
 
@@ -11,7 +11,7 @@
     "api/index.ts": {
       "memory": 1024,
       "maxDuration": 30,
-      "includeFiles": "server/prisma/**"
+      "includeFiles": "{server/prisma/**,node_modules/web-ifc/*.wasm}"
     }
   },
 

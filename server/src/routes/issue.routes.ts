@@ -17,6 +17,7 @@ const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 50 
 // Zod validation schemas
 const createIssueSchema = z.object({
   projectId: z.string().uuid(),
+  documentId: z.string().uuid().optional().nullable(),
   title: z.string().min(1, 'Tiêu đề không được trống').max(200),
   description: z.string().optional(),
   priority: z.enum(['LOW', 'MEDIUM', 'HIGH', 'CRITICAL']).optional(),
@@ -76,14 +77,14 @@ issueRouter.post('/', requirePermission('issue:create') as any, async (req: Auth
     }
 
     const {
-      projectId, title, description, priority,
+      projectId, documentId, title, description, priority,
       assigneeId, dueDate,
       cameraX, cameraY, cameraZ, targetX, targetY, targetZ,
       elementId, screenshotUrl,
     } = parsed.data;
 
-    // Verify project membership
-    const isMember = await prisma.projectMember.findUnique({
+    // Verify project membership (ADMIN bypasses)
+    const isMember = req.user!.role === 'ADMIN' || await prisma.projectMember.findUnique({
       where: {
         projectId_userId: {
           projectId,
@@ -99,6 +100,7 @@ issueRouter.post('/', requirePermission('issue:create') as any, async (req: Auth
     const issue = await prisma.issue.create({
       data: {
         projectId,
+        documentId,
         title,
         description,
         priority: (priority as IssuePriority) || 'MEDIUM',
@@ -179,8 +181,8 @@ issueRouter.patch('/:id', async (req: AuthRequest, res) => {
       }
     }
 
-    // Verify project membership
-    const isMember = await prisma.projectMember.findUnique({
+    // Verify project membership (ADMIN bypasses)
+    const isMember = req.user!.role === 'ADMIN' || await prisma.projectMember.findUnique({
       where: {
         projectId_userId: {
           projectId: issueToUpdate.projectId,
@@ -217,7 +219,8 @@ issueRouter.get('/export-bcf', async (req: AuthRequest, res) => {
     const projectId = String(req.query.projectId || '');
     if (!projectId) { res.status(400).json({ error: 'projectId is required' }); return; }
 
-    const isMember = await prisma.projectMember.findUnique({
+    // Verify project membership (ADMIN bypasses)
+    const isMember = req.user!.role === 'ADMIN' || await prisma.projectMember.findUnique({
       where: { projectId_userId: { projectId, userId: req.user!.userId } },
     });
     if (!isMember) {
@@ -384,3 +387,64 @@ function mapBcfStatus(s?: string): IssueStatus {
   if (lower.includes('progress') || lower.includes('active')) return 'IN_PROGRESS';
   return 'OPEN';
 }
+
+// DELETE /api/issues/:id - Delete issue (BIM_MANAGER or ADMIN, or issue creator)
+issueRouter.delete('/:id', async (req: AuthRequest, res) => {
+  try {
+    if (!req.user) {
+      res.status(401).json({ error: 'Authentication required' });
+      return;
+    }
+
+    const id = req.params.id as string;
+
+    // Retrieve issue to check project membership and creator
+    const issueToDelete = await prisma.issue.findUnique({
+      where: { id },
+    });
+    if (!issueToDelete) {
+      res.status(404).json({ error: 'Issue not found' });
+      return;
+    }
+
+    // Verify project membership (ADMIN bypasses)
+    const isMember = req.user.role === 'ADMIN' || await prisma.projectMember.findUnique({
+      where: {
+        projectId_userId: {
+          projectId: issueToDelete.projectId,
+          userId: req.user.userId,
+        },
+      },
+    });
+    if (!isMember) {
+      res.status(403).json({ error: 'Forbidden: You are not a member of this project' });
+      return;
+    }
+
+    // Verify permissions: Only ADMIN, BIM_MANAGER, or the issue creator can delete
+    const isCreator = issueToDelete.creatorId === req.user.userId;
+    const isManagerOrAdmin = req.user.role === 'ADMIN' || req.user.role === 'BIM_MANAGER';
+
+    if (!isCreator && !isManagerOrAdmin) {
+      res.status(403).json({ error: 'Permission denied: Only managers, admins, or the creator can delete this issue' });
+      return;
+    }
+
+    // Delete issue (comments are cascade deleted automatically)
+    await prisma.issue.delete({
+      where: { id },
+    });
+
+    auditService.logAction({
+      userId: req.user.userId,
+      action: 'DELETE',
+      entity: 'issue',
+      entityId: id,
+      details: { title: issueToDelete.title },
+    });
+
+    res.json({ message: 'Issue deleted successfully' });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});

@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { Upload, X, FileUp, Check, Loader } from 'lucide-react'
+import { Upload, X, FileUp, Check, Loader, Plus, Trash2, Edit2 } from 'lucide-react'
 import { documentsApi, projectsApi } from '../services/api'
 
 const ZONES = [
@@ -57,6 +57,35 @@ export default function UploadDialog({ open, onClose, onUploaded }: Props) {
   const [uploadResult, setUploadResult] = useState<'success' | 'error' | null>(null)
   const [projects, setProjects] = useState<any[]>([])
 
+  // Custom metadata lists state
+  const [zonesList, setZonesList] = useState<any[]>([])
+  const [disciplinesList, setDisciplinesList] = useState<any[]>([])
+  const [levelsList, setLevelsList] = useState<any[]>([])
+  const [docTypesList, setDocTypesList] = useState<any[]>([])
+  const [rolesList, setRolesList] = useState<any[]>([])
+
+  // Metadata Manager Modal State
+  const [managerOpen, setManagerOpen] = useState(false)
+  const [managerTitle, setManagerTitle] = useState('')
+  const [managerType, setManagerType] = useState<'zone' | 'discipline' | 'level' | 'doctype' | 'role'>('zone')
+
+  // Helper functions for localStorage
+  const getLocalStorageList = (key: string, defaultValue: any[]) => {
+    const stored = localStorage.getItem(key)
+    if (stored) {
+      try {
+        return JSON.parse(stored)
+      } catch (e) {
+        console.error("Failed to parse stored metadata for " + key, e)
+      }
+    }
+    return defaultValue
+  }
+
+  const saveLocalStorageList = (key: string, value: any[]) => {
+    localStorage.setItem(key, JSON.stringify(value))
+  }
+
   // Fetch projects from API
   useEffect(() => {
     if (!open) return
@@ -78,6 +107,111 @@ export default function UploadDialog({ open, onClose, onUploaded }: Props) {
       })
   }, [open])
 
+  // Load custom metadata when active project changes
+  useEffect(() => {
+    if (!projectId) return
+    
+    const zList = getLocalStorageList(`cde_custom_zones_${projectId}`, ZONES)
+    const dList = getLocalStorageList(`cde_custom_disciplines_${projectId}`, DISCIPLINES)
+    const lList = getLocalStorageList(`cde_custom_levels_${projectId}`, LEVELS)
+    const dtList = getLocalStorageList(`cde_custom_doctypes_${projectId}`, DOC_TYPES)
+    const rList = getLocalStorageList(`cde_custom_roles_${projectId}`, ROLES)
+
+    setZonesList(zList)
+    setDisciplinesList(dList)
+    setLevelsList(lList)
+    setDocTypesList(dtList)
+    setRolesList(rList)
+
+    // Pre-select saved values or first values if available
+    const lastZone = localStorage.getItem(`cde_last_zone_${projectId}`)
+    if (lastZone && zList.some((z: any) => z.code === lastZone)) {
+      setZone(lastZone)
+    } else if (zList.length > 0) {
+      setZone(zList[0].code)
+    }
+
+    const lastDiscipline = localStorage.getItem(`cde_last_discipline_${projectId}`)
+    if (lastDiscipline && dList.some((d: any) => d.code === lastDiscipline)) {
+      setDiscipline(lastDiscipline)
+    } else if (dList.length > 0) {
+      setDiscipline(dList[0].code)
+    }
+
+    const lastLevel = localStorage.getItem(`cde_last_level_${projectId}`)
+    if (lastLevel && lList.some((l: any) => l.code === lastLevel)) {
+      setLevel(lastLevel)
+    } else if (lList.length > 0) {
+      setLevel(lList[0].code)
+    }
+
+    const lastDocType = localStorage.getItem(`cde_last_doctype_${projectId}`)
+    if (lastDocType && dtList.some((d: any) => d.code === lastDocType)) {
+      setDocType(lastDocType)
+    } else if (dtList.length > 0) {
+      setDocType(dtList[0].code)
+    }
+
+    const lastRole = localStorage.getItem(`cde_last_role_${projectId}`)
+    if (lastRole && rList.some((r: any) => r.code === lastRole)) {
+      setRole(lastRole)
+    } else if (rList.length > 0) {
+      setRole(rList[0].code)
+    }
+  }, [projectId])
+
+  // Save selected values to localStorage for persistence
+  useEffect(() => {
+    if (!projectId) return
+    if (zone) localStorage.setItem(`cde_last_zone_${projectId}`, zone)
+  }, [zone, projectId])
+
+  useEffect(() => {
+    if (!projectId) return
+    if (discipline) localStorage.setItem(`cde_last_discipline_${projectId}`, discipline)
+  }, [discipline, projectId])
+
+  useEffect(() => {
+    if (!projectId) return
+    if (level) localStorage.setItem(`cde_last_level_${projectId}`, level)
+  }, [level, projectId])
+
+  useEffect(() => {
+    if (!projectId) return
+    if (docType) localStorage.setItem(`cde_last_doctype_${projectId}`, docType)
+  }, [docType, projectId])
+
+  useEffect(() => {
+    if (!projectId) return
+    if (role) localStorage.setItem(`cde_last_role_${projectId}`, role)
+  }, [role, projectId])
+
+  const handleOpenManager = (type: 'zone' | 'discipline' | 'level' | 'doctype' | 'role', title: string) => {
+    setManagerType(type)
+    setManagerTitle(title)
+    setManagerOpen(true)
+  }
+
+  const handleSaveMetadata = (newItems: any[]) => {
+    if (!projectId) return
+    if (managerType === 'zone') {
+      setZonesList(newItems)
+      saveLocalStorageList(`cde_custom_zones_${projectId}`, newItems)
+    } else if (managerType === 'discipline') {
+      setDisciplinesList(newItems)
+      saveLocalStorageList(`cde_custom_disciplines_${projectId}`, newItems)
+    } else if (managerType === 'level') {
+      setLevelsList(newItems)
+      saveLocalStorageList(`cde_custom_levels_${projectId}`, newItems)
+    } else if (managerType === 'doctype') {
+      setDocTypesList(newItems)
+      saveLocalStorageList(`cde_custom_doctypes_${projectId}`, newItems)
+    } else if (managerType === 'role') {
+      setRolesList(newItems)
+      saveLocalStorageList(`cde_custom_roles_${projectId}`, newItems)
+    }
+  }
+
   if (!open) return null
 
   // Generate ISO 19650 name
@@ -89,10 +223,32 @@ export default function UploadDialog({ open, onClose, onUploaded }: Props) {
     ? (project && zone && discipline && level && docType && role)
     : file !== null
 
+  const handleFileSelect = (selectedFile: File) => {
+    setFile(selectedFile)
+    const ext = selectedFile.name.split('.').pop()?.toLowerCase()
+    if (ext === 'pdf' && (docType === 'MO' || docType === 'RP' || docType === 'SC')) {
+      if (docTypesList.some(t => t.code === 'DR')) {
+        setDocType('DR')
+      }
+    } else if (ext === 'ifc' && (docType === 'DR' || docType === 'RP' || docType === 'SC')) {
+      if (docTypesList.some(t => t.code === 'MO')) {
+        setDocType('MO')
+      }
+    } else if ((ext === 'docx' || ext === 'doc') && (docType === 'MO' || docType === 'DR')) {
+      if (docTypesList.some(t => t.code === 'RP')) {
+        setDocType('RP')
+      }
+    } else if ((ext === 'xlsx' || ext === 'xls') && (docType === 'MO' || docType === 'DR')) {
+      if (docTypesList.some(t => t.code === 'SC')) {
+        setDocType('SC')
+      }
+    }
+  }
+
   const handleDrop = (e: React.DragEvent) => {
     e.preventDefault()
     setDragOver(false)
-    if (e.dataTransfer.files.length > 0) setFile(e.dataTransfer.files[0])
+    if (e.dataTransfer.files.length > 0) handleFileSelect(e.dataTransfer.files[0])
   }
 
   const handleProjectChange = (code: string) => {
@@ -201,46 +357,66 @@ export default function UploadDialog({ open, onClose, onUploaded }: Props) {
               </p>
 
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
-                <div className="form-group">
-                  <label className="form-label">Dự án</label>
-                  <select className="form-select" value={project} onChange={e => handleProjectChange(e.target.value)}>
-                    <option value="">-- Chọn dự án --</option>
-                    {projects.map(p => <option key={p.code} value={p.code}>{p.code} - {p.name}</option>)}
-                  </select>
+                <div style={{ gridColumn: 'span 2', padding: '10px 14px', background: 'var(--bg-tertiary)', border: '1px solid var(--border-primary)', borderRadius: 'var(--radius-sm)', fontSize: 13.5 }}>
+                  <span style={{ color: 'var(--text-muted)' }}>Dự án đang mở: </span>
+                  <strong style={{ color: 'var(--text-accent)' }}>
+                    {projects.find(p => p.id === projectId)?.name || localStorage.getItem('activeProjectName') || '...'}
+                  </strong>{' '}
+                  <span style={{ fontFamily: 'monospace', color: 'var(--text-muted)' }}>({project || '...'})</span>
                 </div>
+
                 <div className="form-group">
-                  <label className="form-label">Phân khu</label>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <label className="form-label">Phân khu</label>
+                    <button type="button" onClick={() => handleOpenManager('zone', 'Quản lý Phân khu')} style={{ background: 'none', border: 'none', color: 'var(--color-primary)', fontSize: 11, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 3, padding: '2px 6px' }}>⚙️ Quản lý</button>
+                  </div>
                   <select className="form-select" value={zone} onChange={e => setZone(e.target.value)}>
                     <option value="">-- Chọn phân khu --</option>
-                    {ZONES.map(z => <option key={z.code} value={z.code}>{z.code} - {z.name}</option>)}
+                    {zonesList.map(z => <option key={z.code} value={z.code}>{z.code} - {z.name}</option>)}
                   </select>
                 </div>
+
                 <div className="form-group">
-                  <label className="form-label">Bộ môn</label>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <label className="form-label">Bộ môn</label>
+                    <button type="button" onClick={() => handleOpenManager('discipline', 'Quản lý Bộ môn')} style={{ background: 'none', border: 'none', color: 'var(--color-primary)', fontSize: 11, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 3, padding: '2px 6px' }}>⚙️ Quản lý</button>
+                  </div>
                   <select className="form-select" value={discipline} onChange={e => setDiscipline(e.target.value)}>
                     <option value="">-- Chọn bộ môn --</option>
-                    {DISCIPLINES.map(d => <option key={d.code} value={d.code}>{d.code} - {d.name}</option>)}
+                    {disciplinesList.map(d => <option key={d.code} value={d.code}>{d.code} - {d.name}</option>)}
                   </select>
                 </div>
+
                 <div className="form-group">
-                  <label className="form-label">Tầng</label>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <label className="form-label">Tầng</label>
+                    <button type="button" onClick={() => handleOpenManager('level', 'Quản lý Tầng')} style={{ background: 'none', border: 'none', color: 'var(--color-primary)', fontSize: 11, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 3, padding: '2px 6px' }}>⚙️ Quản lý</button>
+                  </div>
                   <select className="form-select" value={level} onChange={e => setLevel(e.target.value)}>
                     <option value="">-- Chọn tầng --</option>
-                    {LEVELS.map(l => <option key={l.code} value={l.code}>{l.code} - {l.name}</option>)}
+                    {levelsList.map(l => <option key={l.code} value={l.code}>{l.code} - {l.name}</option>)}
                   </select>
                 </div>
+
                 <div className="form-group">
-                  <label className="form-label">Loại tài liệu</label>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <label className="form-label">Loại tài liệu</label>
+                    <button type="button" onClick={() => handleOpenManager('doctype', 'Quản lý Loại tài liệu')} style={{ background: 'none', border: 'none', color: 'var(--color-primary)', fontSize: 11, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 3, padding: '2px 6px' }}>⚙️ Quản lý</button>
+                  </div>
                   <select className="form-select" value={docType} onChange={e => setDocType(e.target.value)}>
                     <option value="">-- Chọn loại --</option>
-                    {DOC_TYPES.map(t => <option key={t.code} value={t.code}>{t.code} - {t.name}</option>)}
+                    {docTypesList.map(t => <option key={t.code} value={t.code}>{t.code} - {t.name}</option>)}
                   </select>
                 </div>
+
                 <div className="form-group">
-                  <label className="form-label">Vai trò</label>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <label className="form-label">Vai trò</label>
+                    <button type="button" onClick={() => handleOpenManager('role', 'Quản lý Vai trò')} style={{ background: 'none', border: 'none', color: 'var(--color-primary)', fontSize: 11, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 3, padding: '2px 6px' }}>⚙️ Quản lý</button>
+                  </div>
                   <select className="form-select" value={role} onChange={e => setRole(e.target.value)}>
                     <option value="">-- Chọn vai trò --</option>
-                    {ROLES.map(r => <option key={r.code} value={r.code}>{r.code} - {r.name}</option>)}
+                    {rolesList.map(r => <option key={r.code} value={r.code}>{r.code} - {r.name}</option>)}
                   </select>
                 </div>
               </div>
@@ -301,10 +477,10 @@ export default function UploadDialog({ open, onClose, onUploaded }: Props) {
                       {file ? file.name : 'Kéo thả file vào đây'}
                     </div>
                     <div style={{ fontSize: 13, color: 'var(--text-muted)' }}>
-                      {file ? `${(file.size / 1024 / 1024).toFixed(1)} MB` : 'Hoặc click để chọn file (.ifc, .pdf)'}
+                      {file ? `${(file.size / 1024 / 1024).toFixed(1)} MB` : 'Hoặc click để chọn tài liệu'}
                     </div>
-                    <input id="file-input" type="file" accept=".ifc,.pdf,.dwg" style={{ display: 'none' }}
-                      onChange={e => e.target.files && setFile(e.target.files[0])} />
+                    <input id="file-input" type="file" style={{ display: 'none' }}
+                      onChange={e => e.target.files && handleFileSelect(e.target.files[0])} />
                   </div>
 
                   {/* Name preview */}
@@ -349,6 +525,263 @@ export default function UploadDialog({ open, onClose, onUploaded }: Props) {
       </div>
 
       <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
+
+      {/* Metadata Manager Modal */}
+      <MetadataManagerModal
+        open={managerOpen}
+        title={managerTitle}
+        type={managerType}
+        items={
+          managerType === 'zone' ? zonesList :
+          managerType === 'discipline' ? disciplinesList :
+          managerType === 'level' ? levelsList :
+          managerType === 'doctype' ? docTypesList :
+          rolesList
+        }
+        onSave={handleSaveMetadata}
+        onClose={() => setManagerOpen(false)}
+      />
+    </div>
+  )
+}
+
+function MetadataManagerModal({
+  open,
+  title,
+  type,
+  items,
+  onSave,
+  onClose,
+}: {
+  open: boolean
+  title: string
+  type: 'zone' | 'discipline' | 'level' | 'doctype' | 'role'
+  items: any[]
+  onSave: (newItems: any[]) => void
+  onClose: () => void
+}) {
+  const [localItems, setLocalItems] = useState<any[]>([])
+  const [newCode, setNewCode] = useState('')
+  const [newName, setNewName] = useState('')
+  const [editIndex, setEditIndex] = useState<number | null>(null)
+  const [editName, setEditName] = useState('')
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    if (open) {
+      setLocalItems([...items])
+      setNewCode('')
+      setNewName('')
+      setEditIndex(null)
+      setEditName('')
+      setError('')
+    }
+  }, [open, items])
+
+  if (!open) return null
+
+  // Predefined lists for selection validation
+  const ALL_DISCIPLINES = [
+    { code: 'ARC', name: 'Kiến trúc' },
+    { code: 'STR', name: 'Kết cấu' },
+    { code: 'MEP', name: 'Cơ điện' },
+    { code: 'ELE', name: 'Điện' },
+    { code: 'PLB', name: 'Cấp thoát nước' },
+    { code: 'FPR', name: 'Phòng cháy' },
+    { code: 'LDS', name: 'Cảnh quan' },
+    { code: 'CIV', name: 'Hạ tầng' },
+    { code: 'GEN', name: 'Tổng hợp' },
+    { code: 'OTH', name: 'Khác' },
+  ]
+
+  const ALL_DOC_TYPES = [
+    { code: 'MO', name: 'Mô hình 3D (.ifc)' },
+    { code: 'DR', name: 'Bản vẽ 2D (.pdf)' },
+    { code: 'RP', name: 'Báo cáo' },
+    { code: 'SC', name: 'Bảng biểu' },
+    { code: 'SP', name: 'Chỉ dẫn kỹ thuật' },
+    { code: 'VS', name: 'Phối cảnh' },
+    { code: 'CO', name: 'Thư từ trao đổi' },
+  ]
+
+  // Filter unused codes for select fields
+  const getUnusedCodes = () => {
+    if (type === 'discipline') {
+      return ALL_DISCIPLINES.filter(d => !localItems.some(item => item.code === d.code))
+    }
+    if (type === 'doctype') {
+      return ALL_DOC_TYPES.filter(t => !localItems.some(item => item.code === t.code))
+    }
+    return []
+  }
+
+  const handleAdd = (e: React.FormEvent) => {
+    e.preventDefault()
+    setError('')
+
+    const code = newCode.trim().toUpperCase()
+    const name = newName.trim()
+
+    if (!code || !name) {
+      setError('Vui lòng điền đầy đủ Mã và Tên')
+      return
+    }
+
+    // Check duplicates
+    if (localItems.some(item => item.code === code)) {
+      setError(`Mã "${code}" đã tồn tại`)
+      return
+    }
+
+    // Validation
+    if (type === 'zone') {
+      if (!/^[A-Z0-9_]{2,10}$/.test(code)) {
+        setError('Mã phân khu phải từ 2-10 ký tự chữ, số hoặc gạch dưới (không dấu, viết hoa)')
+        return
+      }
+    } else if (type === 'level' || type === 'discipline' || type === 'doctype') {
+      if (!/^[A-Z0-9_]{2,5}$/.test(code)) {
+        setError('Mã phải từ 2-5 ký tự chữ, số hoặc gạch dưới (không dấu, viết hoa)')
+        return
+      }
+    } else if (type === 'role') {
+      if (!/^[A-Z0-9_]{1,5}$/.test(code)) {
+        setError('Mã vai trò phải từ 1-5 ký tự chữ hoặc số (viết hoa)')
+        return
+      }
+    }
+
+    const newItems = [...localItems, { code, name }]
+    setLocalItems(newItems)
+    setNewCode('')
+    setNewName('')
+    onSave(newItems)
+  }
+
+  const handleDelete = (code: string) => {
+    if (localItems.length <= 1) {
+      setError('Danh sách phải có ít nhất 1 tùy chọn')
+      return
+    }
+    const newItems = localItems.filter(item => item.code !== code)
+    setLocalItems(newItems)
+    onSave(newItems)
+  }
+
+  const handleStartEdit = (index: number, name: string) => {
+    setEditIndex(index)
+    setEditName(name)
+  }
+
+  const handleSaveEdit = (index: number) => {
+    if (!editName.trim()) {
+      setError('Tên không được để trống')
+      return
+    }
+    const newItems = [...localItems]
+    newItems[index] = { ...newItems[index], name: editName.trim() }
+    setLocalItems(newItems)
+    setEditIndex(null)
+    onSave(newItems)
+  }
+
+  const unusedCodes = getUnusedCodes()
+
+  return (
+    <div style={{
+      position: 'fixed', inset: 0, zIndex: 110,
+      display: 'flex', alignItems: 'center', justifyContent: 'center',
+      background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(4px)',
+    }} onClick={onClose}>
+      <div style={{
+        width: 440, maxHeight: '80vh', overflow: 'hidden',
+        background: 'var(--bg-secondary)', border: '1px solid var(--border-primary)',
+        borderRadius: 'var(--radius-xl)', boxShadow: 'var(--shadow-lg)',
+        display: 'flex', flexDirection: 'column'
+      }} onClick={e => e.stopPropagation()}>
+        {/* Header */}
+        <div style={{ padding: '16px 20px', borderBottom: '1px solid var(--border-primary)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700 }}>{title}</h3>
+          <button className="btn btn-ghost btn-sm" onClick={onClose}><X size={16} /></button>
+        </div>
+
+        {/* List of items */}
+        <div style={{ padding: 20, overflowY: 'auto', flex: 1 }}>
+          {error && (
+            <div style={{ padding: '8px 12px', background: 'rgba(220,38,38,0.08)', border: '1px solid rgba(220,38,38,0.25)', borderRadius: 'var(--radius-sm)', color: 'var(--color-danger)', fontSize: 12.5, marginBottom: 14 }}>
+              {error}
+            </div>
+          )}
+
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 20 }}>
+            {localItems.map((item, index) => (
+              <div key={item.code} style={{
+                display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+                padding: '10px 12px', background: 'var(--bg-tertiary)', borderRadius: 'var(--radius-sm)',
+                border: '1px solid var(--border-primary)'
+              }}>
+                {editIndex === index ? (
+                  <div style={{ display: 'flex', gap: 8, width: '100%' }}>
+                    <div style={{ fontSize: 13, fontFamily: 'monospace', fontWeight: 700, alignSelf: 'center', minWidth: 60 }}>
+                      {item.code}
+                    </div>
+                    <input className="form-input" style={{ flex: 1, padding: '4px 8px', fontSize: 13 }}
+                      value={editName} onChange={e => setEditName(e.target.value)} autoFocus />
+                    <button className="btn btn-primary btn-sm" style={{ padding: '4px 8px' }} onClick={() => handleSaveEdit(index)}>
+                      <Check size={14} />
+                    </button>
+                    <button className="btn btn-secondary btn-sm" style={{ padding: '4px 8px' }} onClick={() => setEditIndex(null)}>
+                      <X size={14} />
+                    </button>
+                  </div>
+                ) : (
+                  <>
+                    <div style={{ display: 'flex', gap: 10, minWidth: 0 }}>
+                      <span style={{ fontSize: 13, fontFamily: 'monospace', fontWeight: 700, color: 'var(--text-accent)' }}>{item.code}</span>
+                      <span style={{ fontSize: 13, color: 'var(--text-secondary)', textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }}>{item.name}</span>
+                    </div>
+                    <div style={{ display: 'flex', gap: 4 }}>
+                      <button className="btn btn-ghost btn-sm" style={{ padding: '4px' }} title="Sửa tên" onClick={() => handleStartEdit(index, item.name)}>
+                        <Edit2 size={13} style={{ color: 'var(--color-primary)' }} />
+                      </button>
+                      <button className="btn btn-ghost btn-sm" style={{ padding: '4px' }} title="Xóa" onClick={() => handleDelete(item.code)}>
+                        <Trash2 size={13} style={{ color: 'var(--color-danger)' }} />
+                      </button>
+                    </div>
+                  </>
+                )}
+              </div>
+            ))}
+          </div>
+
+          {/* Add Form */}
+          <form onSubmit={handleAdd} style={{ borderTop: '1px solid var(--border-primary)', paddingTop: 16 }}>
+            <h4 style={{ margin: '0 0 12px 0', fontSize: 13.5, fontWeight: 600 }}>Thêm mới</h4>
+            <div style={{ display: 'grid', gridTemplateColumns: '120px 1fr', gap: 10, marginBottom: 12 }}>
+              <div>
+                <label className="form-label" style={{ fontSize: 11 }}>Mã (Code)</label>
+                <input className="form-input" style={{ padding: '6px 8px', fontSize: 12.5, textTransform: 'uppercase' }}
+                  placeholder={
+                    type === 'level' ? 'VD: L20' :
+                    type === 'discipline' ? 'VD: CIV' :
+                    type === 'doctype' ? 'VD: DR' :
+                    'Mã...'
+                  }
+                  value={newCode} onChange={e => setNewCode(e.target.value)} />
+              </div>
+              <div>
+                <label className="form-label" style={{ fontSize: 11 }}>Tên hiển thị (Name)</label>
+                <input className="form-input" style={{ padding: '6px 8px', fontSize: 12.5 }}
+                  placeholder="Tên..."
+                  value={newName} onChange={e => setNewName(e.target.value)} />
+              </div>
+            </div>
+            <button type="submit" className="btn btn-primary" style={{ width: '100%', justifyContent: 'center', fontSize: 13, padding: '8px' }}>
+              <Plus size={14} style={{ marginRight: 4 }} /> Thêm vào danh sách
+            </button>
+          </form>
+        </div>
+      </div>
     </div>
   )
 }

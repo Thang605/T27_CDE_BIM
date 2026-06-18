@@ -1,15 +1,16 @@
-import { useState, useEffect, useCallback } from 'react'
-import { Upload, Search, Filter, Download, CheckCircle, XCircle, Eye, RefreshCw, Database, HardDrive, Box, X, Clock, FileText, GitBranch, Zap, FolderOpen, Archive, Send } from 'lucide-react'
+import { useState, useEffect, useCallback, useMemo } from 'react'
+import { Upload, Search, Filter, Download, CheckCircle, XCircle, Eye, RefreshCw, Database, HardDrive, Box, X, Clock, FileText, GitBranch, Zap, FolderOpen, Archive, Send, Trash2 } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import UploadDialog from '../components/UploadDialog'
+import Footer from '../components/Footer'
 import FolderUploadDialog from '../components/FolderUploadDialog'
-import { documentsApi } from '../services/api'
+import { documentsApi, projectsApi, companiesApi } from '../services/api'
 
 const MOCK_DOCS = [
-  { id: '1', nameCode: 'PRJ01-ZN01-ARC-L01-MO-A-0001', discipline: 'ARC', revision: 'P01.03', status: 'APPROVED', fileName: 'KienTruc_Tang1.ifc', uploader: { name: 'Nguyễn Văn A' }, updatedAt: '2026-05-08', fileSize: 131072000 },
-  { id: '2', nameCode: 'PRJ01-ZN01-STR-L01-MO-S-0001', discipline: 'STR', revision: 'P01.02', status: 'PENDING', fileName: 'KetCau_Tang1.ifc', uploader: { name: 'Trần Thị B' }, updatedAt: '2026-05-08', fileSize: 93323264 },
-  { id: '3', nameCode: 'PRJ01-ZN01-MEP-L01-MO-M-0001', discipline: 'MEP', revision: 'P01.01', status: 'WIP', fileName: 'MEP_Tang1.ifc', uploader: { name: 'Lê Văn C' }, updatedAt: '2026-05-07', fileSize: 220200960 },
-  { id: '4', nameCode: 'PRJ01-ZN01-ARC-L02-DR-A-0001', discipline: 'ARC', revision: 'P01.05', status: 'PUBLISHED', fileName: 'MatBang_Tang2.pdf', uploader: { name: 'Nguyễn Văn A' }, updatedAt: '2026-05-06', fileSize: 15728640 },
+  { id: '1', nameCode: 'PRJ01-ZN01-ARC-L01-MO-A-0001', discipline: 'ARC', revision: 'P01.03', status: 'APPROVED', fileName: 'KienTruc_Tang1.ifc', uploader: { name: 'Nguyễn Văn A', company: { name: 'Đơn vị Thiết kế' } }, updatedAt: '2026-05-08', fileSize: 131072000 },
+  { id: '2', nameCode: 'PRJ01-ZN01-STR-L01-MO-S-0001', discipline: 'STR', revision: 'P01.02', status: 'PENDING', fileName: 'KetCau_Tang1.ifc', uploader: { name: 'Trần Thị B', company: { name: 'Đơn vị Tư vấn Giám sát' } }, updatedAt: '2026-05-08', fileSize: 93323264 },
+  { id: '3', nameCode: 'PRJ01-ZN01-MEP-L01-MO-M-0001', discipline: 'MEP', revision: 'P01.01', status: 'WIP', fileName: 'MEP_Tang1.ifc', uploader: { name: 'Lê Văn C', company: { name: 'Đà Lạt Group' } }, updatedAt: '2026-05-07', fileSize: 220200960 },
+  { id: '4', nameCode: 'PRJ01-ZN01-ARC-L02-DR-A-0001', discipline: 'ARC', revision: 'P01.05', status: 'PUBLISHED', fileName: 'MatBang_Tang2.pdf', uploader: { name: 'Nguyễn Văn A', company: { name: 'Đơn vị Thiết kế' } }, updatedAt: '2026-05-06', fileSize: 15728640 },
 ]
 
 function formatSize(bytes: number): string {
@@ -60,6 +61,9 @@ const SUITABILITY_BY_STATUS: Record<string, string[]> = {
 export default function DocumentsPage() {
   const [search, setSearch] = useState('')
   const [filterDiscipline, setFilterDiscipline] = useState('')
+  const [filterCompany, setFilterCompany] = useState('')
+  const [filterAuthor, setFilterAuthor] = useState('')
+  const [filterFormat, setFilterFormat] = useState('')
   const [showUpload, setShowUpload] = useState(false)
   const [showFolderUpload, setShowFolderUpload] = useState(false)
   const [docs, setDocs] = useState<any[]>(MOCK_DOCS)
@@ -70,8 +74,105 @@ export default function DocumentsPage() {
   const [renameInput, setRenameInput] = useState('')
   const navigate = useNavigate()
 
+  // Dynamic filter options derived from current documents list
+  const uniqueCompanies = useMemo(() => {
+    const set = new Set<string>()
+    docs.forEach(d => {
+      const compName = d.uploader?.company?.name || 'Không có đơn vị'
+      set.add(compName)
+    })
+    return Array.from(set).sort()
+  }, [docs])
+
+  const uniqueAuthors = useMemo(() => {
+    const set = new Set<string>()
+    docs.forEach(d => {
+      const name = d.uploader?.name || d.uploader || 'Chưa xác định'
+      set.add(name)
+    })
+    return Array.from(set).sort()
+  }, [docs])
+
+  const uniqueFormats = useMemo(() => {
+    const set = new Set<string>()
+    docs.forEach(d => {
+      if (d.fileName) {
+        const parts = d.fileName.split('.')
+        if (parts.length > 1) {
+          set.add(parts[parts.length - 1].toUpperCase())
+        }
+      }
+    })
+    return Array.from(set).sort()
+  }, [docs])
+
+  const hasActiveFilters = !!(search || filterDiscipline || filterCompany || filterAuthor || filterFormat)
+
+  const clearFilters = () => {
+    setSearch('')
+    setFilterDiscipline('')
+    setFilterCompany('')
+    setFilterAuthor('')
+    setFilterFormat('')
+  }
+
   const user = JSON.parse(localStorage.getItem('user') || '{"name":"Demo User","role":"BIM_MANAGER"}')
   const userRole = user.role
+
+  const [projectCompanies, setProjectCompanies] = useState<any[]>([])
+  const [approvalRules, setApprovalRules] = useState<any[]>([])
+
+  const fetchProjectMetadata = useCallback(() => {
+    const activeProjectId = localStorage.getItem('activeProjectId')
+    if (!activeProjectId) return
+    projectsApi.getCompanies(activeProjectId).then(data => {
+      setProjectCompanies(data)
+    }).catch(err => console.warn('Failed to fetch project companies:', err))
+
+    projectsApi.listApprovalRules(activeProjectId).then(data => {
+      setApprovalRules(data)
+    }).catch(err => console.warn('Failed to fetch approval rules:', err))
+  }, [])
+
+  useEffect(() => {
+    fetchProjectMetadata()
+  }, [fetchProjectMetadata])
+
+  const isOwnerCompany = useMemo(() => {
+    if (!user.companyId || projectCompanies.length === 0) {
+      if (user.email && (user.email.includes('sunrise') || user.email === 'owner@sunrise.vn' || user.email === 'pm@sunrise.vn')) {
+        return true
+      }
+      return false
+    }
+    const pc = projectCompanies.find((c: any) => c.companyId === user.companyId)
+    return pc?.role === 'OWNER'
+  }, [user.companyId, user.email, projectCompanies])
+
+  const canApproveDoc = (doc: any) => {
+    if (!doc) return false
+    if (userRole === 'ADMIN') return true
+    
+    const rule = approvalRules.find((r: any) => r.discipline === doc.discipline)
+    if (!rule) {
+      return ['ADMIN', 'BIM_MANAGER'].includes(userRole)
+    }
+    
+    if (rule.userId) {
+      return user.id === rule.userId
+    }
+    
+    if (rule.role) {
+      return userRole === rule.role
+    }
+    
+    return false
+  }
+
+  const canPublishDoc = (doc: any) => {
+    if (!doc || doc.status !== 'APPROVED') return false
+    return isOwnerCompany && ['ADMIN', 'BIM_MANAGER', 'VIEWER'].includes(userRole)
+  }
 
   const showToast = (msg: string, type: 'success' | 'error' = 'success') => {
     setToast({ msg, type })
@@ -80,7 +181,7 @@ export default function DocumentsPage() {
 
   const fetchDocs = useCallback(() => {
     const token = localStorage.getItem('accessToken')
-    if (!token || token === 'demo-token') return
+    if (!token) return
 
     const activeProjectId = localStorage.getItem('activeProjectId') || undefined
     documentsApi.list({ projectId: activeProjectId }).then(data => {
@@ -104,9 +205,25 @@ export default function DocumentsPage() {
   }
 
   const handleApprove = async (docId: string, nameCode: string) => {
+    const code = prompt(
+      "Chọn mã mục đích chia sẻ (Suitability Code) - Bắt buộc:\n" +
+      "S1: Phối hợp (coordination)\n" +
+      "S2: Tham khảo thông tin\n" +
+      "S3: Soát xét & góp ý\n" +
+      "S4: Phê duyệt giai đoạn\n" +
+      "S5: CĐT chấp thuận PIM",
+      "S1"
+    );
+    if (!code) return;
+    const cleanCode = code.trim().toUpperCase();
+    if (!['S1', 'S2', 'S3', 'S4', 'S5'].includes(cleanCode)) {
+      showToast('Mã suitability không hợp lệ cho trạng thái APPROVED (Shared)', 'error');
+      return;
+    }
+
     try {
-      await documentsApi.updateStatus(docId, 'APPROVED')
-      showToast(`✅ Đã duyệt: ${nameCode}`)
+      await documentsApi.updateStatus(docId, 'APPROVED', undefined, cleanCode)
+      showToast(`✅ Đã duyệt: ${nameCode} với mã ${cleanCode}`)
       fetchDocs()
     } catch (err: any) {
       showToast(err.message, 'error')
@@ -126,9 +243,27 @@ export default function DocumentsPage() {
   }
 
   const handlePublish = async (docId: string, nameCode: string) => {
+    const code = prompt(
+      "Chọn mã mục đích xuất bản (Suitability Code) - Bắt buộc:\n" +
+      "A1: Thi công (GĐ1)\n" +
+      "A2: Thi công (GĐ2)\n" +
+      "A3: Thi công (GĐ3)\n" +
+      "A4: Thi công (GĐ4)\n" +
+      "A5: Thi công (GĐ5)\n" +
+      "A6: Thi công (GĐ6)\n" +
+      "CR: Hoàn công (as-built)",
+      "A1"
+    );
+    if (!code) return;
+    const cleanCode = code.trim().toUpperCase();
+    if (!['A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'CR'].includes(cleanCode)) {
+      showToast('Mã suitability không hợp lệ cho trạng thái PUBLISHED', 'error');
+      return;
+    }
+
     try {
-      await documentsApi.updateStatus(docId, 'PUBLISHED')
-      showToast(`📤 Đã xuất bản: ${nameCode}`)
+      await documentsApi.updateStatus(docId, 'PUBLISHED', undefined, cleanCode)
+      showToast(`📤 Đã xuất bản: ${nameCode} với mã ${cleanCode}`)
       fetchDocs()
     } catch (err: any) {
       showToast(err.message, 'error')
@@ -168,6 +303,66 @@ export default function DocumentsPage() {
     }
   }
 
+  const handleDownload = async (docId: string, fileName: string) => {
+    try {
+      const token = localStorage.getItem('accessToken');
+      const headers: Record<string, string> = {};
+      if (token) headers['Authorization'] = `Bearer ${token}`;
+
+      const res = await fetch(`/api/documents/${docId}/file`, { headers });
+      if (!res.ok) throw new Error('Không thể tải file');
+      const blob = await res.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.URL.revokeObjectURL(url);
+      showToast(`📥 Đang tải xuống file: ${fileName}`);
+    } catch (err: any) {
+      showToast(err.message, 'error');
+    }
+  };
+
+  const handleViewPdf = async (docId: string, fileName: string) => {
+    try {
+      showToast(`📄 Đang mở bản vẽ: ${fileName}`);
+      const newWindow = window.open('', '_blank');
+      if (newWindow) {
+        newWindow.document.write('<div style="font-family:sans-serif;padding:20px;text-align:center;">Đang tải bản vẽ...</div>');
+      } else {
+        throw new Error('Trình duyệt đã chặn popup. Vui lòng cho phép popup để xem bản vẽ.');
+      }
+
+      const token = localStorage.getItem('accessToken');
+      const headers: Record<string, string> = {};
+      if (token) headers['Authorization'] = `Bearer ${token}`;
+
+      const res = await fetch(`/api/documents/${docId}/file`, { headers });
+      if (!res.ok) throw new Error('Không thể mở bản vẽ');
+      const blob = await res.blob();
+      const pdfBlob = new Blob([blob], { type: 'application/pdf' });
+      const url = window.URL.createObjectURL(pdfBlob);
+      newWindow.location.href = url;
+    } catch (err: any) {
+      showToast(err.message, 'error');
+    }
+  };
+
+  const handleDelete = async (docId: string, nameCode: string) => {
+    if (!window.confirm(`Bạn có chắc chắn muốn xóa tài liệu ${nameCode}?`)) return;
+    try {
+      await documentsApi.delete(docId);
+      showToast(`🗑️ Đã xóa tài liệu: ${nameCode}`);
+      setSelectedDoc(null);
+      fetchDocs();
+    } catch (err: any) {
+      showToast(err.message, 'error');
+    }
+  };
+
   const isHolding = (d: any) => d.namingCompliant === false
 
   const filtered = docs.filter(d => {
@@ -188,7 +383,19 @@ export default function DocumentsPage() {
 
     const matchSearch = !search || d.nameCode.toLowerCase().includes(search.toLowerCase()) || d.fileName.toLowerCase().includes(search.toLowerCase())
     const matchDisc = !filterDiscipline || d.discipline === filterDiscipline
-    return matchTab && matchSearch && matchDisc
+    const matchComp = !filterCompany || (d.uploader?.company?.name || 'Không có đơn vị') === filterCompany
+    const matchAuth = !filterAuthor || (d.uploader?.name || d.uploader || 'Chưa xác định') === filterAuthor
+    
+    let docFormat = ''
+    if (d.fileName) {
+      const parts = d.fileName.split('.')
+      if (parts.length > 1) {
+        docFormat = parts[parts.length - 1].toUpperCase()
+      }
+    }
+    const matchFormat = !filterFormat || docFormat === filterFormat
+
+    return matchTab && matchSearch && matchDisc && matchComp && matchAuth && matchFormat
   })
 
   return (
@@ -267,19 +474,46 @@ export default function DocumentsPage() {
         </div>
 
         {/* Filter Bar */}
-        <div style={{ display: 'flex', gap: 12, marginBottom: 20 }}>
-          <div style={{ position: 'relative', flex: 1 }}>
+        <div style={{ display: 'flex', gap: 12, marginBottom: 20, flexWrap: 'wrap' }}>
+          <div style={{ position: 'relative', flex: 1, minWidth: 240 }}>
             <Search size={16} style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
-            <input className="form-input" placeholder="Tìm theo mã tài liệu hoặc tên file..." value={search} onChange={e => setSearch(e.target.value)} style={{ paddingLeft: 36 }} />
+            <input className="form-input" placeholder="Tìm theo mã tài liệu hoặc tên file..." value={search} onChange={e => setSearch(e.target.value)} style={{ paddingLeft: 36, width: '100%' }} />
           </div>
-          <select className="form-select" value={filterDiscipline} onChange={e => setFilterDiscipline(e.target.value)} style={{ width: 180 }}>
+          
+          <select className="form-select" value={filterDiscipline} onChange={e => setFilterDiscipline(e.target.value)} style={{ width: 150 }}>
             <option value="">Tất cả bộ môn</option>
             <option value="ARC">Kiến trúc (ARC)</option>
             <option value="STR">Kết cấu (STR)</option>
             <option value="MEP">Cơ điện (MEP)</option>
             <option value="ELE">Điện (ELE)</option>
           </select>
-          <button className="btn btn-secondary"><Filter size={16} /> Bộ lọc</button>
+
+          <select className="form-select" value={filterCompany} onChange={e => setFilterCompany(e.target.value)} style={{ width: 160 }}>
+            <option value="">Tất cả đơn vị</option>
+            {uniqueCompanies.map(comp => (
+              <option key={comp} value={comp}>{comp}</option>
+            ))}
+          </select>
+
+          <select className="form-select" value={filterAuthor} onChange={e => setFilterAuthor(e.target.value)} style={{ width: 160 }}>
+            <option value="">Tất cả tác giả</option>
+            {uniqueAuthors.map(auth => (
+              <option key={auth} value={auth}>{auth}</option>
+            ))}
+          </select>
+
+          <select className="form-select" value={filterFormat} onChange={e => setFilterFormat(e.target.value)} style={{ width: 130 }}>
+            <option value="">Định dạng file</option>
+            {uniqueFormats.map(fmt => (
+              <option key={fmt} value={fmt}>{fmt}</option>
+            ))}
+          </select>
+
+          {hasActiveFilters && (
+            <button className="btn btn-secondary" onClick={clearFilters} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+              <X size={14} /> Xóa bộ lọc
+            </button>
+          )}
         </div>
 
         {/* Documents Table */}
@@ -327,13 +561,20 @@ export default function DocumentsPage() {
                       }}>⏳ Chờ chuẩn hóa</span>
                     )}
                   </td>
-                  <td style={{ fontSize: 13 }}>{typeof doc.uploader === 'string' ? doc.uploader : doc.uploader?.name}</td>
+                  <td style={{ fontSize: 13 }}>
+                    <div style={{ fontWeight: 500 }}>{typeof doc.uploader === 'string' ? doc.uploader : doc.uploader?.name}</div>
+                    {doc.uploader?.company?.name && (
+                      <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 2, display: 'flex', alignItems: 'center', gap: 4 }}>
+                        <span style={{ opacity: 0.6 }}>🏢</span> {doc.uploader.company.name}
+                      </div>
+                    )}
+                  </td>
                   <td style={{ fontSize: 13, color: 'var(--text-secondary)' }}>{doc.fileSize ? formatSize(doc.fileSize) : ''}</td>
-                  <td style={{ fontSize: 13, color: 'var(--text-secondary)' }}>{(doc.updatedAt || '').slice(0, 10)}</td>
+                  <td style={{ fontSize: 13, color: 'var(--text-secondary)' }}>{doc.updatedAt ? new Date(doc.updatedAt).toLocaleString('vi-VN', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }) : ''}</td>
                   <td>
                     <div style={{ display: 'flex', gap: 4 }}>
                       <button className="btn btn-ghost btn-sm" title="Xem" onClick={() => { setSelectedDoc(doc); setRenameInput(doc.nameCode || '') }}><Eye size={14} /></button>
-                      {(doc.fileName?.endsWith('.ifc') || doc.docType === 'MO') && (
+                      {(doc.fileName?.toLowerCase().endsWith('.ifc')) && (
                         doc.isFragReady ? (
                           <button className="btn btn-ghost btn-sm" title="Xem 3D (Fragment sẵn sàng)" style={{ color: 'var(--color-success)' }}
                             onClick={() => navigate(`/viewer?model=${encodeURIComponent(doc.nameCode)}`)}>
@@ -346,14 +587,20 @@ export default function DocumentsPage() {
                           </button>
                         )
                       )}
-                      <button className="btn btn-ghost btn-sm" title="Download"><Download size={14} /></button>
-                      {userRole === 'ENGINEER' && !isHolding(doc) && ['WIP', 'REJECTED'].includes(doc.status) && (
+                      <button className="btn btn-ghost btn-sm" title="Download" onClick={() => handleDownload(doc.id, doc.fileName || doc.nameCode)}><Download size={14} /></button>
+                      {['ADMIN', 'BIM_MANAGER'].includes(userRole) && (
+                        <button className="btn btn-ghost btn-sm" title="Xóa" style={{ color: 'var(--color-danger)' }}
+                          onClick={() => handleDelete(doc.id, doc.nameCode)}>
+                          <Trash2 size={14} />
+                        </button>
+                      )}
+                      {['ENGINEER', 'ADMIN', 'BIM_MANAGER'].includes(userRole) && !isHolding(doc) && ['WIP', 'REJECTED'].includes(doc.status) && (
                         <button className="btn btn-ghost btn-sm" title="Gửi duyệt" style={{ color: 'var(--color-primary)' }}
                           onClick={() => handleRequestReview(doc.id, doc.nameCode)}>
                           <Send size={14} />
                         </button>
                       )}
-                      {['ADMIN', 'BIM_MANAGER'].includes(userRole) && doc.status === 'PENDING' && (
+                      {canApproveDoc(doc) && doc.status === 'PENDING' && (
                         <>
                           <button className="btn btn-ghost btn-sm" title="Duyệt" style={{ color: 'var(--color-success)' }}
                             onClick={() => handleApprove(doc.id, doc.nameCode)}>
@@ -365,19 +612,13 @@ export default function DocumentsPage() {
                           </button>
                         </>
                       )}
-                      {['ADMIN', 'BIM_MANAGER'].includes(userRole) && doc.status === 'APPROVED' && (
-                        <>
-                          <button className="btn btn-ghost btn-sm" title="Xuất bản" style={{ color: 'var(--color-primary)' }}
-                            onClick={() => handlePublish(doc.id, doc.nameCode)}>
-                            <Send size={14} />
-                          </button>
-                          <button className="btn btn-ghost btn-sm" title="Lưu trữ" style={{ color: 'var(--status-archived)' }}
-                            onClick={() => handleArchive(doc.id, doc.nameCode)}>
-                            <Archive size={14} />
-                          </button>
-                        </>
+                      {canPublishDoc(doc) && (
+                        <button className="btn btn-ghost btn-sm" title="Xuất bản" style={{ color: 'var(--color-primary)' }}
+                          onClick={() => handlePublish(doc.id, doc.nameCode)}>
+                          <Send size={14} />
+                        </button>
                       )}
-                      {['ADMIN', 'BIM_MANAGER'].includes(userRole) && doc.status === 'PUBLISHED' && (
+                      {['ADMIN', 'BIM_MANAGER'].includes(userRole) && ['APPROVED', 'PUBLISHED'].includes(doc.status) && (
                         <button className="btn btn-ghost btn-sm" title="Lưu trữ" style={{ color: 'var(--status-archived)' }}
                           onClick={() => handleArchive(doc.id, doc.nameCode)}>
                           <Archive size={14} />
@@ -390,6 +631,7 @@ export default function DocumentsPage() {
             </tbody>
           </table>
         </div>
+        <Footer />
       </div>
 
       <UploadDialog open={showUpload} onClose={() => setShowUpload(false)} onUploaded={fetchDocs} />
@@ -476,7 +718,7 @@ export default function DocumentsPage() {
                   { label: 'Tên file', value: selectedDoc.fileName, icon: FileText },
                   { label: 'Dung lượng', value: selectedDoc.fileSize ? formatSize(selectedDoc.fileSize) : '—', icon: Database },
                   { label: 'Người upload', value: typeof selectedDoc.uploader === 'string' ? selectedDoc.uploader : selectedDoc.uploader?.name || '—', icon: Eye },
-                  { label: 'Cập nhật', value: (selectedDoc.updatedAt || '').slice(0, 10), icon: Clock },
+                  { label: 'Cập nhật', value: selectedDoc.updatedAt ? new Date(selectedDoc.updatedAt).toLocaleString('vi-VN', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—', icon: Clock },
                 ].map(item => (
                   <div key={item.label} style={{ padding: 12, background: 'var(--bg-glass)', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border-primary)' }}>
                     <div style={{ fontSize: 11, color: 'var(--text-muted)', marginBottom: 4, display: 'flex', alignItems: 'center', gap: 4 }}>
@@ -536,26 +778,40 @@ export default function DocumentsPage() {
               </div>
 
               {/* Actions */}
-              <div style={{ display: 'flex', gap: 8, marginTop: 24, paddingTop: 20, borderTop: '1px solid var(--border-primary)' }}>
-                {(selectedDoc.fileName?.endsWith('.ifc') || selectedDoc.docType === 'MO') && (
-                  selectedDoc.isFragReady ? (
-                    <button className="btn btn-primary btn-sm" onClick={() => { setSelectedDoc(null); navigate(`/viewer?model=${encodeURIComponent(selectedDoc.nameCode)}`) }}>
-                      <Zap size={14} /> Xem 3D (Fragment)
-                    </button>
-                  ) : (
-                    <button className="btn btn-primary btn-sm" onClick={() => { setSelectedDoc(null); navigate('/viewer') }}>
-                      <Box size={14} /> Xem 3D
-                    </button>
+              <div style={{ display: 'flex', gap: 8, marginTop: 24, paddingTop: 20, borderTop: '1px solid var(--border-primary)', flexWrap: 'wrap' }}>
+                {(selectedDoc.fileName?.toLowerCase().endsWith('.pdf') || selectedDoc.mimeType === 'application/pdf' || selectedDoc.docType === 'DR') ? (
+                  <button className="btn btn-primary btn-sm" onClick={() => handleViewPdf(selectedDoc.id, selectedDoc.fileName || selectedDoc.nameCode)}>
+                    <Eye size={14} /> Xem Bản vẽ (PDF)
+                  </button>
+                ) : (
+                  (selectedDoc.fileName?.toLowerCase().endsWith('.ifc') || selectedDoc.mimeType === 'application/x-step') && (
+                    selectedDoc.isFragReady ? (
+                      <button className="btn btn-primary btn-sm" onClick={() => { setSelectedDoc(null); navigate(`/viewer?model=${encodeURIComponent(selectedDoc.nameCode)}`) }}>
+                        <Zap size={14} /> Xem 3D (Fragment)
+                      </button>
+                    ) : (
+                      <button className="btn btn-primary btn-sm" onClick={() => { setSelectedDoc(null); navigate('/viewer') }}>
+                        <Box size={14} /> Xem 3D
+                      </button>
+                    )
                   )
                 )}
-                <button className="btn btn-secondary btn-sm"><Download size={14} /> Tải xuống</button>
-                {userRole === 'ENGINEER' && selectedDoc.namingCompliant !== false && ['WIP', 'REJECTED'].includes(selectedDoc.status) && (
+                <button className="btn btn-secondary btn-sm" onClick={() => handleDownload(selectedDoc.id, selectedDoc.fileName || selectedDoc.nameCode)}>
+                  <Download size={14} /> Tải xuống
+                </button>
+                {['ADMIN', 'BIM_MANAGER'].includes(userRole) && (
+                  <button className="btn btn-sm" style={{ background: 'rgba(239,68,68,0.15)', color: '#ef4444', border: 'none' }}
+                    onClick={() => handleDelete(selectedDoc.id, selectedDoc.nameCode)}>
+                    <Trash2 size={14} /> Xóa
+                  </button>
+                )}
+                {['ENGINEER', 'ADMIN', 'BIM_MANAGER'].includes(userRole) && selectedDoc.namingCompliant !== false && ['WIP', 'REJECTED'].includes(selectedDoc.status) && (
                   <button className="btn btn-sm" style={{ background: 'rgba(59,130,246,0.15)', color: '#3b82f6', border: 'none' }}
                     onClick={() => { handleRequestReview(selectedDoc.id, selectedDoc.nameCode); setSelectedDoc(null) }}>
                     <Send size={14} /> Gửi duyệt
                   </button>
                 )}
-                {['ADMIN', 'BIM_MANAGER'].includes(userRole) && selectedDoc.status === 'PENDING' && (
+                {canApproveDoc(selectedDoc) && selectedDoc.status === 'PENDING' && (
                   <>
                     <button className="btn btn-sm" style={{ background: 'rgba(16,185,129,0.15)', color: '#10b981', border: 'none' }}
                       onClick={() => { handleApprove(selectedDoc.id, selectedDoc.nameCode); setSelectedDoc(null) }}>
@@ -567,19 +823,15 @@ export default function DocumentsPage() {
                     </button>
                   </>
                 )}
-                {['ADMIN', 'BIM_MANAGER'].includes(userRole) && selectedDoc.status === 'APPROVED' && (
+                {canPublishDoc(selectedDoc) && (
                   <>
                     <button className="btn btn-sm" style={{ background: 'rgba(59,130,246,0.15)', color: '#3b82f6', border: 'none' }}
                       onClick={() => { handlePublish(selectedDoc.id, selectedDoc.nameCode); setSelectedDoc(null) }}>
                       <Send size={14} /> Xuất bản
                     </button>
-                    <button className="btn btn-sm" style={{ background: 'rgba(168,85,247,0.15)', color: '#a855f7', border: 'none' }}
-                      onClick={() => { handleArchive(selectedDoc.id, selectedDoc.nameCode); setSelectedDoc(null) }}>
-                      <Archive size={14} /> Lưu trữ
-                    </button>
                   </>
                 )}
-                {['ADMIN', 'BIM_MANAGER'].includes(userRole) && selectedDoc.status === 'PUBLISHED' && (
+                {['ADMIN', 'BIM_MANAGER'].includes(userRole) && ['APPROVED', 'PUBLISHED'].includes(selectedDoc.status) && (
                   <button className="btn btn-sm" style={{ background: 'rgba(168,85,247,0.15)', color: '#a855f7', border: 'none' }}
                     onClick={() => { handleArchive(selectedDoc.id, selectedDoc.nameCode); setSelectedDoc(null) }}>
                     <Archive size={14} /> Lưu trữ

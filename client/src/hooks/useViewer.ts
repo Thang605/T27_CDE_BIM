@@ -3,6 +3,7 @@ import * as OBC from '@thatopen/components';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
+import { findBestProjection, lon2tile, lat2tile, getTileSizeMeters } from '../utils/geo';
 
 export interface ViewerState {
   isReady: boolean;
@@ -14,6 +15,15 @@ export interface ViewerState {
   localOrigins: Record<string, {x: number, y: number, z: number}>;
   navigationMode: 'Orbit' | 'FirstPerson';
   projectionMode: 'Perspective' | 'Orthographic';
+  // Map settings
+  mapVisible: boolean;
+  mapStyle: 'satellite' | 'light' | 'dark' | 'osm';
+  mapHeight: number;
+  mapZoom: number;
+  mapCenter: { lat: number; lon: number } | null;
+  mapOffsetX: number;
+  mapOffsetZ: number;
+  mapScale: number;
 }
 
 export interface ViewerActions {
@@ -33,11 +43,23 @@ export interface ViewerActions {
   alignCamera: (face: 'top' | 'bottom' | 'left' | 'right' | 'front' | 'back') => Promise<void>;
   setModelVisibility: (name: string, visible: boolean) => void;
   setElementsVisibility: (modelId: string, localIds: number[], visible: boolean) => Promise<void>;
+  selectElement: (expressID: number | null, customMesh?: THREE.Object3D, customInstanceId?: number) => void;
+  unloadModel: (name: string) => Promise<void>;
+  zoomToModel: (name: string) => void;
+  zoomToSelected: () => void;
+  // Map actions
+  toggleMap: (visible: boolean, lat?: number, lon?: number) => void;
+  setMapStyle: (style: 'satellite' | 'light' | 'dark' | 'osm') => void;
+  setMapHeight: (height: number) => void;
+  setMapZoom: (zoom: number) => void;
+  setMapOffset: (x: number, z: number) => void;
+  setMapScale: (scale: number) => void;
 }
 
 export function useViewer(containerRef: React.RefObject<HTMLDivElement | null>) {
   const componentsRef = useRef<OBC.Components | null>(null);
   const worldRef = useRef<any>(null);
+  const mapGroupRef = useRef<THREE.Group | null>(null);
   const [state, setState] = useState<ViewerState>({
     isReady: false,
     isLoading: false,
@@ -48,13 +70,195 @@ export function useViewer(containerRef: React.RefObject<HTMLDivElement | null>) 
     localOrigins: {},
     navigationMode: 'Orbit',
     projectionMode: 'Perspective',
+    mapVisible: false,
+    mapStyle: 'satellite',
+    mapHeight: -0.5,
+    mapZoom: 18,
+    mapCenter: null,
+    mapOffsetX: 0,
+    mapOffsetZ: 0,
+    mapScale: 1.0,
   });
 
-  // Keep a ref to localOrigins to avoid stale closure in the click handler
+  // Keep refs to avoid stale closures in callbacks
+  const stateRef = useRef(state);
+  useEffect(() => {
+    stateRef.current = state;
+  }, [state]);
+
   const localOriginsRef = useRef(state.localOrigins);
   useEffect(() => {
     localOriginsRef.current = state.localOrigins;
   }, [state.localOrigins]);
+
+  // Keep track of highlighted mesh info for selection restoration
+  const selectedMeshInfoRef = useRef<{
+    mesh: THREE.Object3D;
+    originalMaterial?: THREE.Material | THREE.Material[];
+    isInstanced?: boolean;
+    instanceId?: number;
+    originalInstanceColor?: THREE.Color;
+  } | null>(null);
+
+  const selectElement = useCallback((
+    expressID: number | null,
+    customMesh?: THREE.Object3D,
+    customInstanceId?: number
+  ) => {
+    if (!worldRef.current) return;
+
+    // 1. Restore previous highlight
+    if (selectedMeshInfoRef.current) {
+      const { mesh, originalMaterial, isInstanced, instanceId, originalInstanceColor } = selectedMeshInfoRef.current;
+      try {
+        if (isInstanced && instanceId !== undefined && originalInstanceColor) {
+          const instMesh = mesh as THREE.InstancedMesh;
+          instMesh.setColorAt(instanceId, originalInstanceColor);
+          if (instMesh.instanceColor) {
+            instMesh.instanceColor.needsUpdate = true;
+          }
+        } else if (originalMaterial) {
+          (mesh as THREE.Mesh).material = originalMaterial;
+        }
+      } catch (e) {
+        console.warn('Failed to restore material/color:', e);
+      }
+      selectedMeshInfoRef.current = null;
+    }
+
+    if (expressID === null) {
+      setState(prev => ({ ...prev, selectedElement: null }));
+      return;
+    }
+
+    // 2. Find the mesh and instanceId in the scene
+    let targetMesh: THREE.Object3D | undefined = customMesh;
+    let targetInstanceId: number | undefined = customInstanceId;
+
+    if (!targetMesh) {
+      // Traverse the scene to find the mesh with the expressID
+      const scene = worldRef.current.scene.three as THREE.Scene;
+      scene.traverse((child) => {
+        if (targetMesh) return; // Already found
+
+        if (child instanceof THREE.Mesh) {
+          if (child instanceof THREE.InstancedMesh) {
+            const idAttr = child.geometry?.getAttribute?.('expressID');
+            if (idAttr) {
+              for (let i = 0; i < child.count; i++) {
+                if (idAttr.getX(i) === expressID) {
+                  targetMesh = child;
+                  targetInstanceId = i;
+                  return;
+                }
+              }
+            }
+          } else {
+            const nameID = parseInt(child.name);
+            if (nameID === expressID) {
+              targetMesh = child;
+              return;
+            }
+            if (child.userData?.expressID === expressID || child.userData?.['Express ID'] === expressID) {
+              targetMesh = child;
+              return;
+            }
+          }
+        }
+      });
+    }
+
+    // 3. Highlight the new selection and save state
+    if (targetMesh) {
+      if (targetMesh instanceof THREE.InstancedMesh && targetInstanceId !== undefined) {
+        const instMesh = targetMesh;
+        
+        // Ensure instanceColor is initialized properly (avoiding turning all other instances black)
+        if (!instMesh.instanceColor) {
+          const defaultColor = new THREE.Color(0xffffff);
+          const mat = instMesh.material;
+          if (mat && !Array.isArray(mat) && (mat as any).color) {
+            defaultColor.copy((mat as any).color);
+          }
+          const colors = new Float32Array(instMesh.count * 3);
+          for (let i = 0; i < instMesh.count; i++) {
+            colors[i * 3] = defaultColor.r;
+            colors[i * 3 + 1] = defaultColor.g;
+            colors[i * 3 + 2] = defaultColor.b;
+          }
+          instMesh.instanceColor = new THREE.InstancedBufferAttribute(colors, 3);
+        }
+
+        const originalColor = new THREE.Color();
+        instMesh.getColorAt(targetInstanceId, originalColor);
+
+        // Highlight blue
+        instMesh.setColorAt(targetInstanceId, new THREE.Color(0x3b82f6));
+        instMesh.instanceColor.needsUpdate = true;
+
+        selectedMeshInfoRef.current = {
+          mesh: instMesh,
+          isInstanced: true,
+          instanceId: targetInstanceId,
+          originalInstanceColor: originalColor,
+        };
+      } else if (targetMesh instanceof THREE.Mesh) {
+        const mesh = targetMesh;
+        const originalMaterial = mesh.material;
+
+        if (originalMaterial && !Array.isArray(originalMaterial)) {
+          const highlightMat = (originalMaterial as THREE.MeshStandardMaterial).clone();
+          if (highlightMat.color) {
+            highlightMat.color.setHex(0x3b82f6);
+          }
+          highlightMat.emissive = new THREE.Color(0x0055ff);
+          highlightMat.emissiveIntensity = 0.3;
+          mesh.material = highlightMat;
+
+          selectedMeshInfoRef.current = {
+            mesh,
+            originalMaterial,
+            isInstanced: false,
+          };
+        }
+      }
+
+      // Build props to update selectedElement state
+      const props: Record<string, any> = {};
+      props['Express ID'] = expressID;
+      props['Tên đối tượng'] = targetMesh.name || 'Unnamed';
+      props['Loại'] = targetMesh.type;
+      
+      // Try to add mesh size/bounding box info if possible
+      try {
+        const box = new THREE.Box3().setFromObject(targetMesh);
+        const size = box.getSize(new THREE.Vector3());
+        props['Kích thước'] = `${size.x.toFixed(2)} × ${size.y.toFixed(2)} × ${size.z.toFixed(2)} m`;
+      } catch {}
+
+      // Add other material properties if they exist
+      const mat = (targetMesh as THREE.Mesh).material;
+      if (mat && !Array.isArray(mat)) {
+        props['Material'] = (mat as any).name || mat.type;
+        if ((mat as any).color) {
+          props['Màu sắc'] = '#' + (mat as any).color.getHexString();
+        }
+      }
+
+      setState(prev => ({ ...prev, selectedElement: props }));
+    } else {
+      // Mesh not found in scene, but still set state so panels know about selection
+      setState(prev => ({
+        ...prev,
+        selectedElement: { 'Express ID': expressID, 'Tên đối tượng': `Cấu kiện #${expressID}` }
+      }));
+    }
+  }, []);
+
+  const selectElementRef = useRef(selectElement);
+  useEffect(() => {
+    selectElementRef.current = selectElement;
+  }, [selectElement]);
 
   // Setup refs for WASD movement keys
   const pressedKeys = useRef<Record<string, boolean>>({
@@ -64,14 +268,93 @@ export function useViewer(containerRef: React.RefObject<HTMLDivElement | null>) 
     shift: false
   });
 
+  // Helper to compute precise bounding box of any object, correctly handling InstancedMesh instances
+  const computeObjectBounds = useCallback((object: THREE.Object3D): THREE.Box3 => {
+    const box = new THREE.Box3();
+    object.updateMatrixWorld(true);
+    
+    object.traverse((child) => {
+      if (child instanceof THREE.Mesh) {
+        const geom = child.geometry;
+        if (!geom) return;
+        
+        if (geom.boundingBox === null) {
+          geom.computeBoundingBox();
+        }
+        
+        if (child instanceof THREE.InstancedMesh) {
+          const instMesh = child;
+          const instMatrix = new THREE.Matrix4();
+          const instanceBox = new THREE.Box3();
+          
+          for (let i = 0; i < instMesh.count; i++) {
+            instMesh.getMatrixAt(i, instMatrix);
+            const worldMatrix = new THREE.Matrix4().multiplyMatrices(instMesh.matrixWorld, instMatrix);
+            instanceBox.copy(geom.boundingBox!).applyMatrix4(worldMatrix);
+            if (!instanceBox.isEmpty()) {
+              box.union(instanceBox);
+            }
+          }
+        } else {
+          const childBox = new THREE.Box3().setFromObject(child);
+          if (!childBox.isEmpty()) {
+            box.union(childBox);
+          }
+        }
+      }
+    });
+    
+    return box;
+  }, []);
+
+  // Helper to synchronously align loaded models relative to the anchor origin
+  const alignModels = useCallback((loadedModels: string[], localOrigins: Record<string, {x: number, y: number, z: number}>) => {
+    if (!worldRef.current) return;
+    const scene = worldRef.current.scene.three as THREE.Scene;
+    
+    const anchorModelName = loadedModels.find(name => localOrigins[name]);
+    if (!anchorModelName) return;
+    
+    const anchorOrigin = localOrigins[anchorModelName];
+    
+    loadedModels.forEach((name) => {
+      const modelObj = scene.children.find(child => child.name === name);
+      if (modelObj) {
+        const origin = localOrigins[name];
+        if (origin) {
+          const dx = origin.x - anchorOrigin.x;
+          const dy = origin.y - anchorOrigin.y;
+          const dz = origin.z - anchorOrigin.z;
+          
+          modelObj.position.set(dx, dy, dz);
+          modelObj.updateMatrixWorld(true);
+          console.log(`🌐 Synchronously aligned model "${name}" position to relative offset: (${dx.toFixed(3)}, ${dy.toFixed(3)}, ${dz.toFixed(3)})`);
+        } else {
+          modelObj.position.set(0, 0, 0);
+          modelObj.updateMatrixWorld(true);
+        }
+      }
+    });
+  }, []);
+
   // Auto zoom helper
   const autoZoomToModel = useCallback((object: THREE.Object3D) => {
     if (!worldRef.current) return;
     try {
-      worldRef.current.camera.controls.fitToSphere(object, true);
-      console.log('📐 Auto-zoomed to model');
-    } catch (e) { console.warn('Auto-zoom failed:', e); }
-  }, []);
+      const box = computeObjectBounds(object);
+      if (!box.isEmpty()) {
+        worldRef.current.camera.controls.fitToBox(box, true);
+        console.log('📐 Auto-zoomed to model using bounding box');
+      } else {
+        worldRef.current.camera.controls.fitToSphere(object, true);
+      }
+    } catch (e) {
+      console.warn('Auto-zoom failed:', e);
+      try {
+        worldRef.current.camera.controls.fitToSphere(object, true);
+      } catch (err) {}
+    }
+  }, [computeObjectBounds]);
 
   // Initialize the 3D scene
   useEffect(() => {
@@ -132,6 +415,8 @@ export function useViewer(containerRef: React.RefObject<HTMLDivElement | null>) 
         if (controls.polarRotateSpeed !== undefined) controls.polarRotateSpeed = 0.5;
         controls.dollyToCursor = true;   // Zoom toward mouse cursor
         controls.infinityDolly = false;  // Don't zoom past target
+        controls.maxDistance = 1000000;  // Allow zooming out extremely far (1000 km)
+        controls.minZoom = 0.0001;       // Allow zooming out extremely far in Orthographic mode
 
         // 🎯 Double right-click → zoom to object
         const dblRightRaycaster = new THREE.Raycaster();
@@ -322,29 +607,15 @@ export function useViewer(containerRef: React.RefObject<HTMLDivElement | null>) 
             } catch {}
 
             // Highlight the clicked element
-            try {
-              const originalMat = (mesh as THREE.Mesh).material;
-              if (originalMat && !Array.isArray(originalMat)) {
-                const highlightMat = (originalMat as THREE.MeshStandardMaterial).clone();
-                highlightMat.emissive = new THREE.Color(0x3b82f6);
-                highlightMat.emissiveIntensity = 0.3;
-                (mesh as THREE.Mesh).material = highlightMat;
-
-                // Restore after 3 seconds
-                setTimeout(() => {
-                  (mesh as THREE.Mesh).material = originalMat;
-                }, 3000);
-              }
-            } catch {}
-
+            const expressID = props['Express ID'] !== undefined ? props['Express ID'] : null;
             if (active) {
-              setState(prev => ({ ...prev, selectedElement: props }));
+              selectElementRef.current(expressID, mesh, hit.instanceId);
             }
             console.log('🎯 Selected element:', props);
           } else {
             // Click on empty space - deselect
             if (active) {
-              setState(prev => ({ ...prev, selectedElement: null }));
+              selectElementRef.current(null);
             }
           }
         };
@@ -395,13 +666,17 @@ export function useViewer(containerRef: React.RefObject<HTMLDivElement | null>) 
       model.object.name = name;
       worldRef.current.scene.three.add(model.object);
 
+      const nextLoadedModels = [...stateRef.current.loadedModels, name];
+      const nextLocalOrigins = stateRef.current.localOrigins;
+
       setState(prev => ({
         ...prev,
         isLoading: false,
-        loadedModels: [...prev.loadedModels, name],
+        loadedModels: nextLoadedModels,
         loadProgress: '',
       }));
 
+      alignModels(nextLoadedModels, nextLocalOrigins);
       autoZoomToModel(model.object);
       console.log(`✅ Loaded IFC model: ${name}`);
     } catch (err: any) {
@@ -422,6 +697,11 @@ export function useViewer(containerRef: React.RefObject<HTMLDivElement | null>) 
       const formData = new FormData();
       formData.append('file', file);
       formData.append('name', modelName);
+      
+      const activeProjectId = localStorage.getItem('activeProjectId');
+      if (activeProjectId) {
+        formData.append('projectId', activeProjectId);
+      }
 
       setState(prev => ({ ...prev, loadProgress: `Đang upload & convert ${file.name} (Lossless)...` }));
       const token = localStorage.getItem('accessToken') || 'dev-auto-token';
@@ -464,17 +744,21 @@ export function useViewer(containerRef: React.RefObject<HTMLDivElement | null>) 
       gltf.scene.name = file.name;
       worldRef.current.scene.three.add(gltf.scene);
 
+      const nextLoadedModels = [...stateRef.current.loadedModels, file.name];
+      const nextLocalOrigins = result.fragment.localOrigin ? {
+        ...stateRef.current.localOrigins,
+        [file.name]: result.fragment.localOrigin
+      } : stateRef.current.localOrigins;
+
       setState(prev => ({
         ...prev,
         isLoading: false,
-        loadedModels: [...prev.loadedModels, file.name],
+        loadedModels: nextLoadedModels,
         loadProgress: '',
-        localOrigins: result.fragment.localOrigin ? {
-          ...prev.localOrigins,
-          [file.name]: result.fragment.localOrigin
-        } : prev.localOrigins
+        localOrigins: nextLocalOrigins
       }));
 
+      alignModels(nextLoadedModels, nextLocalOrigins);
       autoZoomToModel(gltf.scene);
       console.log(`⚡ Load IFC → Lossless GLB: ${file.name} (${(glbData.length / 1024 / 1024).toFixed(1)} MB GLB)`);
     } catch (err: any) {
@@ -528,15 +812,13 @@ export function useViewer(containerRef: React.RefObject<HTMLDivElement | null>) 
         setState(prev => ({ ...prev, loadProgress: 'Đang render GLB...' }));
 
         // Try to fetch metadata to get localOrigin for real coordinates
+        let localOrigin: any = null;
         try {
           const metaRes = await fetch(`/api/fragments/${name}/metadata`);
           if (metaRes.ok) {
             const meta = await metaRes.json();
             if (meta.localOrigin) {
-              setState(prev => ({
-                ...prev,
-                localOrigins: { ...prev.localOrigins, [name]: meta.localOrigin }
-              }));
+              localOrigin = meta.localOrigin;
             }
           }
         } catch (e) { console.warn('Could not fetch fragment metadata', e); }
@@ -556,13 +838,21 @@ export function useViewer(containerRef: React.RefObject<HTMLDivElement | null>) 
         gltf.scene.name = name;
         worldRef.current.scene.three.add(gltf.scene);
 
+        const nextLoadedModels = [...stateRef.current.loadedModels, name];
+        const nextLocalOrigins = localOrigin ? {
+          ...stateRef.current.localOrigins,
+          [name]: localOrigin
+        } : stateRef.current.localOrigins;
+
         setState(prev => ({
           ...prev,
           isLoading: false,
-          loadedModels: [...prev.loadedModels, name],
+          loadedModels: nextLoadedModels,
           loadProgress: '',
+          localOrigins: nextLocalOrigins
         }));
 
+        alignModels(nextLoadedModels, nextLocalOrigins);
         autoZoomToModel(gltf.scene);
         console.log(`⚡ Loaded GLB: ${name} (${(totalLength / 1024 / 1024).toFixed(1)} MB)`);
       } else {
@@ -574,13 +864,17 @@ export function useViewer(containerRef: React.RefObject<HTMLDivElement | null>) 
         model.object.name = name;
         worldRef.current.scene.three.add(model.object);
 
+        const nextLoadedModels = [...stateRef.current.loadedModels, name];
+        const nextLocalOrigins = stateRef.current.localOrigins;
+
         setState(prev => ({
           ...prev,
           isLoading: false,
-          loadedModels: [...prev.loadedModels, name],
+          loadedModels: nextLoadedModels,
           loadProgress: '',
         }));
 
+        alignModels(nextLoadedModels, nextLocalOrigins);
         autoZoomToModel(model.object);
         console.log(`✅ Loaded model: ${name} (${(totalLength / 1024 / 1024).toFixed(1)} MB)`);
       }
@@ -600,46 +894,32 @@ export function useViewer(containerRef: React.RefObject<HTMLDivElement | null>) 
 
       // Only traverse objects that belong to the loaded models to avoid grids, clip planes, helpers, etc.
       const loadedModelObjects = scene.children.filter(child => 
-        state.loadedModels.includes(child.name)
+        stateRef.current.loadedModels.includes(child.name)
       );
 
       if (loadedModelObjects.length > 0) {
         loadedModelObjects.forEach((modelObj) => {
-          modelObj.traverse((child) => {
-            if (child instanceof THREE.Mesh || child instanceof THREE.InstancedMesh) {
-              if (child.geometry) {
-                if (child.geometry.boundingBox === null) {
-                  child.geometry.computeBoundingBox();
-                }
-                const childBox = new THREE.Box3().setFromObject(child);
-                if (!childBox.isEmpty()) {
-                  box.union(childBox);
-                  hasValidMeshes = true;
-                }
-              }
-            }
-          });
+          const modelBox = computeObjectBounds(modelObj);
+          if (!modelBox.isEmpty()) {
+            box.union(modelBox);
+            hasValidMeshes = true;
+          }
         });
       } else {
         // Fallback to traversing all scene elements (excluding grids/helpers) if no models matched
         scene.traverse((child) => {
-          if (child instanceof THREE.Mesh || child instanceof THREE.InstancedMesh) {
-            if (child.geometry) {
-              const isHelper = child.name?.toLowerCase().includes('grid') || 
-                               child.name?.toLowerCase().includes('helper') ||
-                               child.parent?.name?.toLowerCase().includes('grid') ||
-                               child.parent?.name?.toLowerCase().includes('helper') ||
-                               child.parent?.constructor?.name?.toLowerCase().includes('grid') ||
-                               child.parent?.constructor?.name?.toLowerCase().includes('helper');
-              if (!isHelper) {
-                if (child.geometry.boundingBox === null) {
-                  child.geometry.computeBoundingBox();
-                }
-                const childBox = new THREE.Box3().setFromObject(child);
-                if (!childBox.isEmpty()) {
-                  box.union(childBox);
-                  hasValidMeshes = true;
-                }
+          if (child instanceof THREE.Mesh) {
+            const isHelper = child.name?.toLowerCase().includes('grid') || 
+                             child.name?.toLowerCase().includes('helper') ||
+                             child.parent?.name?.toLowerCase().includes('grid') ||
+                             child.parent?.name?.toLowerCase().includes('helper') ||
+                             child.parent?.constructor?.name?.toLowerCase().includes('grid') ||
+                             child.parent?.constructor?.name?.toLowerCase().includes('helper');
+            if (!isHelper) {
+              const childBox = computeObjectBounds(child);
+              if (!childBox.isEmpty()) {
+                box.union(childBox);
+                hasValidMeshes = true;
               }
             }
           }
@@ -660,12 +940,132 @@ export function useViewer(containerRef: React.RefObject<HTMLDivElement | null>) 
         console.error('Final fallback zoomToFit failed:', err);
       }
     }
-  }, [state.loadedModels]);
+  }, [computeObjectBounds]);
 
   // Reset camera view - now centers on the loaded models
   const resetView = useCallback(() => {
     zoomToFit();
   }, [zoomToFit]);
+
+  // Zoom to a specific model's bounding box
+  const zoomToModel = useCallback((name: string) => {
+    if (!worldRef.current) return;
+    try {
+      const scene = worldRef.current.scene.three as THREE.Scene;
+      const modelObj = scene.children.find(child => child.name === name);
+      if (modelObj) {
+        const box = computeObjectBounds(modelObj);
+        if (!box.isEmpty()) {
+          worldRef.current.camera.controls.fitToBox(box, true);
+          console.log(`📐 Zoomed to model ${name}:`, box);
+        }
+      }
+    } catch (e) {
+      console.warn(`zoomToModel failed for ${name}:`, e);
+    }
+  }, [computeObjectBounds]);
+
+  // Zoom to selected element
+  const zoomToSelected = useCallback(() => {
+    if (!worldRef.current) return;
+    try {
+      const selected = selectedMeshInfoRef.current;
+      const controls = worldRef.current.camera.controls as any;
+      
+      if (selected && selected.mesh) {
+        let box = new THREE.Box3();
+        
+        if (selected.isInstanced && selected.instanceId !== undefined) {
+          const instMesh = selected.mesh as THREE.InstancedMesh;
+          instMesh.updateMatrixWorld(true);
+          const matrix = new THREE.Matrix4();
+          instMesh.getMatrixAt(selected.instanceId, matrix);
+          
+          // Multiply instance matrix by instMesh world matrix to get direct world transform
+          const worldMatrix = new THREE.Matrix4().multiplyMatrices(instMesh.matrixWorld, matrix);
+          
+          const geom = instMesh.geometry;
+          if (geom.boundingBox === null) {
+            geom.computeBoundingBox();
+          }
+          box.copy(geom.boundingBox!).applyMatrix4(worldMatrix);
+        } else {
+          selected.mesh.updateMatrixWorld(true);
+          box.setFromObject(selected.mesh);
+        }
+        
+        if (!box.isEmpty()) {
+          // If the box is too small, expand it to at least 2 meters on each side so we don't zoom in too close
+          const size = box.getSize(new THREE.Vector3());
+          if (size.x < 2 || size.y < 2 || size.z < 2) {
+            const center = box.getCenter(new THREE.Vector3());
+            box.setFromCenterAndSize(center, new THREE.Vector3(Math.max(size.x, 2), Math.max(size.y, 2), Math.max(size.z, 2)));
+          }
+          controls.fitToBox(box, true);
+          console.log('🎯 Zoomed to selected element using fitToBox:', box);
+        }
+      } else if (stateRef.current.selectedElement && stateRef.current.selectedElement['Express ID']) {
+        // Fallback: search scene for the express ID
+        const expressID = stateRef.current.selectedElement['Express ID'];
+        const scene = worldRef.current.scene.three as THREE.Scene;
+        let targetMesh: THREE.Object3D | undefined;
+        let targetInstanceId: number | undefined;
+        
+        scene.traverse((child) => {
+          if (targetMesh) return;
+          if (child instanceof THREE.Mesh) {
+            if (child instanceof THREE.InstancedMesh) {
+              const idAttr = child.geometry?.getAttribute?.('expressID');
+              if (idAttr) {
+                for (let i = 0; i < child.count; i++) {
+                  if (idAttr.getX(i) === expressID) {
+                    targetMesh = child;
+                    targetInstanceId = i;
+                    return;
+                  }
+                }
+              }
+            } else {
+              if (child.userData?.expressID === expressID || child.userData?.['Express ID'] === expressID || parseInt(child.name) === expressID) {
+                targetMesh = child;
+              }
+            }
+          }
+        });
+        
+        if (targetMesh) {
+          let box = new THREE.Box3();
+          if (targetMesh instanceof THREE.InstancedMesh && targetInstanceId !== undefined) {
+            targetMesh.updateMatrixWorld(true);
+            const matrix = new THREE.Matrix4();
+            targetMesh.getMatrixAt(targetInstanceId, matrix);
+            
+            const worldMatrix = new THREE.Matrix4().multiplyMatrices(targetMesh.matrixWorld, matrix);
+            const geom = targetMesh.geometry;
+            if (geom.boundingBox === null) {
+              geom.computeBoundingBox();
+            }
+            box.copy(geom.boundingBox!).applyMatrix4(worldMatrix);
+          } else {
+            targetMesh.updateMatrixWorld(true);
+            box.setFromObject(targetMesh);
+          }
+          
+          if (!box.isEmpty()) {
+            const size = box.getSize(new THREE.Vector3());
+            if (size.x < 2 || size.y < 2 || size.z < 2) {
+              const center = box.getCenter(new THREE.Vector3());
+              box.setFromCenterAndSize(center, new THREE.Vector3(Math.max(size.x, 2), Math.max(size.y, 2), Math.max(size.z, 2)));
+            }
+            controls.fitToBox(box, true);
+            console.log('🎯 Zoomed to selected element (fallback) using fitToBox:', box);
+          }
+        }
+      }
+    } catch (e) {
+      console.warn('zoomToSelected failed:', e);
+    }
+  }, []);
 
   // Toggle clipping plane on axis
   const toggleClipping = useCallback((axis: 'x' | 'y' | 'z') => {
@@ -743,6 +1143,35 @@ export function useViewer(containerRef: React.RefObject<HTMLDivElement | null>) 
     renderer.render(worldRef.current.scene.three, worldRef.current.camera.three);
     return renderer.domElement.toDataURL('image/png');
   }, []);
+
+  // Align loaded models based on their localOrigins relative to the first loaded model
+  useEffect(() => {
+    if (!worldRef.current) return;
+    const scene = worldRef.current.scene.three as THREE.Scene;
+    
+    // Find the first model that has a localOrigin to act as the coordinate anchor
+    const anchorModelName = state.loadedModels.find(name => state.localOrigins[name]);
+    if (!anchorModelName) return;
+    
+    const anchorOrigin = state.localOrigins[anchorModelName];
+    
+    state.loadedModels.forEach((name) => {
+      const modelObj = scene.children.find(child => child.name === name);
+      if (modelObj) {
+        const origin = state.localOrigins[name];
+        if (origin) {
+          const dx = origin.x - anchorOrigin.x;
+          const dy = origin.y - anchorOrigin.y;
+          const dz = origin.z - anchorOrigin.z;
+          
+          modelObj.position.set(dx, dy, dz);
+          console.log(`🌐 Aligned model "${name}" position to relative offset: (${dx.toFixed(3)}, ${dy.toFixed(3)}, ${dz.toFixed(3)})`);
+        } else {
+          modelObj.position.set(0, 0, 0);
+        }
+      }
+    });
+  }, [state.loadedModels, state.localOrigins]);
 
   // Keyboard event listeners and update loop for Walk Mode
   useEffect(() => {
@@ -932,8 +1361,324 @@ export function useViewer(containerRef: React.RefObject<HTMLDivElement | null>) 
     }
   }, []);
 
+  // Unload loaded model
+  const unloadModel = useCallback(async (name: string) => {
+    if (!worldRef.current) return;
+    try {
+      const scene = worldRef.current.scene.three as THREE.Scene;
+
+      // 1. Find and remove from Three.js scene
+      const modelObj = scene.children.find(child => child.name === name);
+      if (modelObj) {
+        scene.remove(modelObj);
+
+        // Deep dispose geometries and materials to avoid memory leaks
+        modelObj.traverse((child: any) => {
+          if (child.isMesh) {
+            if (child.geometry) child.geometry.dispose();
+            if (child.material) {
+              if (Array.isArray(child.material)) {
+                child.material.forEach((mat: any) => mat.dispose());
+              } else {
+                child.material.dispose();
+              }
+            }
+          }
+        });
+        console.log(`🗑️ Removed "${name}" from scene`);
+      }
+
+      // 2. Clean up from FragmentsManager
+      if (componentsRef.current) {
+        try {
+          const fragmentsManager = componentsRef.current.get(OBC.FragmentsManager);
+          // Find the model by checking name inside fragmentsManager.list
+          for (const [id, model] of fragmentsManager.list) {
+            if (model.object.name === name || id === name) {
+              await fragmentsManager.core.disposeModel(id);
+              console.log(`🗑️ Disposed model "${name}" (ID: ${id}) from FragmentsModels`);
+              break;
+            }
+          }
+        } catch (e) {
+          console.warn("Failed to dispose model from FragmentsManager:", e);
+        }
+      }
+
+      // 3. Update React state
+      setState(prev => ({
+        ...prev,
+        loadedModels: prev.loadedModels.filter(m => m !== name),
+      }));
+
+    } catch (err) {
+      console.error(`Failed to unload model ${name}:`, err);
+    }
+  }, []);
+
+  // Render and update map background tiles
+  const updateMapBackground = useCallback(async (
+    lat: number,
+    lon: number,
+    zoom: number,
+    style: 'satellite' | 'light' | 'dark' | 'osm',
+    heightOffset: number
+  ) => {
+    if (!worldRef.current) return;
+    const scene = worldRef.current.scene.three as THREE.Scene;
+
+    // 1. Remove old map group if exists
+    if (mapGroupRef.current) {
+      scene.remove(mapGroupRef.current);
+      mapGroupRef.current.traverse((child: any) => {
+        if (child.isMesh) {
+          if (child.geometry) child.geometry.dispose();
+          if (child.material) {
+            if (Array.isArray(child.material)) {
+              child.material.forEach((mat: any) => mat.dispose());
+            } else {
+              child.material.dispose();
+            }
+          }
+        }
+      });
+      mapGroupRef.current = null;
+    }
+
+    // 2. Compute WGS84 center for the model origin (0, 0) in Three.js
+    const origins = Object.values(stateRef.current.localOrigins);
+    const hasOrigin = origins.length > 0;
+    const anchor = hasOrigin ? origins[0] : { x: 0, y: 0, z: 0 };
+    
+    let mapLat = lat;
+    let mapLon = lon;
+
+    if (hasOrigin && Math.abs(anchor.x) > 1000) {
+      const localEasting = anchor.x;
+      const localNorthing = -anchor.z;
+      
+      // Project the database project center to VN-2000
+      const proj = findBestProjection(lat, lon, localEasting, localNorthing);
+      
+      // Compute differences in meters
+      const dE = localEasting - proj.easting;
+      const dN = localNorthing - proj.northing;
+      
+      // Convert to WGS84 degree offset
+      const latDegreeMeters = 111132;
+      const lonDegreeMeters = 111320 * Math.cos((lat * Math.PI) / 180);
+      
+      const dLat = dN / latDegreeMeters;
+      const dLon = dE / lonDegreeMeters;
+      
+      mapLat = lat + dLat;
+      mapLon = lon + dLon;
+      
+      console.log(`🌐 Model origin georeferenced to WGS84: ${mapLat.toFixed(6)}, ${mapLon.toFixed(6)} (VN-2000 Meridian ${proj.meridian} Scale ${proj.scale})`);
+    } else {
+      console.log(`🌐 Model is in local coordinates. Using project coordinates: ${mapLat.toFixed(6)}, ${mapLon.toFixed(6)}`);
+    }
+
+    const mapY = heightOffset;
+
+    // 3. Compute tile coordinates
+    const tileX = lon2tile(mapLon, zoom);
+    const tileY = lat2tile(mapLat, zoom);
+    const tileSizeMeters = getTileSizeMeters(mapLat, zoom);
+
+    // Compute fractional offsets
+    const fractionalX = ((mapLon + 180) / 360) * Math.pow(2, zoom);
+    const fractionalY = ((1 - Math.log(Math.tan(mapLat * Math.PI / 180) + 1 / Math.cos(mapLat * Math.PI / 180)) / Math.PI) / 2) * Math.pow(2, zoom);
+    const dx_fractional = fractionalX - tileX;
+    const dy_fractional = fractionalY - tileY;
+
+    // Create map group
+    const mapGroup = new THREE.Group();
+    mapGroup.name = 'map-background';
+
+    // Create texture loader with CORS enabled
+    const textureLoader = new THREE.TextureLoader();
+    textureLoader.setCrossOrigin('anonymous');
+
+    // Compute dynamic grid radius based on zoom level to maintain large map coverage:
+    // - Zoom <= 15: 3x3 grid (radius 1, coverage ~7.1 km)
+    // - Zoom 16:    5x5 grid (radius 2, coverage ~3.0 km)
+    // - Zoom 17:    7x7 grid (radius 3, coverage ~2.1 km)
+    // - Zoom >= 18: 9x9 grid (radius 4, coverage ~1.3 km)
+    let gridRadius = 1;
+    if (zoom === 16) gridRadius = 2;
+    else if (zoom === 17) gridRadius = 3;
+    else if (zoom >= 18) gridRadius = 4;
+
+    const tileRange: number[] = [];
+    for (let i = -gridRadius; i <= gridRadius; i++) {
+      tileRange.push(i);
+    }
+
+    for (const dx of tileRange) {
+      for (const dy of tileRange) {
+        const tx = tileX + dx;
+        const ty = tileY + dy;
+
+        // Construct URL based on style
+        let tileUrl = '';
+        if (style === 'light') {
+          tileUrl = `https://basemaps.cartocdn.com/rastertiles/voyager/${zoom}/${tx}/${ty}.png`;
+        } else if (style === 'dark') {
+          tileUrl = `https://basemaps.cartocdn.com/dark_all/${zoom}/${tx}/${ty}.png`;
+        } else if (style === 'satellite') {
+          tileUrl = `https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${zoom}/${ty}/${tx}`;
+        } else {
+          tileUrl = `https://tile.openstreetmap.org/${zoom}/${tx}/${ty}.png`;
+        }
+
+        // Create geometry and material
+        const geometry = new THREE.PlaneGeometry(tileSizeMeters, tileSizeMeters);
+        const material = new THREE.MeshBasicMaterial({
+          color: 0xffffff,
+          side: THREE.DoubleSide,
+          depthWrite: false,
+        });
+
+        // Load texture asynchronously
+        textureLoader.load(tileUrl, (texture) => {
+          texture.colorSpace = THREE.SRGBColorSpace;
+          material.map = texture;
+          material.needsUpdate = true;
+        }, undefined, (err) => {
+          console.warn(`Failed to load map tile at ${tx}, ${ty}:`, err);
+        });
+
+        const tileMesh = new THREE.Mesh(geometry, material);
+        tileMesh.name = `tile_${tx}_${ty}`;
+        tileMesh.rotateX(-Math.PI / 2);
+
+        // Position tile mesh relative to Three.js origin (0, 0)
+        const xOffset = (dx + 0.5 - dx_fractional) * tileSizeMeters;
+        const zOffset = (dy + 0.5 - dy_fractional) * tileSizeMeters;
+
+        tileMesh.position.set(xOffset, mapY, zOffset);
+        mapGroup.add(tileMesh);
+      }
+    }
+
+    mapGroup.position.set(stateRef.current.mapOffsetX, 0, stateRef.current.mapOffsetZ);
+    mapGroup.scale.set(stateRef.current.mapScale, 1, stateRef.current.mapScale);
+    scene.add(mapGroup);
+    mapGroupRef.current = mapGroup;
+    console.log(`🌐 Rendered 3x3 map grid around tile (${tileX}, ${tileY}) at zoom ${zoom}, Y=${mapY.toFixed(2)} with offset (${stateRef.current.mapOffsetX}, ${stateRef.current.mapOffsetZ}) and scale ${stateRef.current.mapScale}`);
+  }, []);
+
+  // Map actions
+  const toggleMap = useCallback((visible: boolean, lat?: number, lon?: number) => {
+    setState(prev => {
+      const nextCenter = lat !== undefined && lon !== undefined ? { lat, lon } : prev.mapCenter;
+      return {
+        ...prev,
+        mapVisible: visible,
+        mapCenter: nextCenter
+      };
+    });
+  }, []);
+
+  const setMapStyle = useCallback((style: 'satellite' | 'light' | 'dark' | 'osm') => {
+    setState(prev => ({ ...prev, mapStyle: style }));
+  }, []);
+
+  const setMapHeight = useCallback((height: number) => {
+    setState(prev => ({ ...prev, mapHeight: height }));
+  }, []);
+
+  const setMapZoom = useCallback((zoom: number) => {
+    setState(prev => ({ ...prev, mapZoom: zoom }));
+  }, []);
+
+  const setMapOffset = useCallback((x: number, z: number) => {
+    setState(prev => ({ ...prev, mapOffsetX: x, mapOffsetZ: z }));
+  }, []);
+
+  const setMapScale = useCallback((scale: number) => {
+    setState(prev => ({ ...prev, mapScale: scale }));
+  }, []);
+
+  // Update map group position when offset changes (smooth real-time translation)
+  useEffect(() => {
+    if (mapGroupRef.current) {
+      mapGroupRef.current.position.set(state.mapOffsetX, 0, state.mapOffsetZ);
+    }
+  }, [state.mapOffsetX, state.mapOffsetZ]);
+
+  // Update map group scale when scale changes (smooth real-time scaling)
+  useEffect(() => {
+    if (mapGroupRef.current) {
+      mapGroupRef.current.scale.set(state.mapScale, 1, state.mapScale);
+    }
+  }, [state.mapScale]);
+
+  // Map background update effect
+  useEffect(() => {
+    if (!state.isReady || !worldRef.current) return;
+    const scene = worldRef.current.scene.three as THREE.Scene;
+
+    if (!state.mapVisible || !state.mapCenter) {
+      if (mapGroupRef.current) {
+        scene.remove(mapGroupRef.current);
+        mapGroupRef.current.traverse((child: any) => {
+          if (child.isMesh) {
+            if (child.geometry) child.geometry.dispose();
+            if (child.material) {
+              if (Array.isArray(child.material)) {
+                child.material.forEach((mat: any) => mat.dispose());
+              } else {
+                child.material.dispose();
+              }
+            }
+          }
+        });
+        mapGroupRef.current = null;
+        console.log('🗑️ Removed map background');
+      }
+      return;
+    }
+
+    updateMapBackground(
+      state.mapCenter.lat,
+      state.mapCenter.lon,
+      state.mapZoom,
+      state.mapStyle,
+      state.mapHeight
+    );
+  }, [
+    state.isReady,
+    state.mapVisible,
+    state.mapCenter,
+    state.mapZoom,
+    state.mapStyle,
+    state.mapHeight,
+    state.localOrigins,
+    updateMapBackground
+  ]);
+
   // Dispose
   const dispose = useCallback(() => {
+    if (worldRef.current && mapGroupRef.current) {
+      try {
+        const scene = worldRef.current.scene.three as THREE.Scene;
+        scene.remove(mapGroupRef.current);
+        mapGroupRef.current.traverse((child: any) => {
+          if (child.isMesh) {
+            if (child.geometry) child.geometry.dispose();
+            if (child.material) {
+              if (Array.isArray(child.material)) {
+                child.material.forEach((mat: any) => mat.dispose());
+              } else {
+                child.material.dispose();
+              }
+            }
+          }
+        });
+      } catch (e) {}
+    }
     if (componentsRef.current) {
       componentsRef.current.dispose();
       componentsRef.current = null;
@@ -945,7 +1690,9 @@ export function useViewer(containerRef: React.RefObject<HTMLDivElement | null>) 
     zoomToFit, setBackgroundColor, getCameraPosition, setCameraPosition,
     takeScreenshot, dispose,
     setNavigationMode, toggleProjection, alignCamera,
-    setModelVisibility, setElementsVisibility
+    setModelVisibility, setElementsVisibility, selectElement, unloadModel,
+    zoomToModel, zoomToSelected,
+    toggleMap, setMapStyle, setMapHeight, setMapZoom, setMapOffset, setMapScale
   };
 
   return { state, actions, componentsRef, worldRef };

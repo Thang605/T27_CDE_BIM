@@ -56,7 +56,7 @@ app.use(cors({
     if (!origin) return cb(null, true); // same-origin / curl / mobile apps
     if (allowedOrigins.includes(origin)) return cb(null, true);
     if (process.env.VERCEL && origin.endsWith('.vercel.app')) return cb(null, true);
-    if (isDev && /^https?:\/\/(localhost|127\.0\.0\.1|192\.168\.|10\.)/.test(origin)) {
+    if (isDev && (/^https?:\/\/(localhost|127\.0\.0\.1|192\.168\.|172\.|10\.)/.test(origin) || origin.endsWith('.loca.lt'))) {
       return cb(null, true);
     }
     cb(new Error(`CORS: origin not allowed: ${origin}`));

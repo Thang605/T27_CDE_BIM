@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { LogIn, UserPlus, Eye, EyeOff, ShieldCheck, Box, GitBranch, ArrowRight } from 'lucide-react'
+import { LogIn, UserPlus, Eye, EyeOff, ShieldCheck, Box, GitBranch, ArrowRight, MapPin, Phone, Globe } from 'lucide-react'
 
 const FEATURES = [
   { icon: ShieldCheck, title: 'Chuẩn ISO 19650', desc: 'Quy tắc đặt tên, mã phù hợp (suitability) và luồng phê duyệt WIP → Shared → Published' },
@@ -116,9 +116,35 @@ export default function LoginPage({ onLogin }: { onLogin: (token: string) => voi
           </div>
         </div>
 
-        <div style={{ position: 'relative', fontSize: 12, color: '#6e7b91', lineHeight: 1.7 }}>
-          © {new Date().getFullYear()} Công ty Cổ phần Tư vấn T27 · 38A Lý Tự Trọng, P. Nha Trang, T. Khánh Hòa
-          <br />ĐT: (0258) 3821627 · <a href="https://t27.com.vn" target="_blank" rel="noreferrer" style={{ color: '#9aa7b8', textDecoration: 'none' }}>www.t27.com.vn</a>
+        <div style={{
+          position: 'relative',
+          borderTop: '1px solid rgba(255, 255, 255, 0.08)',
+          paddingTop: 24,
+          marginTop: 40,
+          fontSize: 12.5,
+          color: '#8e9bb2',
+          lineHeight: 1.6,
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 12
+        }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <span style={{ fontWeight: 600, color: '#e2e8f0' }}>© {new Date().getFullYear()} Công ty Cổ phần Tư vấn T27</span>
+          </div>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px 20px', color: '#7e8e9f' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+              <MapPin size={14} style={{ color: '#fde047' }} />
+              <span>38A Lý Tự Trọng, P. Nha Trang, T. Khánh Hòa</span>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+              <Phone size={14} style={{ color: '#fde047' }} />
+              <span>(0258) 3821627</span>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+              <Globe size={14} style={{ color: '#fde047' }} />
+              <a href="https://t27.com.vn" target="_blank" rel="noreferrer" style={{ color: '#3b82f6', textDecoration: 'none', fontWeight: 500, transition: 'color 0.2s' }} onMouseEnter={(e) => e.currentTarget.style.color = '#60a5fa'} onMouseLeave={(e) => e.currentTarget.style.color = '#3b82f6'}>www.t27.com.vn</a>
+            </div>
+          </div>
         </div>
       </div>
 

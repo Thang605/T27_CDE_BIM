@@ -186,6 +186,9 @@ export const issuesApi = {
   update: (id: string, data: any) =>
     request(`/issues/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
 
+  delete: (id: string) =>
+    request<any>(`/issues/${id}`, { method: 'DELETE' }),
+
   addComment: (issueId: string, content: string) =>
     request(`/issues/${issueId}/comments`, {
       method: 'POST',
@@ -263,12 +266,20 @@ export const projectsApi = {
     request<any>(`/projects/${id}/members`, { method: 'POST', body: JSON.stringify({ userId, role }) }),
   removeMember: (id: string, userId: string) =>
     request<any>(`/projects/${id}/members/${userId}`, { method: 'DELETE' }),
+  updateMember: (id: string, userId: string, role: string) =>
+    request<any>(`/projects/${id}/members/${userId}`, { method: 'PATCH', body: JSON.stringify({ role }) }),
   getCompanies: (id: string) =>
     request<any[]>(`/projects/${id}/companies`),
   addCompany: (id: string, companyId: string, role?: string) =>
     request<any>(`/projects/${id}/companies`, { method: 'POST', body: JSON.stringify({ companyId, role }) }),
   removeCompany: (id: string, companyId: string) =>
     request<any>(`/projects/${id}/companies/${companyId}`, { method: 'DELETE' }),
+  listApprovalRules: (projectId: string) =>
+    request<any[]>(`/projects/${projectId}/approval-rules`),
+  upsertApprovalRule: (projectId: string, data: { discipline: string; role?: string; userId?: string | null }) =>
+    request<any>(`/projects/${projectId}/approval-rules`, { method: 'POST', body: JSON.stringify(data) }),
+  deleteApprovalRule: (projectId: string, discipline: string) =>
+    request<any>(`/projects/${projectId}/approval-rules/${discipline}`, { method: 'DELETE' }),
 };
 
 // Notifications

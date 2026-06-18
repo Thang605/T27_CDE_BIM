@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { FileText, Box, AlertTriangle, Users, Building, TrendingUp, Clock, Database, RefreshCw, ArrowUpRight } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
+import Footer from '../components/Footer'
 
 interface DashboardStats {
   totalDocuments: number
@@ -50,8 +51,8 @@ export default function DashboardPage() {
 
   useEffect(() => {
     const token = localStorage.getItem('accessToken')
-    if (!token || token === 'demo-token') {
-      // Demo mode fallback
+
+    const setMockData = () => {
       setStats({ totalDocuments: 2847, totalModels: 156, openIssues: 23, totalMembers: 48, totalCompanies: 12 })
       setActivity([
         { type: 'document', user: 'Nguyễn Văn A', action: 'đã upload', target: 'PRJ01-ZN01-ARC-L01-MO-A-0015.ifc', status: 'WIP', time: '5 phút trước' },
@@ -60,6 +61,10 @@ export default function DashboardPage() {
       ])
       setDisciplineProgress([{ discipline: 'ARC', count: 45 }, { discipline: 'STR', count: 32 }, { discipline: 'MEP', count: 18 }])
       setStatusBreakdown([{ status: 'WIP', count: 12 }, { status: 'PENDING', count: 5 }, { status: 'APPROVED', count: 8 }, { status: 'PUBLISHED', count: 3 }])
+    }
+
+    if (!token) {
+      setMockData()
       setLoading(false)
       return
     }
@@ -67,7 +72,10 @@ export default function DashboardPage() {
     const activeProjectId = localStorage.getItem('activeProjectId') || ''
     const url = `/api/dashboard/stats${activeProjectId ? `?projectId=${activeProjectId}` : ''}`
     fetch(url, { headers: { Authorization: `Bearer ${token}` } })
-      .then(r => r.json())
+      .then(r => {
+        if (!r.ok) throw new Error()
+        return r.json()
+      })
       .then(data => {
         if (data.stats) {
           setStats(data.stats)
@@ -85,7 +93,9 @@ export default function DashboardPage() {
         if (data.disciplineProgress) setDisciplineProgress(data.disciplineProgress)
         if (data.statusBreakdown) setStatusBreakdown(data.statusBreakdown)
       })
-      .catch(() => {})
+      .catch(() => {
+        setMockData()
+      })
       .finally(() => setLoading(false))
   }, [])
 
@@ -106,7 +116,7 @@ export default function DashboardPage() {
     { label: 'Tổng tài liệu', value: stats.totalDocuments.toLocaleString(), icon: FileText, color: 'blue', path: '/documents' },
     { label: 'Mô hình 3D', value: String(stats.totalModels), icon: Box, color: 'green', path: '/viewer' },
     { label: 'Issues mở', value: String(stats.openIssues), icon: AlertTriangle, color: 'amber', path: '/issues' },
-    { label: 'Thành viên', value: String(stats.totalMembers), icon: Users, color: 'red', path: '/settings', state: { tab: 'project_members' } },
+    { label: 'Thành viên', value: String(stats.totalMembers), icon: Users, color: 'red', path: '/project-members' },
     { label: 'Đối tác', value: String(stats.totalCompanies), icon: Building, color: 'purple', path: '/settings', state: { tab: 'companies' } },
   ]
 
@@ -250,6 +260,7 @@ export default function DashboardPage() {
             </div>
           </div>
         </div>
+        <Footer />
       </div>
     </>
   )

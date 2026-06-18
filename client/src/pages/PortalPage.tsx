@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { FolderOpen, Settings, LogOut, ArrowRight, Building, Activity, FileText, Plus } from 'lucide-react'
 import { projectsApi } from '../services/api'
+import Footer from '../components/Footer'
 
 const STATUS_MAP: Record<string, { label: string; color: string }> = {
   ACTIVE: { label: 'Đang hoạt động', color: '#059669' },
@@ -196,6 +197,7 @@ export default function PortalPage({ onLogout }: { onLogout: () => void }) {
             })}
           </div>
         )}
+        <Footer />
       </main>
     </div>
   )
