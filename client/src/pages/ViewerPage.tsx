@@ -803,13 +803,7 @@ export default function ViewerPage() {
           <button className="btn btn-secondary btn-sm" onClick={() => actions.loadIfc('/small.ifc', 'Demo: Wall+Column+Slab')}>
             <Box size={14} /> Load mẫu
           </button>
-          <label className="btn btn-primary btn-sm" style={{ cursor: 'pointer' }}>
-            <Upload size={14} /> Load IFC
-            <input type="file" accept=".ifc" onChange={handleFileUpload} style={{ display: 'none' }} />
-          </label>
-          <button className="btn btn-secondary btn-sm" onClick={() => setShowFolderUpload(true)} title="Upload thư mục chứa nhiều file IFC">
-            <FolderOpen size={14} /> Load thư mục
-          </button>
+
           <button
             className={`btn btn-sm ${showProps ? 'btn-primary' : 'btn-secondary'}`}
             onClick={() => {
@@ -887,12 +881,9 @@ export default function ViewerPage() {
                 <button className="btn btn-primary" onClick={() => setShowModelPanel(true)}>
                   <Zap size={16} /> Chọn mô hình ({availableModels.length})
                 </button>
-              ) : (
-                <label className="btn btn-primary" style={{ cursor: 'pointer' }}>
-                  <Upload size={16} /> Chọn file IFC
-                  <input type="file" accept=".ifc" onChange={handleFileUpload} style={{ display: 'none' }} />
-                </label>
-              )}
+                <div style={{ marginTop: 12, padding: '8px 16px', background: 'rgba(59,130,246,0.1)', color: '#3b82f6', borderRadius: 8, fontSize: 13, fontWeight: 500 }}>
+                  Chưa có mô hình nào trên hệ thống. Vui lòng vào trang Documents để đăng tải file IFC.
+                </div>
               <div style={{ marginTop: 16, display: 'flex', gap: 8, justifyContent: 'center' }}>
                 <span style={{ padding: '4px 12px', borderRadius: 100, background: 'rgba(59,130,246,0.15)', color: '#3b82f6', fontSize: 11, fontWeight: 600 }}>WebGL</span>
                 <span style={{ padding: '4px 12px', borderRadius: 100, background: 'rgba(16,185,129,0.15)', color: '#10b981', fontSize: 11, fontWeight: 600 }}>IFC 4.0</span>
@@ -1146,19 +1137,6 @@ export default function ViewerPage() {
               )}
             </div>
 
-            {/* Panel Footer */}
-            <div style={{
-              padding: '8px 12px', borderTop: '1px solid var(--border-primary)',
-              display: 'flex', gap: 4,
-            }}>
-              <label className="btn btn-secondary btn-sm" style={{ cursor: 'pointer', flex: 1, fontSize: 11 }}>
-                <Upload size={12} /> Load từ file
-                <input type="file" accept=".ifc" onChange={handleFileUpload} style={{ display: 'none' }} />
-              </label>
-              <button className="btn btn-secondary btn-sm" style={{ flex: 1, fontSize: 11 }} onClick={() => setShowFolderUpload(true)}>
-                <FolderOpen size={12} /> Load thư mục
-              </button>
-            </div>
           </DraggablePanel>
         )}
 

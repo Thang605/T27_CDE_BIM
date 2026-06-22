@@ -1097,6 +1097,13 @@ documentRouter.delete('/:id', requirePermission('document:delete') as any, async
       await fs.unlink(doc.fragFileId).catch(() => {});
     }
 
+    // Delete file from Google Drive if exists
+    if (doc.driveFileId) {
+      await googleDriveService.deleteFile(doc.driveFileId).catch(err => {
+        console.error('Failed to delete file from Google Drive:', err.message);
+      });
+    }
+
     await prisma.document.delete({ where: { id: req.params.id as string } });
     auditService.logDocumentDelete(req.user!.userId, req.params.id as string, doc.nameCode);
     res.json({ deleted: true });

@@ -99,6 +99,17 @@ export const googleDriveService = {
   },
 
   /**
+   * Delete file from Google Drive
+   */
+  async deleteFile(fileId: string) {
+    const drive = getDrive();
+    await drive.files.delete({
+      fileId,
+      supportsAllDrives: true,
+    });
+  },
+
+  /**
    * Create folder in Drive
    */
   async createFolder(name: string, parentId: string) {
