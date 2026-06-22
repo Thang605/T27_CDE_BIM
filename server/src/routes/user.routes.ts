@@ -151,3 +151,58 @@ userRouter.delete('/:id', requirePermission('user:manage') as any, async (req: A
     res.status(400).json({ error: err.message });
   }
 });
+
+const changePasswordSchema = z.object({
+  oldPassword: z.string().min(1, { message: 'Mật khẩu cũ không được để trống' }),
+  newPassword: z.string().min(6, { message: 'Mật khẩu mới phải có tối thiểu 6 ký tự' }),
+});
+
+// POST /api/users/change-password — User changes their own password
+userRouter.post('/change-password', async (req: AuthRequest, res) => {
+  try {
+    const parsed = changePasswordSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: parsed.error.issues[0]?.message || 'Dữ liệu không hợp lệ' });
+      return;
+    }
+
+    const { oldPassword, newPassword } = parsed.data;
+    const userId = req.user!.userId;
+
+    const user = await prisma.user.findUnique({ where: { id: userId } });
+    if (!user) {
+      res.status(404).json({ error: 'Người dùng không tồn tại' });
+      return;
+    }
+
+    const bcrypt = await import('bcryptjs');
+    const hashFn = bcrypt.hash || (bcrypt.default && bcrypt.default.hash);
+    const compareFn = bcrypt.compare || (bcrypt.default && bcrypt.default.compare);
+
+    const valid = await compareFn(oldPassword, user.passwordHash);
+    if (!valid) {
+      res.status(400).json({ error: 'Mật khẩu cũ không chính xác' });
+      return;
+    }
+
+    const newPasswordHash = await hashFn(newPassword, 10);
+
+    await prisma.user.update({
+      where: { id: userId },
+      data: { passwordHash: newPasswordHash },
+    });
+
+    auditService.logAction({
+      userId: userId,
+      action: 'UPDATE',
+      entity: 'user',
+      entityId: userId,
+      details: { action: 'change-password' },
+    });
+
+    res.json({ message: 'Đổi mật khẩu thành công' });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+

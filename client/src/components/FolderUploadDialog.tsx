@@ -108,6 +108,7 @@ export default function FolderUploadDialog({ open, onClose, onUploaded, projectI
         formData.append('discipline', detectDiscipline(item.file.name))
         formData.append('level', 'L00')
         formData.append('docType', detectDocType(item.file.name))
+        formData.append('relativePath', item.relativePath)
 
         const res = await fetch('/api/documents/upload', {
           method: 'POST',

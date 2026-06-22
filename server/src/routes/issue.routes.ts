@@ -19,7 +19,7 @@ const createIssueSchema = z.object({
   projectId: z.string().uuid(),
   documentId: z.string().uuid().optional().nullable(),
   title: z.string().min(1, 'Tiêu đề không được trống').max(200),
-  description: z.string().optional(),
+  description: z.string().optional().nullable(),
   priority: z.enum(['LOW', 'MEDIUM', 'HIGH', 'CRITICAL']).optional(),
   assigneeId: z.string().uuid().optional().nullable(),
   dueDate: z.string().optional().nullable(),

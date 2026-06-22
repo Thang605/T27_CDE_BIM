@@ -18,6 +18,9 @@ interface Issue {
   cameraX?: number | null
   cameraY?: number | null
   cameraZ?: number | null
+  targetX?: number | null
+  targetY?: number | null
+  targetZ?: number | null
   elementId?: string | null
   screenshotUrl?: string | null
 }
@@ -421,6 +424,9 @@ export default function IssuesPage() {
                 { label: 'Phụ trách', value: selectedIssue.assignee?.name || 'Chưa giao' },
                 { label: 'Ngày tạo', value: new Date(selectedIssue.createdAt).toLocaleDateString('vi-VN') },
                 { label: 'Hạn', value: selectedIssue.dueDate ? new Date(selectedIssue.dueDate).toLocaleDateString('vi-VN') : 'Không có' },
+                ...(selectedIssue.targetX != null && selectedIssue.targetY != null && selectedIssue.targetZ != null ? [
+                  { label: '🎯 Điểm sự cố', value: `X=${selectedIssue.targetX.toFixed(3)}, Y=${selectedIssue.targetY.toFixed(3)}, Z=${selectedIssue.targetZ.toFixed(3)}` }
+                ] : []),
                 { label: 'Bình luận', value: `${selectedIssue._count?.comments ?? 0} comments` },
               ].map(row => (
                 <div key={row.label} style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 0', fontSize: 13, borderBottom: '1px solid var(--border-secondary)' }}>

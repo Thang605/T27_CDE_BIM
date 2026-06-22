@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useMemo } from 'react'
-import { Upload, Search, Filter, Download, CheckCircle, XCircle, Eye, RefreshCw, Database, HardDrive, Box, X, Clock, FileText, GitBranch, Zap, FolderOpen, Archive, Send, Trash2 } from 'lucide-react'
+import { Upload, Search, Filter, Download, CheckCircle, XCircle, Eye, RefreshCw, Database, HardDrive, Box, X, Clock, FileText, GitBranch, Zap, FolderOpen, Archive, Send, Trash2, List, Folder, ChevronRight, ChevronDown, File } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import UploadDialog from '../components/UploadDialog'
 import Footer from '../components/Footer'
@@ -58,6 +58,33 @@ const SUITABILITY_BY_STATUS: Record<string, string[]> = {
   ARCHIVED: [],
 }
 
+interface TreeNode {
+  name: string
+  isFolder: boolean
+  path: string
+  children: TreeNode[]
+  document?: any
+}
+
+const FRIENDLY_DISCIPLINES: Record<string, string> = {
+  ARC: 'Kiến trúc (ARC)',
+  STR: 'Kết cấu (STR)',
+  MEP: 'Cơ điện (MEP)',
+  ELE: 'Điện (ELE)',
+  PLB: 'Cấp thoát nước (PLB)',
+  FPR: 'Phòng cháy (FPR)',
+  CIV: 'Hạ tầng (CIV)',
+  LDS: 'Cảnh quan (LDS)',
+  GEN: 'Chung (GEN)',
+  OTH: 'Khác (OTH)',
+}
+
+const FRIENDLY_ZONES: Record<string, string> = {
+  ZN01: 'Phân khu A (ZN01)',
+  ZN02: 'Phân khu B (ZN02)',
+  ZN03: 'Hạ tầng chung (ZN03)',
+}
+
 export default function DocumentsPage() {
   const [search, setSearch] = useState('')
   const [filterDiscipline, setFilterDiscipline] = useState('')
@@ -73,6 +100,21 @@ export default function DocumentsPage() {
   const [activeTab, setActiveTab] = useState<'WIP' | 'Shared' | 'Published' | 'Archived' | 'Holding'>('WIP')
   const [renameInput, setRenameInput] = useState('')
   const navigate = useNavigate()
+
+  const [viewMode, setViewMode] = useState<'table' | 'folder'>('table')
+  const [expandedPaths, setExpandedPaths] = useState<Set<string>>(new Set())
+
+  const toggleFolder = (path: string) => {
+    setExpandedPaths(prev => {
+      const next = new Set(prev)
+      if (next.has(path)) {
+        next.delete(path)
+      } else {
+        next.add(path)
+      }
+      return next
+    })
+  }
 
   // Dynamic filter options derived from current documents list
   const uniqueCompanies = useMemo(() => {
@@ -398,6 +440,212 @@ export default function DocumentsPage() {
     return matchTab && matchSearch && matchDisc && matchComp && matchAuth && matchFormat
   })
 
+  const buildFolderTree = useCallback((documents: any[]): TreeNode => {
+    const root: TreeNode = { name: 'Root', isFolder: true, path: '', children: [] }
+
+    documents.forEach(doc => {
+      let pathSegments: string[] = []
+
+      if (doc.relativePath && doc.relativePath.includes('/')) {
+        const parts = doc.relativePath.split('/')
+        pathSegments = parts.slice(0, -1)
+      } else {
+        const zoneFolder = doc.nameCode ? doc.nameCode.split('-')[1] : null
+        const zoneName = zoneFolder ? (FRIENDLY_ZONES[zoneFolder] || `Phân khu ${zoneFolder}`) : 'Hạ tầng chung (ZN03)'
+        const discName = FRIENDLY_DISCIPLINES[doc.discipline] || `Bộ môn ${doc.discipline}`
+        
+        let levelFolder = 'Tầng hầm'
+        if (doc.level) {
+          const lNum = parseInt(doc.level.substring(1), 10)
+          levelFolder = isNaN(lNum) ? doc.level : (lNum === 0 ? 'Mặt bằng / Tầng hầm' : `Tầng ${lNum}`)
+        }
+
+        pathSegments = [zoneName, discName, levelFolder]
+      }
+
+      let currentFolder = root
+      let currentPath = ''
+
+      pathSegments.forEach(segment => {
+        currentPath = currentPath ? `${currentPath}/${segment}` : segment
+        let child = currentFolder.children.find(c => c.isFolder && c.name === segment)
+        if (!child) {
+          child = { name: segment, isFolder: true, path: currentPath, children: [] }
+          currentFolder.children.push(child)
+        }
+        currentFolder = child
+      })
+
+      currentFolder.children.push({
+        name: doc.fileName || doc.nameCode || 'Chưa đặt tên',
+        isFolder: false,
+        path: currentPath ? `${currentPath}/${doc.fileName || doc.nameCode}` : (doc.fileName || doc.nameCode),
+        children: [],
+        document: doc
+      })
+    })
+
+    const sortTree = (node: TreeNode) => {
+      node.children.sort((a, b) => {
+        if (a.isFolder && !b.isFolder) return -1
+        if (!a.isFolder && b.isFolder) return 1
+        return a.name.localeCompare(b.name)
+      })
+      node.children.forEach(c => {
+        if (c.isFolder) sortTree(c)
+      })
+    }
+    sortTree(root)
+
+    return root
+  }, [])
+
+  const treeRoot = useMemo(() => {
+    return buildFolderTree(filtered)
+  }, [filtered, buildFolderTree])
+
+  useEffect(() => {
+    if (viewMode === 'folder' && expandedPaths.size === 0 && filtered.length > 0) {
+      const topLevelPaths = treeRoot.children.filter(c => c.isFolder).map(c => c.path)
+      if (topLevelPaths.length > 0) {
+        setExpandedPaths(new Set(topLevelPaths))
+      }
+    }
+  }, [viewMode, filtered, treeRoot, expandedPaths.size])
+
+  const renderTreeNode = (node: TreeNode, depth: number = 0): React.ReactNode => {
+    const isExpanded = expandedPaths.has(node.path)
+
+    if (node.isFolder) {
+      return (
+        <div key={node.path || node.name}>
+          <div
+            onClick={() => toggleFolder(node.path)}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              padding: '10px 16px',
+              paddingLeft: depth * 24 + 16,
+              borderBottom: '1px solid var(--border-primary)',
+              cursor: 'pointer',
+              background: 'var(--bg-glass)',
+              transition: 'background 0.2s',
+            }}
+            className="folder-tree-row"
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: 'var(--text-accent)', fontWeight: 600, fontSize: 13.5 }}>
+              {isExpanded ? <ChevronDown size={14} style={{ color: 'var(--text-muted)' }} /> : <ChevronRight size={14} style={{ color: 'var(--text-muted)' }} />}
+              <Folder size={16} style={{ color: 'var(--color-primary)', fill: 'var(--color-primary)', fillOpacity: 0.2 }} />
+              <span>{node.name}</span>
+            </div>
+            <div style={{ marginLeft: 'auto', fontSize: 11, color: 'var(--text-muted)' }}>
+              ({node.children.length} mục)
+            </div>
+          </div>
+          {isExpanded && node.children.map(child => renderTreeNode(child, depth + 1))}
+        </div>
+      )
+    }
+
+    const doc = node.document
+    return (
+      <div
+        key={doc.id}
+        style={{
+          display: 'grid',
+          gridTemplateColumns: '2fr 1fr 100px 150px 240px',
+          alignItems: 'center',
+          padding: '10px 16px',
+          paddingLeft: depth * 24 + 16,
+          borderBottom: '1px solid var(--border-primary)',
+          fontSize: 13,
+          background: 'transparent',
+          transition: 'background 0.2s',
+        }}
+        className="file-tree-row"
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <File size={16} style={{ color: doc.fileName?.toLowerCase().endsWith('.ifc') ? 'var(--color-success)' : 'var(--text-muted)', flexShrink: 0 }} />
+          <div style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+            <span style={{ fontWeight: 600, color: 'var(--text-accent)' }}>{doc.fileName || doc.nameCode}</span>
+            <div style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: 'monospace', marginTop: 2 }}>{doc.nameCode}</div>
+          </div>
+        </div>
+
+        <div style={{ fontSize: 12.5 }}>
+          <span style={{ fontWeight: 500 }}>{typeof doc.uploader === 'string' ? doc.uploader : doc.uploader?.name}</span>
+          {doc.uploader?.company?.name && (
+            <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 2 }}>
+              🏢 {doc.uploader.company.name}
+            </div>
+          )}
+        </div>
+
+        <div style={{ color: 'var(--text-secondary)' }}>
+          {doc.fileSize ? formatSize(doc.fileSize) : ''}
+        </div>
+
+        <div style={{ color: 'var(--text-secondary)' }}>
+          {doc.updatedAt ? new Date(doc.updatedAt).toLocaleString('vi-VN', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }) : ''}
+        </div>
+
+        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 4 }}>
+          <button className="btn btn-ghost btn-sm" title="Xem" onClick={() => { setSelectedDoc(doc); setRenameInput(doc.nameCode || '') }}><Eye size={14} /></button>
+          {doc.fileName?.toLowerCase().endsWith('.ifc') && (
+            doc.isFragReady ? (
+              <button className="btn btn-ghost btn-sm" title="Xem 3D (Fragment sẵn sàng)" style={{ color: 'var(--color-success)' }}
+                onClick={() => navigate(`/viewer?model=${encodeURIComponent(doc.nameCode)}`)}>
+                <Zap size={14} />
+              </button>
+            ) : (
+              <button className="btn btn-ghost btn-sm" title="Xem 3D (Load IFC trực tiếp)" style={{ color: 'var(--color-primary)' }}
+                onClick={() => navigate(`/viewer?doc=${doc.id}&name=${encodeURIComponent(doc.nameCode)}`)}>
+                <Box size={14} />
+              </button>
+            )
+          )}
+          <button className="btn btn-ghost btn-sm" title="Download" onClick={() => handleDownload(doc.id, doc.fileName || doc.nameCode)}><Download size={14} /></button>
+          {['ADMIN', 'BIM_MANAGER'].includes(userRole) && (
+            <button className="btn btn-ghost btn-sm" title="Xóa" style={{ color: 'var(--color-danger)' }}
+              onClick={() => handleDelete(doc.id, doc.nameCode)}>
+              <Trash2 size={14} />
+            </button>
+          )}
+          {['ENGINEER', 'ADMIN', 'BIM_MANAGER'].includes(userRole) && !isHolding(doc) && ['WIP', 'REJECTED'].includes(doc.status) && (
+            <button className="btn btn-ghost btn-sm" title="Gửi duyệt" style={{ color: 'var(--color-primary)' }}
+              onClick={() => handleRequestReview(doc.id, doc.nameCode)}>
+              <Send size={14} />
+            </button>
+          )}
+          {canApproveDoc(doc) && doc.status === 'PENDING' && (
+            <>
+              <button className="btn btn-ghost btn-sm" title="Duyệt" style={{ color: 'var(--color-success)' }}
+                onClick={() => handleApprove(doc.id, doc.nameCode)}>
+                <CheckCircle size={14} />
+              </button>
+              <button className="btn btn-ghost btn-sm" title="Từ chối" style={{ color: 'var(--color-danger)' }}
+                onClick={() => handleReject(doc.id, doc.nameCode)}>
+                <XCircle size={14} />
+              </button>
+            </>
+          )}
+          {canPublishDoc(doc) && (
+            <button className="btn btn-ghost btn-sm" title="Xuất bản" style={{ color: 'var(--color-primary)' }}
+              onClick={() => handlePublish(doc.id, doc.nameCode)}>
+              <Send size={14} />
+            </button>
+          )}
+          {['ADMIN', 'BIM_MANAGER'].includes(userRole) && ['APPROVED', 'PUBLISHED'].includes(doc.status) && (
+            <button className="btn btn-ghost btn-sm" title="Lưu trữ" style={{ color: 'var(--status-archived)' }}
+              onClick={() => handleArchive(doc.id, doc.nameCode)}>
+              <Archive size={14} />
+            </button>
+          )}
+        </div>
+      </div>
+    )
+  }
+
   return (
     <>
       <header className="topbar">
@@ -516,120 +764,166 @@ export default function DocumentsPage() {
           )}
         </div>
 
-        {/* Documents Table */}
-        <div className="card">
-          <table className="data-table">
-            <thead>
-              <tr>
-                <th>Mã tài liệu (ISO 19650)</th>
-                <th>Bộ môn</th>
-                <th>Revision</th>
-                <th>Trạng thái</th>
-                <th>Người upload</th>
-                <th>Dung lượng</th>
-                <th>Ngày</th>
-                <th>Thao tác</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filtered.map(doc => (
-                <tr key={doc.id}>
-                  <td>
-                    <div style={{ fontWeight: 600, fontSize: 13, fontFamily: 'monospace', color: 'var(--text-accent)' }}>{doc.nameCode}</div>
-                    <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>{doc.fileName}</div>
-                  </td>
-                  <td>
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                      <span style={{ width: 10, height: 10, borderRadius: 2, background: DISCIPLINE_COLORS[doc.discipline] || '#666' }} />
-                      {doc.discipline}
-                    </span>
-                  </td>
-                  <td style={{ fontFamily: 'monospace', fontWeight: 600 }}>{doc.revision}</td>
-                  <td>
-                    <span className={`badge ${STATUS_MAP[doc.status]?.class}`}>{STATUS_MAP[doc.status]?.label}</span>
-                    {doc.suitabilityCode && (
-                      <span title={SUITABILITY_MAP[doc.suitabilityCode] || doc.suitabilityCode} style={{
-                        marginLeft: 6, padding: '2px 6px', borderRadius: 4, fontSize: 10, fontWeight: 700,
-                        fontFamily: 'monospace', background: 'var(--bg-tertiary)', color: 'var(--text-accent)',
-                        border: '1px solid var(--border-primary)', cursor: 'help',
-                      }}>{doc.suitabilityCode}</span>
-                    )}
-                    {isHolding(doc) && (
-                      <span title="Tên file chưa đạt chuẩn ISO 19650 — cần chuẩn hóa" style={{
-                        marginLeft: 6, padding: '2px 6px', borderRadius: 4, fontSize: 10, fontWeight: 700,
-                        background: 'rgba(239,68,68,0.12)', color: '#ef4444', cursor: 'help',
-                      }}>⏳ Chờ chuẩn hóa</span>
-                    )}
-                  </td>
-                  <td style={{ fontSize: 13 }}>
-                    <div style={{ fontWeight: 500 }}>{typeof doc.uploader === 'string' ? doc.uploader : doc.uploader?.name}</div>
-                    {doc.uploader?.company?.name && (
-                      <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 2, display: 'flex', alignItems: 'center', gap: 4 }}>
-                        <span style={{ opacity: 0.6 }}>🏢</span> {doc.uploader.company.name}
-                      </div>
-                    )}
-                  </td>
-                  <td style={{ fontSize: 13, color: 'var(--text-secondary)' }}>{doc.fileSize ? formatSize(doc.fileSize) : ''}</td>
-                  <td style={{ fontSize: 13, color: 'var(--text-secondary)' }}>{doc.updatedAt ? new Date(doc.updatedAt).toLocaleString('vi-VN', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }) : ''}</td>
-                  <td>
-                    <div style={{ display: 'flex', gap: 4 }}>
-                      <button className="btn btn-ghost btn-sm" title="Xem" onClick={() => { setSelectedDoc(doc); setRenameInput(doc.nameCode || '') }}><Eye size={14} /></button>
-                      {(doc.fileName?.toLowerCase().endsWith('.ifc')) && (
-                        doc.isFragReady ? (
-                          <button className="btn btn-ghost btn-sm" title="Xem 3D (Fragment sẵn sàng)" style={{ color: 'var(--color-success)' }}
-                            onClick={() => navigate(`/viewer?model=${encodeURIComponent(doc.nameCode)}`)}>
-                            <Zap size={14} />
-                          </button>
-                        ) : (
-                          <button className="btn btn-ghost btn-sm" title="Xem 3D (Load IFC trực tiếp)" style={{ color: 'var(--color-primary)' }}
-                            onClick={() => navigate(`/viewer?doc=${doc.id}&name=${encodeURIComponent(doc.nameCode)}`)}>
-                            <Box size={14} />
-                          </button>
-                        )
-                      )}
-                      <button className="btn btn-ghost btn-sm" title="Download" onClick={() => handleDownload(doc.id, doc.fileName || doc.nameCode)}><Download size={14} /></button>
-                      {['ADMIN', 'BIM_MANAGER'].includes(userRole) && (
-                        <button className="btn btn-ghost btn-sm" title="Xóa" style={{ color: 'var(--color-danger)' }}
-                          onClick={() => handleDelete(doc.id, doc.nameCode)}>
-                          <Trash2 size={14} />
-                        </button>
-                      )}
-                      {['ENGINEER', 'ADMIN', 'BIM_MANAGER'].includes(userRole) && !isHolding(doc) && ['WIP', 'REJECTED'].includes(doc.status) && (
-                        <button className="btn btn-ghost btn-sm" title="Gửi duyệt" style={{ color: 'var(--color-primary)' }}
-                          onClick={() => handleRequestReview(doc.id, doc.nameCode)}>
-                          <Send size={14} />
-                        </button>
-                      )}
-                      {canApproveDoc(doc) && doc.status === 'PENDING' && (
-                        <>
-                          <button className="btn btn-ghost btn-sm" title="Duyệt" style={{ color: 'var(--color-success)' }}
-                            onClick={() => handleApprove(doc.id, doc.nameCode)}>
-                            <CheckCircle size={14} />
-                          </button>
-                          <button className="btn btn-ghost btn-sm" title="Từ chối" style={{ color: 'var(--color-danger)' }}
-                            onClick={() => handleReject(doc.id, doc.nameCode)}>
-                            <XCircle size={14} />
-                          </button>
-                        </>
-                      )}
-                      {canPublishDoc(doc) && (
-                        <button className="btn btn-ghost btn-sm" title="Xuất bản" style={{ color: 'var(--color-primary)' }}
-                          onClick={() => handlePublish(doc.id, doc.nameCode)}>
-                          <Send size={14} />
-                        </button>
-                      )}
-                      {['ADMIN', 'BIM_MANAGER'].includes(userRole) && ['APPROVED', 'PUBLISHED'].includes(doc.status) && (
-                        <button className="btn btn-ghost btn-sm" title="Lưu trữ" style={{ color: 'var(--status-archived)' }}
-                          onClick={() => handleArchive(doc.id, doc.nameCode)}>
-                          <Archive size={14} />
-                        </button>
-                      )}
-                    </div>
-                  </td>
+        {/* View Mode Toggle */}
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16, marginTop: 4 }}>
+          <div style={{ fontSize: 13.5, color: 'var(--text-muted)' }}>
+            Danh sách tài liệu của dự án hiện tại
+          </div>
+          <div style={{ display: 'flex', background: 'var(--bg-tertiary)', padding: 3, borderRadius: 6, border: '1px solid var(--border-primary)' }}>
+            <button
+              onClick={() => setViewMode('table')}
+              style={{
+                display: 'flex', alignItems: 'center', gap: 6, padding: '5px 12px', border: 'none', borderRadius: 4, fontSize: 12, fontWeight: 600, cursor: 'pointer',
+                background: viewMode === 'table' ? 'var(--bg-glass)' : 'transparent',
+                color: viewMode === 'table' ? 'var(--text-accent)' : 'var(--text-muted)',
+                boxShadow: viewMode === 'table' ? '0 1px 2px rgba(0,0,0,0.1)' : 'none',
+                transition: 'all 0.15s'
+              }}
+            >
+              <List size={14} /> Dạng Bảng
+            </button>
+            <button
+              onClick={() => setViewMode('folder')}
+              style={{
+                display: 'flex', alignItems: 'center', gap: 6, padding: '5px 12px', border: 'none', borderRadius: 4, fontSize: 12, fontWeight: 600, cursor: 'pointer',
+                background: viewMode === 'folder' ? 'var(--bg-glass)' : 'transparent',
+                color: viewMode === 'folder' ? 'var(--text-accent)' : 'var(--text-muted)',
+                boxShadow: viewMode === 'folder' ? '0 1px 2px rgba(0,0,0,0.1)' : 'none',
+                transition: 'all 0.15s'
+              }}
+            >
+              <FolderOpen size={14} /> Dạng Thư mục
+            </button>
+          </div>
+        </div>
+
+        {/* Documents Content */}
+        <div className="card" style={{ padding: viewMode === 'folder' ? 0 : undefined }}>
+          {viewMode === 'table' ? (
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th>Mã tài liệu (ISO 19650)</th>
+                  <th>Bộ môn</th>
+                  <th>Revision</th>
+                  <th>Trạng thái</th>
+                  <th>Người upload</th>
+                  <th>Dung lượng</th>
+                  <th>Ngày</th>
+                  <th>Thao tác</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {filtered.map(doc => (
+                  <tr key={doc.id}>
+                    <td>
+                      <div style={{ fontWeight: 600, fontSize: 13, fontFamily: 'monospace', color: 'var(--text-accent)' }}>{doc.nameCode}</div>
+                      <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>{doc.fileName}</div>
+                    </td>
+                    <td>
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                        <span style={{ width: 10, height: 10, borderRadius: 2, background: DISCIPLINE_COLORS[doc.discipline] || '#666' }} />
+                        {doc.discipline}
+                      </span>
+                    </td>
+                    <td style={{ fontFamily: 'monospace', fontWeight: 600 }}>{doc.revision}</td>
+                    <td>
+                      <span className={`badge ${STATUS_MAP[doc.status]?.class}`}>{STATUS_MAP[doc.status]?.label}</span>
+                      {doc.suitabilityCode && (
+                        <span title={SUITABILITY_MAP[doc.suitabilityCode] || doc.suitabilityCode} style={{
+                          marginLeft: 6, padding: '2px 6px', borderRadius: 4, fontSize: 10, fontWeight: 700,
+                          fontFamily: 'monospace', background: 'var(--bg-tertiary)', color: 'var(--text-accent)',
+                          border: '1px solid var(--border-primary)', cursor: 'help',
+                        }}>{doc.suitabilityCode}</span>
+                      )}
+                      {isHolding(doc) && (
+                        <span title="Tên file chưa đạt chuẩn ISO 19650 — cần chuẩn hóa" style={{
+                          marginLeft: 6, padding: '2px 6px', borderRadius: 4, fontSize: 10, fontWeight: 700,
+                          background: 'rgba(239,68,68,0.12)', color: '#ef4444', cursor: 'help',
+                        }}>⏳ Chờ chuẩn hóa</span>
+                      )}
+                    </td>
+                    <td style={{ fontSize: 13 }}>
+                      <div style={{ fontWeight: 500 }}>{typeof doc.uploader === 'string' ? doc.uploader : doc.uploader?.name}</div>
+                      {doc.uploader?.company?.name && (
+                        <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 2, display: 'flex', alignItems: 'center', gap: 4 }}>
+                          <span style={{ opacity: 0.6 }}>🏢</span> {doc.uploader.company.name}
+                        </div>
+                      )}
+                    </td>
+                    <td style={{ fontSize: 13, color: 'var(--text-secondary)' }}>{doc.fileSize ? formatSize(doc.fileSize) : ''}</td>
+                    <td style={{ fontSize: 13, color: 'var(--text-secondary)' }}>{doc.updatedAt ? new Date(doc.updatedAt).toLocaleString('vi-VN', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }) : ''}</td>
+                    <td>
+                      <div style={{ display: 'flex', gap: 4 }}>
+                        <button className="btn btn-ghost btn-sm" title="Xem" onClick={() => { setSelectedDoc(doc); setRenameInput(doc.nameCode || '') }}><Eye size={14} /></button>
+                        {(doc.fileName?.toLowerCase().endsWith('.ifc')) && (
+                          doc.isFragReady ? (
+                            <button className="btn btn-ghost btn-sm" title="Xem 3D (Fragment sẵn sàng)" style={{ color: 'var(--color-success)' }}
+                              onClick={() => navigate(`/viewer?model=${encodeURIComponent(doc.nameCode)}`)}>
+                              <Zap size={14} />
+                            </button>
+                          ) : (
+                            <button className="btn btn-ghost btn-sm" title="Xem 3D (Load IFC trực tiếp)" style={{ color: 'var(--color-primary)' }}
+                              onClick={() => navigate(`/viewer?doc=${doc.id}&name=${encodeURIComponent(doc.nameCode)}`)}>
+                              <Box size={14} />
+                            </button>
+                          )
+                        )}
+                        <button className="btn btn-ghost btn-sm" title="Download" onClick={() => handleDownload(doc.id, doc.fileName || doc.nameCode)}><Download size={14} /></button>
+                        {['ADMIN', 'BIM_MANAGER'].includes(userRole) && (
+                          <button className="btn btn-ghost btn-sm" title="Xóa" style={{ color: 'var(--color-danger)' }}
+                            onClick={() => handleDelete(doc.id, doc.nameCode)}>
+                            <Trash2 size={14} />
+                          </button>
+                        )}
+                        {['ENGINEER', 'ADMIN', 'BIM_MANAGER'].includes(userRole) && !isHolding(doc) && ['WIP', 'REJECTED'].includes(doc.status) && (
+                          <button className="btn btn-ghost btn-sm" title="Gửi duyệt" style={{ color: 'var(--color-primary)' }}
+                            onClick={() => handleRequestReview(doc.id, doc.nameCode)}>
+                            <Send size={14} />
+                          </button>
+                        )}
+                        {canApproveDoc(doc) && doc.status === 'PENDING' && (
+                          <>
+                            <button className="btn btn-ghost btn-sm" title="Duyệt" style={{ color: 'var(--color-success)' }}
+                              onClick={() => handleApprove(doc.id, doc.nameCode)}>
+                              <CheckCircle size={14} />
+                            </button>
+                            <button className="btn btn-ghost btn-sm" title="Từ chối" style={{ color: 'var(--color-danger)' }}
+                              onClick={() => handleReject(doc.id, doc.nameCode)}>
+                              <XCircle size={14} />
+                            </button>
+                          </>
+                        )}
+                        {canPublishDoc(doc) && (
+                          <button className="btn btn-ghost btn-sm" title="Xuất bản" style={{ color: 'var(--color-primary)' }}
+                            onClick={() => handlePublish(doc.id, doc.nameCode)}>
+                            <Send size={14} />
+                          </button>
+                        )}
+                        {['ADMIN', 'BIM_MANAGER'].includes(userRole) && ['APPROVED', 'PUBLISHED'].includes(doc.status) && (
+                          <button className="btn btn-ghost btn-sm" title="Lưu trữ" style={{ color: 'var(--status-archived)' }}
+                            onClick={() => handleArchive(doc.id, doc.nameCode)}>
+                            <Archive size={14} />
+                          </button>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          ) : (
+            <div style={{ background: 'transparent' }}>
+              {treeRoot.children.length === 0 ? (
+                <div style={{ textAlign: 'center', padding: '60px 24px', color: 'var(--text-muted)' }}>
+                  <FolderOpen size={48} style={{ opacity: 0.3, marginBottom: 12, display: 'inline-block' }} />
+                  <div style={{ fontSize: 14 }}>Không có thư mục hoặc tài liệu nào phù hợp</div>
+                </div>
+              ) : (
+                treeRoot.children.map(child => renderTreeNode(child))
+              )}
+            </div>
+          )}
         </div>
         <Footer />
       </div>

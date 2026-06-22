@@ -36,6 +36,23 @@ const ROLES = [
   { code: 'C', name: 'Civil' },
 ]
 
+const DISCIPLINE_TO_ROLE: Record<string, string> = {
+  'ARC': 'A',
+  'STR': 'S',
+  'MEP': 'M',
+  'ELE': 'M',
+  'PLB': 'M',
+  'FPR': 'M',
+  'CIV': 'C',
+}
+
+const ROLE_TO_DISCIPLINE: Record<string, string> = {
+  'A': 'ARC',
+  'S': 'STR',
+  'M': 'MEP',
+  'C': 'CIV',
+}
+
 interface Props {
   open: boolean
   onClose: () => void
@@ -185,6 +202,8 @@ export default function UploadDialog({ open, onClose, onUploaded }: Props) {
     if (!projectId) return
     if (role) localStorage.setItem(`cde_last_role_${projectId}`, role)
   }, [role, projectId])
+
+
 
   const handleOpenManager = (type: 'zone' | 'discipline' | 'level' | 'doctype' | 'role', title: string) => {
     setManagerType(type)
@@ -381,7 +400,14 @@ export default function UploadDialog({ open, onClose, onUploaded }: Props) {
                     <label className="form-label">Bộ môn</label>
                     <button type="button" onClick={() => handleOpenManager('discipline', 'Quản lý Bộ môn')} style={{ background: 'none', border: 'none', color: 'var(--color-primary)', fontSize: 11, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 3, padding: '2px 6px' }}>⚙️ Quản lý</button>
                   </div>
-                  <select className="form-select" value={discipline} onChange={e => setDiscipline(e.target.value)}>
+                  <select className="form-select" value={discipline} onChange={e => {
+                    const val = e.target.value
+                    setDiscipline(val)
+                    const mappedRole = DISCIPLINE_TO_ROLE[val]
+                    if (mappedRole && rolesList.some(r => r.code === mappedRole)) {
+                      setRole(mappedRole)
+                    }
+                  }}>
                     <option value="">-- Chọn bộ môn --</option>
                     {disciplinesList.map(d => <option key={d.code} value={d.code}>{d.code} - {d.name}</option>)}
                   </select>
@@ -414,7 +440,14 @@ export default function UploadDialog({ open, onClose, onUploaded }: Props) {
                     <label className="form-label">Vai trò</label>
                     <button type="button" onClick={() => handleOpenManager('role', 'Quản lý Vai trò')} style={{ background: 'none', border: 'none', color: 'var(--color-primary)', fontSize: 11, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 3, padding: '2px 6px' }}>⚙️ Quản lý</button>
                   </div>
-                  <select className="form-select" value={role} onChange={e => setRole(e.target.value)}>
+                  <select className="form-select" value={role} onChange={e => {
+                    const val = e.target.value
+                    setRole(val)
+                    const mappedDiscipline = ROLE_TO_DISCIPLINE[val]
+                    if (mappedDiscipline && disciplinesList.some(d => d.code === mappedDiscipline)) {
+                      setDiscipline(mappedDiscipline)
+                    }
+                  }}>
                     <option value="">-- Chọn vai trò --</option>
                     {rolesList.map(r => <option key={r.code} value={r.code}>{r.code} - {r.name}</option>)}
                   </select>

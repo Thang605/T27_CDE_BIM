@@ -12,6 +12,7 @@ import ClashPanel from '../components/ClashPanel'
 import SearchBar from '../components/SearchBar'
 import ModelComparePanel from '../components/ModelComparePanel'
 import CanvasMarkupOverlay, { type CanvasMarkupRef } from '../components/CanvasMarkupOverlay'
+import { findBestProjection } from '../utils/geo'
 
 interface FragmentDoc {
   id: string
@@ -85,21 +86,37 @@ export default function ViewerPage() {
     const latDegreeMeters = 111132
     const lonDegreeMeters = 111320 * Math.cos((lat * Math.PI) / 180)
 
-    // Calculate corrected WGS84 coordinates based on current offsets
-    const trueLat = lat + state.mapOffsetZ / latDegreeMeters
-    const trueLon = lon - state.mapOffsetX / lonDegreeMeters
-    const trueHeight = state.mapHeight
-
     // Check if the first loaded model is georeferenced
     const origins = Object.values(state.localOrigins)
     const hasOrigin = origins.length > 0
     const anchor = hasOrigin ? (origins[0] as any) : { x: 0, y: 0, z: 0 }
     const isGeoreferenced = hasOrigin && Math.abs(anchor.x) > 1000
 
-    // For georeferenced models, the offset is saved in mapEasting/mapNorthing to persist the visual offset.
-    // For local models, offsets are reset to 0 in database since coordinates are directly updated.
-    const dbOffsetX = isGeoreferenced ? state.mapOffsetX : 0
-    const dbOffsetZ = isGeoreferenced ? state.mapOffsetZ : 0
+    let trueLat = lat + state.mapOffsetZ / latDegreeMeters
+    let trueLon = lon - state.mapOffsetX / lonDegreeMeters
+    const trueHeight = state.mapHeight
+
+    if (isGeoreferenced) {
+      const localEasting = anchor.x
+      const localNorthing = -anchor.z
+      const proj = findBestProjection(lat, lon, localEasting, localNorthing)
+      
+      const dE = localEasting - proj.easting
+      const dN = localNorthing - proj.northing
+      
+      const dLat = dN / latDegreeMeters
+      const dLon = dE / lonDegreeMeters
+      
+      const modelBaseLat = lat + dLat
+      const modelBaseLon = lon + dLon
+      
+      trueLat = modelBaseLat + state.mapOffsetZ / latDegreeMeters
+      trueLon = modelBaseLon - state.mapOffsetX / lonDegreeMeters
+    }
+
+    // Always reset offsets in database to 0 since they are fully absorbed into trueLat/trueLon
+    const dbOffsetX = 0
+    const dbOffsetZ = 0
 
     try {
       setIssueToast('⏳ Đang lưu cấu hình định vị...')
@@ -115,19 +132,19 @@ export default function ViewerPage() {
       // Update local project details
       setProjectDetails(updatedProject)
 
-      if (!isGeoreferenced) {
-        // Reset offsets in state for local projects
-        actions.setMapOffset(0, 0)
-      }
+      // Always reset offsets in state to 0
+      actions.setMapOffset(0, 0)
 
       // Update localStorage saved settings to reflect the new state
       const savedSettingsJson = localStorage.getItem(`basemap_settings_${activeProjectId}`)
       if (savedSettingsJson) {
         try {
           const settings = JSON.parse(savedSettingsJson)
-          settings.mapOffsetX = dbOffsetX
-          settings.mapOffsetZ = dbOffsetZ
+          settings.mapOffsetX = 0
+          settings.mapOffsetZ = 0
           settings.mapHeight = trueHeight
+          settings.latitude = trueLat
+          settings.longitude = trueLon
           localStorage.setItem(`basemap_settings_${activeProjectId}`, JSON.stringify(settings))
         } catch (e) {}
       }
@@ -190,9 +207,24 @@ export default function ViewerPage() {
               actions.setMapHeight(height)
               
               if (settings.mapZoom !== undefined) actions.setMapZoom(settings.mapZoom)
-              if (settings.mapOffsetX !== undefined && settings.mapOffsetZ !== undefined) {
-                actions.setMapOffset(settings.mapOffsetX, settings.mapOffsetZ)
+              
+              // Validate that the project coordinates match the cached ones to avoid loading stale offsets from old runs
+              let finalOffsetX = data.mapEasting !== null && data.mapEasting !== undefined ? data.mapEasting : 0
+              let finalOffsetZ = data.mapNorthing !== null && data.mapNorthing !== undefined ? data.mapNorthing : 0
+              
+              const isCoordMatching = settings.latitude !== undefined && settings.longitude !== undefined &&
+                Math.abs(settings.latitude - data.latitude) < 0.000001 &&
+                Math.abs(settings.longitude - data.longitude) < 0.000001;
+
+              if (isCoordMatching && settings.mapOffsetX !== undefined && settings.mapOffsetZ !== undefined) {
+                finalOffsetX = settings.mapOffsetX
+                finalOffsetZ = settings.mapOffsetZ
+                console.log(`🌐 Cache coordinates matched DB. Using cached offsets: ${finalOffsetX}, ${finalOffsetZ}`)
+              } else {
+                console.log(`🌐 Cache coordinates mismatched or missing. DB coords: (${data.latitude}, ${data.longitude}), Cache coords: (${settings.latitude}, ${settings.longitude}). Resetting offsets to DB defaults: (${finalOffsetX}, ${finalOffsetZ})`)
               }
+              actions.setMapOffset(finalOffsetX, finalOffsetZ)
+              
               if (settings.mapScale !== undefined) actions.setMapScale(settings.mapScale)
               
               if (settings.mapVisible && data.latitude && data.longitude) {
@@ -237,6 +269,8 @@ export default function ViewerPage() {
       mapOffsetX: state.mapOffsetX,
       mapOffsetZ: state.mapOffsetZ,
       mapScale: state.mapScale,
+      latitude: projectDetails.latitude,
+      longitude: projectDetails.longitude,
     }
 
     localStorage.setItem(`basemap_settings_${activeProjectId}`, JSON.stringify(settings))
@@ -470,9 +504,31 @@ export default function ViewerPage() {
         await actions.loadIfcFile(file)
       } catch (err: any) {
         console.error('Failed to load IFC from server:', err)
+        return
       }
     }
-  }, [actions])
+
+    // Load properties for the newly loaded model
+    try {
+      const token = localStorage.getItem('accessToken')
+      const propsRes = await fetch(`/api/fragments/${doc.nameCode}/properties`, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      })
+      if (propsRes.ok) {
+        const propsData = await propsRes.json()
+        setIfcProps(prev => {
+          const prevMap = new Map(prev.map(p => [p.expressID, p]))
+          for (const p of propsData) {
+            prevMap.set(p.expressID, p)
+          }
+          return Array.from(prevMap.values())
+        })
+        console.log(`[Viewer] Successfully loaded ${propsData.length} properties dynamically for ${doc.nameCode}`)
+      }
+    } catch (err) {
+      console.warn(`[Viewer] Could not load properties dynamically for ${doc.nameCode}:`, err)
+    }
+  }, [actions, setIfcProps])
 
   // Load all available models sequentially
   const handleLoadAll = useCallback(async () => {
@@ -536,23 +592,41 @@ export default function ViewerPage() {
 
   // Manual issue creation button
   const handleCreateIssue = useCallback(async () => {
-    const screenshot = await getMergedScreenshot()
     const camPos = actions.getCameraPosition()
+    if (camPos) {
+      let offset = { x: 0, y: 0, z: 0 }
+      const origins = Object.values(state.localOrigins)
+      if (origins.length > 0) offset = origins[0]
+      const threeTx = camPos.tx - offset.x
+      const threeTy = camPos.tz - offset.y
+      const threeTz = -camPos.ty - offset.z
+      actions.showMarker(threeTx, threeTy, threeTz)
+    }
+    const screenshot = await getMergedScreenshot()
     setIssueScreenshot(screenshot)
     setIssueCameraPos(camPos)
     setShowIssueDialog(true)
-  }, [actions, getMergedScreenshot])
+  }, [actions, state.localOrigins, getMergedScreenshot])
 
   // Handle double-click on canvas → create issue
-  const handleCanvasDoubleClick = useCallback(async () => {
+  const handleCanvasDoubleClick = useCallback(async (e: React.MouseEvent) => {
     if (state.loadedModels.length === 0) return
     if (state.navigationMode === 'FirstPerson') return
+    const camPos = actions.getCameraPosition(e.clientX, e.clientY)
+    if (camPos) {
+      let offset = { x: 0, y: 0, z: 0 }
+      const origins = Object.values(state.localOrigins)
+      if (origins.length > 0) offset = origins[0]
+      const threeTx = camPos.tx - offset.x
+      const threeTy = camPos.tz - offset.y
+      const threeTz = -camPos.ty - offset.z
+      actions.showMarker(threeTx, threeTy, threeTz)
+    }
     const screenshot = await getMergedScreenshot()
-    const camPos = actions.getCameraPosition()
     setIssueScreenshot(screenshot)
     setIssueCameraPos(camPos)
     setShowIssueDialog(true)
-  }, [actions, state.loadedModels, state.navigationMode, getMergedScreenshot])
+  }, [actions, state.loadedModels, state.navigationMode, state.localOrigins, getMergedScreenshot])
 
   const handleToolClick = useCallback((toolId: string) => {
     if (!['clear-drawings', 'undo-drawing', 'reset', 'fit', 'screenshot'].includes(toolId)) {
@@ -1492,13 +1566,17 @@ export default function ViewerPage() {
       {/* Issue Creation Dialog */}
       <ViewerIssueDialog
         open={showIssueDialog}
-        onClose={() => setShowIssueDialog(false)}
+        onClose={() => {
+          setShowIssueDialog(false)
+          actions.clearMarker()
+        }}
         screenshot={issueScreenshot}
         cameraPosition={issueCameraPos}
         documentId={activeDocumentId}
         onCreated={() => {
           setIssueToast('✅ Issue đã tạo thành công với screenshot + camera position!')
           setTimeout(() => setIssueToast(null), 4000)
+          actions.clearMarker()
         }}
       />
 

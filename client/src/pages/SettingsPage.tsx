@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useLocation } from 'react-router-dom'
-import { Settings, Users, Database, Shield, Globe, Server, Check, Trash2, UserPlus, ScrollText, Building, Plus, X, Edit2 } from 'lucide-react'
+import { Settings, Users, Database, Shield, Globe, Server, Check, Trash2, UserPlus, ScrollText, Building, Plus, X, Edit2, User } from 'lucide-react'
 import { projectsApi, auditApi, companiesApi, usersApi } from '../services/api'
 import Footer from '../components/Footer'
 
@@ -23,7 +23,7 @@ interface UserInfo {
 
 export default function SettingsPage() {
   const location = useLocation()
-  const [activeTab, setActiveTab] = useState<'general' | 'companies' | 'users' | 'system' | 'audit'>(location.state?.tab || 'general')
+  const [activeTab, setActiveTab] = useState<'general' | 'companies' | 'users' | 'system' | 'audit' | 'profile'>(location.state?.tab || 'profile')
   const [projects, setProjects] = useState<any[]>([])
   const [projectCompanies, setProjectCompanies] = useState<any[]>([])
   const [projectMembers, setProjectMembers] = useState<any[]>([])
@@ -40,6 +40,37 @@ export default function SettingsPage() {
   const activeProjectId = localStorage.getItem('activeProjectId')
   const currentUser = JSON.parse(localStorage.getItem('user') || '{}')
   const isAdmin = currentUser.role === 'ADMIN'
+
+  const [profileForm, setProfileForm] = useState({ oldPassword: '', newPassword: '', confirmPassword: '' })
+  const [profileToast, setProfileToast] = useState<{ type: 'success' | 'error'; message: string } | null>(null)
+  const [isChangingPassword, setIsChangingPassword] = useState(false)
+
+  const handleChangePassword = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (profileForm.newPassword.length < 6) {
+      setProfileToast({ type: 'error', message: 'Mật khẩu mới phải có tối thiểu 6 ký tự' });
+      return;
+    }
+    if (profileForm.newPassword !== profileForm.confirmPassword) {
+      setProfileToast({ type: 'error', message: 'Xác nhận mật khẩu mới không khớp' });
+      return;
+    }
+
+    try {
+      setIsChangingPassword(true);
+      const res = await usersApi.changePassword({
+        oldPassword: profileForm.oldPassword,
+        newPassword: profileForm.newPassword,
+      });
+      setProfileToast({ type: 'success', message: res.message || 'Đổi mật khẩu thành công' });
+      setProfileForm({ oldPassword: '', newPassword: '', confirmPassword: '' });
+    } catch (err: any) {
+      setProfileToast({ type: 'error', message: err.message });
+    } finally {
+      setIsChangingPassword(false);
+      setTimeout(() => setProfileToast(null), 4000);
+    }
+  }
   const [sysInfo, setSysInfo] = useState<SystemInfo>({
     dbStatus: 'disconnected', serverUrl: 'http://localhost:3001',
     wasmStatus: 'ready', version: '1.0.0-beta',
@@ -140,6 +171,7 @@ export default function SettingsPage() {
   }
 
   const baseTabs = [
+    { key: 'profile' as const, label: 'Cá nhân', icon: User },
     { key: 'general' as const, label: 'Dự án', icon: Globe },
     { key: 'companies' as const, label: 'Đối tác', icon: Building },
   ]
@@ -178,6 +210,113 @@ export default function SettingsPage() {
             </button>
           ))}
         </div>
+
+        {activeTab === 'profile' && (
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20 }}>
+            <div className="card">
+              <div className="card-header">
+                <h3>
+                  <User size={16} style={{ marginRight: 8, verticalAlign: 'middle' }} />
+                  Thông tin cá nhân
+                </h3>
+              </div>
+              <div className="card-body" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+                <div>
+                  <label className="form-label" style={{ fontWeight: 600, color: 'var(--text-secondary)' }}>Họ và tên</label>
+                  <div style={{ fontSize: 16, fontWeight: 700, padding: '8px 12px', background: 'var(--background-secondary)', borderRadius: 6, border: '1px solid var(--border-primary)' }}>
+                    {currentUser.name || 'N/A'}
+                  </div>
+                </div>
+                <div>
+                  <label className="form-label" style={{ fontWeight: 600, color: 'var(--text-secondary)' }}>Email</label>
+                  <div style={{ fontSize: 14, padding: '8px 12px', background: 'var(--background-secondary)', borderRadius: 6, border: '1px solid var(--border-primary)' }}>
+                    {currentUser.email || 'N/A'}
+                  </div>
+                </div>
+                <div>
+                  <label className="form-label" style={{ fontWeight: 600, color: 'var(--text-secondary)' }}>Vai trò hệ thống</label>
+                  <div style={{ fontSize: 13, padding: '8px 12px', background: 'var(--background-secondary)', borderRadius: 6, border: '1px solid var(--border-primary)' }}>
+                    <span style={{
+                      display: 'inline-block',
+                      padding: '4px 8px',
+                      borderRadius: 4,
+                      fontSize: 12,
+                      fontWeight: 600,
+                      background: `${ROLE_MAP[currentUser.role]?.color || '#666'}20`,
+                      color: ROLE_MAP[currentUser.role]?.color || '#666'
+                    }}>
+                      {ROLE_MAP[currentUser.role]?.label || currentUser.role || 'N/A'}
+                    </span>
+                  </div>
+                </div>
+                <div>
+                  <label className="form-label" style={{ fontWeight: 600, color: 'var(--text-secondary)' }}>Đơn vị công tác</label>
+                  <div style={{ fontSize: 14, padding: '8px 12px', background: 'var(--background-secondary)', borderRadius: 6, border: '1px solid var(--border-primary)' }}>
+                    {allCompanies.find(c => c.id === currentUser.companyId)?.name || 'Chưa phân bổ / Hệ thống'}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="card">
+              <div className="card-header">
+                <h3>💡 Đổi mật khẩu</h3>
+              </div>
+              <form onSubmit={handleChangePassword} className="card-body" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+                {profileToast && (
+                  <div style={{
+                    padding: 12,
+                    borderRadius: 6,
+                    fontSize: 13,
+                    background: profileToast.type === 'success' ? '#d1fae5' : '#fee2e2',
+                    color: profileToast.type === 'success' ? '#065f46' : '#991b1b',
+                    border: `1px solid ${profileToast.type === 'success' ? '#10b981' : '#f87171'}`
+                  }}>
+                    {profileToast.message}
+                  </div>
+                )}
+                <div>
+                  <label className="form-label">Mật khẩu hiện tại *</label>
+                  <input
+                    type="password"
+                    required
+                    placeholder="Nhập mật khẩu hiện tại"
+                    className="form-input"
+                    value={profileForm.oldPassword}
+                    onChange={e => setProfileForm({ ...profileForm, oldPassword: e.target.value })}
+                  />
+                </div>
+                <div>
+                  <label className="form-label">Mật khẩu mới *</label>
+                  <input
+                    type="password"
+                    required
+                    placeholder="Mật khẩu mới (tối thiểu 6 ký tự)"
+                    className="form-input"
+                    value={profileForm.newPassword}
+                    onChange={e => setProfileForm({ ...profileForm, newPassword: e.target.value })}
+                  />
+                </div>
+                <div>
+                  <label className="form-label">Xác nhận mật khẩu mới *</label>
+                  <input
+                    type="password"
+                    required
+                    placeholder="Nhập lại mật khẩu mới"
+                    className="form-input"
+                    value={profileForm.confirmPassword}
+                    onChange={e => setProfileForm({ ...profileForm, confirmPassword: e.target.value })}
+                  />
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 8 }}>
+                  <button type="submit" disabled={isChangingPassword} className="btn btn-primary" style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                    {isChangingPassword ? 'Đang cập nhật...' : 'Cập nhật mật khẩu'}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
 
         {activeTab === 'general' && (
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20 }}>

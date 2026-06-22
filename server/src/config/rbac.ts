@@ -31,9 +31,9 @@ export const PERMISSIONS = {
 
   // Issues
   'issue:read':       ['VIEWER', 'ENGINEER', 'BIM_MANAGER', 'ADMIN'] as UserRole[],
-  'issue:create':     ['ENGINEER', 'BIM_MANAGER', 'ADMIN'] as UserRole[],
+  'issue:create':     ['VIEWER', 'ENGINEER', 'BIM_MANAGER', 'ADMIN'] as UserRole[],
   'issue:edit':       ['ENGINEER', 'BIM_MANAGER', 'ADMIN'] as UserRole[],
-  'issue:comment':    ['ENGINEER', 'BIM_MANAGER', 'ADMIN'] as UserRole[],
+  'issue:comment':    ['VIEWER', 'ENGINEER', 'BIM_MANAGER', 'ADMIN'] as UserRole[],
   'issue:close':      ['BIM_MANAGER', 'ADMIN'] as UserRole[],
 
   // Viewer

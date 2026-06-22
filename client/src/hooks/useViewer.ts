@@ -34,7 +34,7 @@ export interface ViewerActions {
   toggleClipping: (axis: 'x' | 'y' | 'z') => void;
   zoomToFit: () => void;
   setBackgroundColor: (color: string) => void;
-  getCameraPosition: () => { x: number; y: number; z: number; tx: number; ty: number; tz: number } | null;
+  getCameraPosition: (clientX?: number, clientY?: number) => { x: number; y: number; z: number; tx: number; ty: number; tz: number } | null;
   setCameraPosition: (pos: { x: number; y: number; z: number; tx: number; ty: number; tz: number }) => void;
   takeScreenshot: () => string | null;
   dispose: () => void;
@@ -47,6 +47,8 @@ export interface ViewerActions {
   unloadModel: (name: string) => Promise<void>;
   zoomToModel: (name: string) => void;
   zoomToSelected: () => void;
+  showMarker: (threeX: number, threeY: number, threeZ: number) => void;
+  clearMarker: () => void;
   // Map actions
   toggleMap: (visible: boolean, lat?: number, lon?: number) => void;
   setMapStyle: (style: 'satellite' | 'light' | 'dark' | 'osm') => void;
@@ -60,6 +62,8 @@ export function useViewer(containerRef: React.RefObject<HTMLDivElement | null>) 
   const componentsRef = useRef<OBC.Components | null>(null);
   const worldRef = useRef<any>(null);
   const mapGroupRef = useRef<THREE.Group | null>(null);
+  const markerRef = useRef<THREE.Mesh | null>(null);
+  const lastPickedPointRef = useRef<THREE.Vector3 | null>(null);
   const [state, setState] = useState<ViewerState>({
     isReady: false,
     isLoading: false,
@@ -542,6 +546,7 @@ export function useViewer(containerRef: React.RefObject<HTMLDivElement | null>) 
 
             // Position info
             if (hit.point) {
+              lastPickedPointRef.current = hit.point.clone();
               // Try to find if we have a local origin offset to show real VN-2000 coordinates
               let offset = { x: 0, y: 0, z: 0 };
               // We usually only load one main model. If there's an origin, use the first one available
@@ -614,6 +619,7 @@ export function useViewer(containerRef: React.RefObject<HTMLDivElement | null>) 
             console.log('🎯 Selected element:', props);
           } else {
             // Click on empty space - deselect
+            lastPickedPointRef.current = null;
             if (active) {
               selectElementRef.current(null);
             }
@@ -1094,11 +1100,78 @@ export function useViewer(containerRef: React.RefObject<HTMLDivElement | null>) 
     worldRef.current.scene.three.background = new THREE.Color(color);
   }, []);
 
+  // Show visual marker in 3D scene
+  const showMarker = useCallback((threeX: number, threeY: number, threeZ: number) => {
+    if (!worldRef.current) return;
+    const scene = worldRef.current.scene.three as THREE.Scene;
+
+    // Clear old marker if exists
+    if (markerRef.current) {
+      scene.remove(markerRef.current);
+      markerRef.current.geometry.dispose();
+      if (Array.isArray(markerRef.current.material)) {
+        markerRef.current.material.forEach(m => m.dispose());
+      } else {
+        markerRef.current.material.dispose();
+      }
+      markerRef.current = null;
+    }
+
+    // Create a 3D sphere marker
+    const geometry = new THREE.SphereGeometry(0.4, 16, 16);
+    const material = new THREE.MeshBasicMaterial({
+      color: 0xef4444, // Red color
+      depthTest: false,
+      depthWrite: false,
+      transparent: true,
+      opacity: 0.9
+    });
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.position.set(threeX, threeY, threeZ);
+    mesh.renderOrder = 99999;
+    scene.add(mesh);
+    markerRef.current = mesh;
+  }, []);
+
+  // Clear visual marker from 3D scene
+  const clearMarker = useCallback(() => {
+    if (!worldRef.current || !markerRef.current) return;
+    const scene = worldRef.current.scene.three as THREE.Scene;
+    scene.remove(markerRef.current);
+    markerRef.current.geometry.dispose();
+    if (Array.isArray(markerRef.current.material)) {
+      markerRef.current.material.forEach(m => m.dispose());
+    } else {
+      markerRef.current.material.dispose();
+    }
+    markerRef.current = null;
+  }, []);
+
   // Get camera position for BCF
-  const getCameraPosition = useCallback(() => {
+  const getCameraPosition = useCallback((clientX?: number, clientY?: number) => {
     if (!worldRef.current) return null;
     const camera = worldRef.current.camera.three as THREE.PerspectiveCamera;
-    const target = worldRef.current.camera.controls.getTarget(new THREE.Vector3());
+    
+    // Default target
+    let target = worldRef.current.camera.controls.getTarget(new THREE.Vector3());
+
+    // If clientX and clientY are provided, do a raycast to find the exact clicked point
+    if (clientX !== undefined && clientY !== undefined && containerRef.current) {
+      const rect = containerRef.current.getBoundingClientRect();
+      const mouse = new THREE.Vector2(
+        ((clientX - rect.left) / rect.width) * 2 - 1,
+        -((clientY - rect.top) / rect.height) * 2 + 1
+      );
+      const raycaster = new THREE.Raycaster();
+      raycaster.setFromCamera(mouse, camera);
+      const intersects = raycaster.intersectObjects(worldRef.current.scene.three.children, true);
+      if (intersects.length > 0) {
+        target = intersects[0].point;
+      }
+    } else if (lastPickedPointRef.current) {
+      // Use the last picked point if available
+      target = lastPickedPointRef.current;
+    }
 
     let offset = { x: 0, y: 0, z: 0 };
     const origins = Object.values(state.localOrigins);
@@ -1134,7 +1207,10 @@ export function useViewer(containerRef: React.RefObject<HTMLDivElement | null>) 
       threeTx, threeTy, threeTz,
       true
     );
-  }, [state.localOrigins]);
+
+    // Render visual marker at the target coordinate on the object
+    showMarker(threeTx, threeTy, threeTz);
+  }, [state.localOrigins, showMarker]);
 
   // Take screenshot
   const takeScreenshot = useCallback(() => {
@@ -1160,12 +1236,20 @@ export function useViewer(containerRef: React.RefObject<HTMLDivElement | null>) 
       if (modelObj) {
         const origin = state.localOrigins[name];
         if (origin) {
-          const dx = origin.x - anchorOrigin.x;
-          const dy = origin.y - anchorOrigin.y;
-          const dz = origin.z - anchorOrigin.z;
+          const isModelGeoreferenced = Math.abs(origin.x) > 1000;
+          const isAnchorGeoreferenced = Math.abs(anchorOrigin.x) > 1000;
           
-          modelObj.position.set(dx, dy, dz);
-          console.log(`🌐 Aligned model "${name}" position to relative offset: (${dx.toFixed(3)}, ${dy.toFixed(3)}, ${dz.toFixed(3)})`);
+          if (isModelGeoreferenced === isAnchorGeoreferenced) {
+            const dx = origin.x - anchorOrigin.x;
+            const dy = origin.y - anchorOrigin.y;
+            const dz = origin.z - anchorOrigin.z;
+            
+            modelObj.position.set(dx, dy, dz);
+            console.log(`🌐 Aligned model "${name}" position to relative offset: (${dx.toFixed(3)}, ${dy.toFixed(3)}, ${dz.toFixed(3)})`);
+          } else {
+            modelObj.position.set(0, 0, 0);
+            console.log(`🌐 Skip relative alignment for "${name}" (mismatched georeferencing status)`);
+          }
         } else {
           modelObj.position.set(0, 0, 0);
         }
@@ -1692,6 +1776,7 @@ export function useViewer(containerRef: React.RefObject<HTMLDivElement | null>) 
     setNavigationMode, toggleProjection, alignCamera,
     setModelVisibility, setElementsVisibility, selectElement, unloadModel,
     zoomToModel, zoomToSelected,
+    showMarker, clearMarker,
     toggleMap, setMapStyle, setMapHeight, setMapZoom, setMapOffset, setMapScale
   };
 

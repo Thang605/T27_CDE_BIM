@@ -263,6 +263,7 @@ documentRouter.get('/', async (req: AuthRequest, res) => {
           fileSize: true,
           mimeType: true,
           filePath: true,
+          relativePath: true,
           uploaderId: true,
           description: true,
           isFragReady: true,
@@ -408,7 +409,7 @@ documentRouter.post('/', requirePermission('document:upload') as any, async (req
 // POST /api/documents/upload - Upload with actual file
 documentRouter.post('/upload', requirePermission('document:upload') as any, upload.single('file'), async (req: AuthRequest, res) => {
   try {
-    const { projectId, nameCode, discipline, level, docType } = req.body;
+    const { projectId, nameCode, discipline, level, docType, relativePath } = req.body;
     const file = req.file;
 
     if (!file) {
@@ -539,6 +540,7 @@ documentRouter.post('/upload', requirePermission('document:upload') as any, uplo
         mimeType,
         filePath: newPath,
         fileData,
+        relativePath: relativePath || null,
         uploaderId: req.user!.userId,
         revision: 'P01.01',
         status: 'WIP',

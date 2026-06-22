@@ -90,6 +90,8 @@ export const usersApi = {
     request<any>(`/users/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
   delete: (id: string) =>
     request<any>(`/users/${id}`, { method: 'DELETE' }),
+  changePassword: (data: any) =>
+    request<{ message: string }>('/users/change-password', { method: 'POST', body: JSON.stringify(data) }),
 };
 
 // Documents

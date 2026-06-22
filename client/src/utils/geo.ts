@@ -8,9 +8,60 @@ export interface ProjectedCoords {
 }
 
 /**
+ * Transforms WGS84 coordinates to VN-2000 geodetic coordinates using the Bursa-Wolf 7-parameter model
+ */
+export function wgs84ToVN2000Geodetic(lat: number, lon: number, height: number = 0): { lat: number; lon: number } {
+  const a = 6378137.0;
+  const f = 1 / 298.257223563;
+  const b = a * (1 - f);
+  const e2 = (a * a - b * b) / (a * a);
+  const ep2 = (a * a - b * b) / (b * b);
+
+  const phi = (lat * Math.PI) / 180;
+  const lambda = (lon * Math.PI) / 180;
+
+  const N = a / Math.sqrt(1 - e2 * Math.sin(phi) * Math.sin(phi));
+  const X = (N + height) * Math.cos(phi) * Math.cos(lambda);
+  const Y = (N + height) * Math.cos(phi) * Math.sin(lambda);
+  const Z = (N * (1 - e2) + height) * Math.sin(phi);
+
+  // Bursa-Wolf 7 parameters from WGS84 to VN-2000 
+  // (Inverted from standard towgs84 parameters which are VN-2000 -> WGS84)
+  const dx = 191.90441429;
+  const dy = 39.30318279;
+  const dz = 111.45032835;
+  const wx = (-0.00928836 * Math.PI) / (180 * 3600); // to radians
+  const wy = (0.01975479 * Math.PI) / (180 * 3600);
+  const wz = (-0.00427372 * Math.PI) / (180 * 3600);
+  const scale = -0.252906278e-6;
+
+  // Apply transformation
+  const X_vn = X + dx + scale * X - wz * Y + wy * Z;
+  const Y_vn = Y + dy + scale * Y + wz * X - wx * Z;
+  const Z_vn = Z + dz + scale * Z - wy * X + wx * Y;
+
+  // Convert back to geodetic
+  const p = Math.sqrt(X_vn * X_vn + Y_vn * Y_vn);
+  const theta = Math.atan2(Z_vn * a, p * b);
+  const lat_vn =
+    Math.atan2(
+      Z_vn + ep2 * b * Math.pow(Math.sin(theta), 3),
+      p - e2 * a * Math.pow(Math.cos(theta), 3)
+    ) *
+    (180 / Math.PI);
+  const lon_vn = Math.atan2(Y_vn, X_vn) * (180 / Math.PI);
+
+  return { lat: lat_vn, lon: lon_vn };
+}
+
+/**
  * Projects WGS84 Latitude and Longitude to VN-2000 (Transverse Mercator)
  */
 export function projectVN2000(lat: number, lon: number, centralMeridianDeg: number, scaleFactor: number): ProjectedCoords {
+  // 1. Transform WGS84 to VN-2000 ellipsoid geodetic
+  const vn2000Geodetic = wgs84ToVN2000Geodetic(lat, lon);
+
+  // 2. Project using Transverse Mercator
   const lambda0 = (centralMeridianDeg * Math.PI) / 180;
 
   const a = 6378137.0; // WGS84 / VN-2000 semi-major axis
@@ -20,8 +71,8 @@ export function projectVN2000(lat: number, lon: number, centralMeridianDeg: numb
   const ep2 = (a * a - b * b) / (b * b);
   const k0 = scaleFactor;
 
-  const phi = (lat * Math.PI) / 180;
-  const lambda = (lon * Math.PI) / 180;
+  const phi = (vn2000Geodetic.lat * Math.PI) / 180;
+  const lambda = (vn2000Geodetic.lon * Math.PI) / 180;
 
   const nu = a / Math.sqrt(1 - e2 * Math.sin(phi) * Math.sin(phi));
   const A = (lambda - lambda0) * Math.cos(phi);
@@ -72,7 +123,7 @@ export function findBestProjection(
     102.0, 102.5, 103.0, 103.5, 104.0, 104.5, 104.75, 105.0, 105.5, 106.0,
     106.5, 107.0, 107.5, 107.75, 108.0, 108.25, 108.5, 109.0, 109.5, 110.0, 111.0
   ];
-  const scales = [0.9999, 0.9996, 1.0];
+  const scales = [0.9999, 0.9996];
 
   let bestM = 108.25;
   let bestS = 0.9999;

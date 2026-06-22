@@ -214,6 +214,44 @@ router.get('/:name/metadata', async (req, res) => {
 });
 
 /**
+ * GET /api/fragments/:name/properties
+ * Serve properties (.json) for a fragment, with auto-regeneration fallback
+ */
+router.get('/:name/properties', async (req, res) => {
+  const name = req.params.name as string;
+  const FRAGMENTS_DIR = process.env.VERCEL
+    ? '/tmp/fragments'
+    : path.resolve(process.cwd(), 'fragments');
+  const propertiesPath = path.join(FRAGMENTS_DIR, `${name}_properties.json`);
+
+  try {
+    try {
+      await fs.access(propertiesPath);
+    } catch {
+      console.log(`[Fragment API] Properties JSON missing for ${name}. Checking database/Drive...`);
+      const doc = await prisma.document.findFirst({ where: { nameCode: name } });
+      
+      console.log(`[Fragment API] Regenerating properties for ${name} from DB...`);
+      if (!doc || !doc.fileData) {
+        throw new Error('Original document or file data not found in database to extract properties');
+      }
+      const TEMP_DIR = process.env.VERCEL ? '/tmp/uploads/temp' : path.resolve(process.cwd(), 'uploads/temp');
+      await fs.mkdir(TEMP_DIR, { recursive: true });
+      const tempIfcPath = path.join(TEMP_DIR, `${name}.ifc`);
+      await fs.writeFile(tempIfcPath, Buffer.from(doc.fileData));
+      await fragmentService.convertIfc(tempIfcPath, name);
+      await fs.unlink(tempIfcPath).catch(() => {});
+    }
+
+    const data = await fs.readFile(propertiesPath, 'utf-8');
+    res.json(JSON.parse(data));
+  } catch (err: any) {
+    console.error(`[Fragment API] Properties error for ${name}:`, err.message);
+    res.status(404).json({ error: 'Properties not found' });
+  }
+});
+
+/**
  * GET /api/fragments/:name
  * Serve a .glb file for the viewer, with auto-regeneration fallback
  */

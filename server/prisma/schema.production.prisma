@@ -209,6 +209,7 @@ model Document {
   mimeType      String?        @map("mime_type")
   filePath      String?        @map("file_path")     // Local disk path
   fileData      Bytes?         @map("file_data")     // Database backup for serverless environments
+  relativePath  String?        @map("relative_path")
   
   // Metadata
   uploaderId    String         @map("uploader_id")

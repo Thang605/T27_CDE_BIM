@@ -185,8 +185,10 @@ export const fragmentService = {
     const batcher = new GeometryBatcher();
     let filteredCount = 0;
     const extractedGeoms = new Map<number, { verts: Float32Array, indices: Uint32Array }>();
+    const uniqueExpressIDs = new Set<number>();
 
     ifcAPI.StreamAllMeshes(modelID, (mesh: any) => {
+      uniqueExpressIDs.add(mesh.expressID);
       for (let i = 0; i < mesh.geometries.size(); i++) {
         const pg = mesh.geometries.get(i);
         
@@ -228,6 +230,53 @@ export const fragmentService = {
         batcher.add(pos, norm, indices, pg.color.x, pg.color.y, pg.color.z, pg.color.w, mesh.expressID);
       }
     });
+
+    console.log(`[Fragment] Extracting properties for ${uniqueExpressIDs.size} unique elements...`);
+    const propertiesList: any[] = [];
+    for (const expressID of uniqueExpressIDs) {
+      try {
+        const line = ifcAPI.GetLine(modelID, expressID);
+        const typeCode = line.type;
+        const typeName = ifcAPI.GetNameFromTypeCode(typeCode) || "Unknown";
+        
+        const name = line.Name ? line.Name.value : "";
+        const objectType = line.ObjectType ? line.ObjectType.value : "";
+        const description = line.Description ? line.Description.value : "";
+        
+        const psetsRaw = await ifcAPI.properties.getPropertySets(modelID, expressID, true);
+        const psets = (psetsRaw || []).map((pset: any) => {
+          return {
+            name: pset.Name ? pset.Name.value : "",
+            properties: (pset.HasProperties || []).map((prop: any) => {
+              let val = null;
+              if (prop.NominalValue) {
+                if (typeof prop.NominalValue === 'object') {
+                  val = prop.NominalValue.value !== undefined ? prop.NominalValue.value : prop.NominalValue._internalValue;
+                } else {
+                  val = prop.NominalValue;
+                }
+              }
+              return {
+                name: prop.Name ? prop.Name.value : "",
+                value: val
+              };
+            })
+          };
+        });
+        
+        propertiesList.push({
+          expressID,
+          type: typeName,
+          name,
+          objectType,
+          description,
+          psets
+        });
+      } catch (err: any) {
+        console.warn(`[Fragment] Failed to extract properties for ID ${expressID}:`, err.message);
+      }
+    }
+
     ifcAPI.CloseModel(modelID);
 
     console.log(`[Fragment] ${batcher.totalVertices.toLocaleString()} vertices → ${batcher.batchCount} meshes. Filtered ${filteredCount} outlier objects.`);
@@ -235,25 +284,6 @@ export const fragmentService = {
 
     // Draco compression disabled to prevent render quality degradation (quantization snapping)
     let finalGlb: Buffer = rawGlb;
-    /*
-    try {
-      const gltfPipeline = await import('gltf-pipeline');
-      const processGlb = (gltfPipeline as any).processGlb || (gltfPipeline as any).default?.processGlb;
-      if (!processGlb) throw new Error('processGlb not found');
-      const result = await processGlb(rawGlb, {
-        dracoOptions: {
-          compressionLevel: 1,
-          quantizePositionBits: 24,        // Max precision — critical for VN-2000 coords
-          quantizeNormalBits: 14,
-        },
-      });
-      finalGlb = Buffer.from(result.glb);
-      console.log(`[Fragment] Draco: ${(rawGlb.length/1048576).toFixed(1)}MB → ${(finalGlb.length/1048576).toFixed(1)}MB`);
-    } catch (e: any) {
-      console.warn(`[Fragment] Draco skipped: ${e.message}`);
-      finalGlb = rawGlb;
-    }
-    */
 
     const glbPath = path.join(FRAGMENTS_DIR, `${outputName}.glb`);
     await fs.writeFile(glbPath, finalGlb);
@@ -266,6 +296,8 @@ export const fragmentService = {
       reduction: `${reduction}%`, converted: new Date().toISOString(), format: 'glb', draco: false,
       localOrigin: { x: localOrigin.x, y: localOrigin.y, z: localOrigin.z }
     }, null, 2));
+
+    await fs.writeFile(path.join(FRAGMENTS_DIR, `${outputName}_properties.json`), JSON.stringify(propertiesList, null, 2));
 
     console.log(`[Fragment] ✅ ${(ifcSize/1048576).toFixed(1)}MB → ${(glbSize/1048576).toFixed(1)}MB GLB (${reduction}%) in ${(duration/1000).toFixed(1)}s`);
     return { fragPath: glbPath, jsonPath: path.join(FRAGMENTS_DIR, `${outputName}.json`), sizeReduction: `${reduction}%`, durationMs: duration, localOrigin: {x: localOrigin.x, y: localOrigin.y, z: localOrigin.z} };

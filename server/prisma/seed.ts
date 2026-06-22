@@ -49,7 +49,7 @@ async function main() {
   console.log('✅ Company created:', subContractorCompany.name);
 
   // Create users
-  const passwordHash = await bcrypt.hash('password123', 12);
+  const passwordHash = await bcrypt.hash('Abc@1234', 12);
 
   const admin = await prisma.user.create({
     data: {
@@ -266,7 +266,7 @@ async function main() {
   console.log('✅ Issues created:', issues.length);
 
   console.log('\n🎉 Seed completed successfully!');
-  console.log('📧 Demo accounts (password: password123):');
+  console.log('📧 Demo accounts (password: Abc@1234):');
   console.log('   admin@abc-design.vn (ADMIN - Consultant)');
   console.log('   bim@abc-design.vn (BIM_MANAGER - Consultant)');
   console.log('   arc@abc-design.vn (ENGINEER - Consultant Arc)');

@@ -27,6 +27,7 @@ export default function ViewerIssueDialog({ open, onClose, screenshot, cameraPos
   const [priority, setPriority] = useState('MEDIUM')
   const [submitting, setSubmitting] = useState(false)
   const [result, setResult] = useState<'success' | 'error' | null>(null)
+  const [errorMessage, setErrorMessage] = useState<string | null>(null)
 
   if (!open) return null
 
@@ -36,6 +37,7 @@ export default function ViewerIssueDialog({ open, onClose, screenshot, cameraPos
 
     setSubmitting(true)
     setResult(null)
+    setErrorMessage(null)
 
     try {
       // Get default project
@@ -77,9 +79,10 @@ export default function ViewerIssueDialog({ open, onClose, screenshot, cameraPos
         setPriority('MEDIUM')
         setResult(null)
       }, 1200)
-    } catch (err) {
+    } catch (err: any) {
       console.error('Create issue failed:', err)
       setResult('error')
+      setErrorMessage(err.message || 'Lỗi không xác định')
     }
     setSubmitting(false)
   }
@@ -144,10 +147,13 @@ export default function ViewerIssueDialog({ open, onClose, screenshot, cameraPos
                     {cameraPosition && (
                       <div style={{
                         position: 'absolute', bottom: 8, right: 8,
-                        fontSize: 14, padding: '6px 12px', borderRadius: 6,
-                        background: 'rgba(0,0,0,0.7)', color: '#10b981', fontFamily: 'monospace',
+                        fontSize: 12, padding: '6px 12px', borderRadius: 6,
+                        background: 'rgba(15, 23, 42, 0.85)', color: '#10b981',
+                        fontFamily: 'monospace', pointerEvents: 'none',
+                        border: '1px solid rgba(255, 255, 255, 0.1)',
+                        boxShadow: 'var(--shadow-md)',
                       }}>
-                        📍 X={cameraPosition.x.toFixed(3)}, Y={cameraPosition.y.toFixed(3)}, Z={cameraPosition.z.toFixed(3)}
+                        📍 X={cameraPosition.tx.toFixed(3)}, Y={cameraPosition.ty.toFixed(3)}, Z={cameraPosition.tz.toFixed(3)}
                       </div>
                     )}
                   </div>
@@ -214,12 +220,21 @@ export default function ViewerIssueDialog({ open, onClose, screenshot, cameraPos
               {/* Camera info badge */}
               {cameraPosition && (
                 <div style={{
-                  padding: '8px 12px', background: 'rgba(59,130,246,0.08)',
+                  padding: '10px 14px', background: 'rgba(59,130,246,0.08)',
                   borderRadius: 'var(--radius-sm)', border: '1px solid rgba(59,130,246,0.2)',
-                  fontSize: 11, color: '#3b82f6', fontWeight: 500,
-                  display: 'flex', alignItems: 'center', gap: 6,
+                  fontSize: 11, color: 'var(--text-secondary)',
+                  display: 'flex', flexDirection: 'column', gap: 6,
                 }}>
-                  📍 Vị trí camera sẽ được lưu — mở issue sẽ tự động di chuyển đến điểm này trên mô hình 3D
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <span style={{ fontSize: 14 }}>📍</span>
+                    <span style={{ fontWeight: 600, color: '#3b82f6' }}>Toạ độ điểm trên mô hình:</span>
+                  </div>
+                  <div style={{ paddingLeft: 20, display: 'flex', flexDirection: 'column', gap: 4 }}>
+                    <div>• 🎯 <strong>Vị trí:</strong> X={cameraPosition.tx.toFixed(3)}, Y={cameraPosition.ty.toFixed(3)}, Z={cameraPosition.tz.toFixed(3)}</div>
+                    <div style={{ color: 'var(--text-muted)', fontSize: 10, marginTop: 2 }}>
+                      Góc xem camera và vị trí điểm này đã được lưu lại để tự động khôi phục trên mô hình 3D.
+                    </div>
+                  </div>
                 </div>
               )}
 
@@ -229,7 +244,7 @@ export default function ViewerIssueDialog({ open, onClose, screenshot, cameraPos
                   marginTop: 12, padding: '8px 12px', background: 'rgba(239,68,68,0.1)',
                   borderRadius: 'var(--radius-sm)', color: '#ef4444', fontSize: 13,
                 }}>
-                  ❌ Không thể tạo issue. Hãy đảm bảo đã đăng nhập thật (không phải Demo mode).
+                  ❌ Không thể tạo issue: {errorMessage || 'Hãy đảm bảo đã đăng nhập thật (không phải Demo mode).'}
                 </div>
               )}
             </div>

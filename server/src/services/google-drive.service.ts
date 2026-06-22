@@ -181,7 +181,7 @@ export const googleDriveService = {
     const folderName = DISCIPLINE_NAMES[discUpper] || params.discipline;
 
     // Check if the root ID is the Shared Drive Root itself (or if it's missing)
-    const isSharedDriveRoot = !projectDriveRootId || projectDriveRootId === sharedDriveId || projectDriveRootId === '1M3cPS8-Mxf0pjlNZZd2tQgeCPzoYeC3F';
+    const isSharedDriveRoot = !projectDriveRootId || projectDriveRootId === sharedDriveId || projectDriveRootId === '1M3cPS8-Mxf0pjlNZZd2tQgeCPzoYeC3F' || projectDriveRootId === '1ClV74-uXNNMIM_jwck34rfuWPA7DcE8M';
 
     if (isSharedDriveRoot) {
       if (!sharedDriveId) {
