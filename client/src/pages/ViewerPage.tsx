@@ -881,9 +881,11 @@ export default function ViewerPage() {
                 <button className="btn btn-primary" onClick={() => setShowModelPanel(true)}>
                   <Zap size={16} /> Chọn mô hình ({availableModels.length})
                 </button>
+              ) : (
                 <div style={{ marginTop: 12, padding: '8px 16px', background: 'rgba(59,130,246,0.1)', color: '#3b82f6', borderRadius: 8, fontSize: 13, fontWeight: 500 }}>
                   Chưa có mô hình nào trên hệ thống. Vui lòng vào trang Documents để đăng tải file IFC.
                 </div>
+              )}
               <div style={{ marginTop: 16, display: 'flex', gap: 8, justifyContent: 'center' }}>
                 <span style={{ padding: '4px 12px', borderRadius: 100, background: 'rgba(59,130,246,0.15)', color: '#3b82f6', fontSize: 11, fontWeight: 600 }}>WebGL</span>
                 <span style={{ padding: '4px 12px', borderRadius: 100, background: 'rgba(16,185,129,0.15)', color: '#10b981', fontSize: 11, fontWeight: 600 }}>IFC 4.0</span>
