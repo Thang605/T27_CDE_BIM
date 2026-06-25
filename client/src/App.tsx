@@ -97,7 +97,7 @@ function Sidebar({ onLogout }: { onLogout: () => void }) {
               <MapPin /> Bản đồ Dự án
             </NavLink>
             <NavLink to="/companies" className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}>
-              <Building /> Quản lý Đơn vị
+              <Building /> Quản lý Đơn vị & Thành viên
             </NavLink>
             <NavLink to="/settings" className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}>
               <Settings /> Cài đặt

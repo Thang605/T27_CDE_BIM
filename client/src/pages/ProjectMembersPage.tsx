@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react'
-import { Users, UserPlus, Trash2, X, Plus, Edit2, Building2 } from 'lucide-react'
+import { Users, UserPlus, Trash2, X, Plus, Edit2, Building2, ChevronDown, ChevronRight, AlertTriangle, Search, Shield, Settings } from 'lucide-react'
 import { projectsApi, companiesApi, usersApi } from '../services/api'
 import Footer from '../components/Footer'
 
@@ -23,14 +23,24 @@ export default function ProjectMembersPage() {
   const [isNewUser, setIsNewUser] = useState(false)
   const [editingMember, setEditingMember] = useState<any | null>(null)
   const [deletingMember, setDeletingMember] = useState<any | null>(null)
-    const [projectCompanies, setProjectCompanies] = useState<any[]>([])
+  const [projectCompanies, setProjectCompanies] = useState<any[]>([])
   const [showAddCompany, setShowAddCompany] = useState(false)
   const [deletingCompany, setDeletingCompany] = useState<any | null>(null)
+  const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(new Set())
   const [hostCompanyId, setHostCompanyId] = useState<string | null>(null)
   const [hostCompany, setHostCompany] = useState<any | null>(null)
   const [addMemberCompanyId, setAddMemberCompanyId] = useState<string>('')
   const activeProjectId = localStorage.getItem('activeProjectId')
   const activeProjectName = localStorage.getItem('activeProjectName')
+
+  const toggleGroup = (groupId: string) => {
+    setCollapsedGroups(prev => {
+      const next = new Set(prev)
+      if (next.has(groupId)) next.delete(groupId)
+      else next.add(groupId)
+      return next
+    })
+  }
 
   const ROLE_MAP: Record<string, { label: string; color: string }> = {
     ADMIN: { label: 'Admin', color: '#ef4444' },
@@ -170,10 +180,13 @@ export default function ProjectMembersPage() {
               </thead>
               {groups.map((group: any) => (
                 <tbody key={group.companyId || 'independent'}>
-                  <tr style={{ background: 'var(--bg-secondary)' }}>
+                  <tr style={{ background: 'var(--bg-secondary)', cursor: 'pointer' }} onClick={() => toggleGroup(group.companyId || 'independent')}>
                     <td colSpan={6} style={{ padding: '12px 16px' }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                          <div style={{ display: 'flex', alignItems: 'center', color: 'var(--text-secondary)' }}>
+                            {collapsedGroups.has(group.companyId || 'independent') ? <ChevronRight size={18} /> : <ChevronDown size={18} />}
+                          </div>
                           {group.company?.logoUrl ? (
                             <img src={group.company.logoUrl} alt="logo" style={{ width: 32, height: 32, borderRadius: 4, objectFit: 'cover' }} />
                           ) : (
@@ -211,6 +224,8 @@ export default function ProjectMembersPage() {
                       </div>
                     </td>
                   </tr>
+                  {!collapsedGroups.has(group.companyId || 'independent') && (
+                    <>
                   {group.members.length === 0 ? (
                     <tr>
                       <td colSpan={6} style={{ textAlign: 'center', color: 'var(--text-muted)', padding: 16, fontStyle: 'italic', fontSize: 13 }}>
@@ -260,6 +275,8 @@ export default function ProjectMembersPage() {
                       </td>
                     </tr>
                   ))}
+                    </>
+                  )}
                 </tbody>
               ))}
             </table>

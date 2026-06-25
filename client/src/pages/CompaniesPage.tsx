@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react'
-import { Building2, Plus, Trash2, X, AlertTriangle, Edit2, UserPlus, Shield } from 'lucide-react'
+import { Building2, Plus, Trash2, X, AlertTriangle, Edit2, UserPlus, Shield, ChevronDown, ChevronRight } from 'lucide-react'
 import { companiesApi, usersApi } from '../services/api'
 import Footer from '../components/Footer'
 
@@ -23,6 +23,16 @@ export default function CompaniesPage() {
   const [editUser, setEditUser] = useState<UserInfo | null>(null)
   const [toast, setToast] = useState<string | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string } | null>(null)
+  const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(new Set())
+
+  const toggleGroup = (groupId: string) => {
+    setCollapsedGroups(prev => {
+      const next = new Set(prev)
+      if (next.has(groupId)) next.delete(groupId)
+      else next.add(groupId)
+      return next
+    })
+  }
 
   const ROLE_MAP: Record<string, { label: string; color: string }> = {
     ADMIN: { label: 'Admin', color: '#ef4444' },
@@ -209,10 +219,13 @@ export default function CompaniesPage() {
               {groups.map((group: any) => (
                 <tbody key={group.companyId || 'independent'}>
                   {/* Company Row */}
-                  <tr style={{ background: 'var(--bg-secondary)' }}>
+                  <tr style={{ background: 'var(--bg-secondary)', cursor: 'pointer' }} onClick={() => toggleGroup(group.companyId || 'independent')}>
                     <td colSpan={6} style={{ padding: '12px 16px' }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                          <div style={{ display: 'flex', alignItems: 'center', color: 'var(--text-secondary)' }}>
+                            {collapsedGroups.has(group.companyId || 'independent') ? <ChevronRight size={18} /> : <ChevronDown size={18} />}
+                          </div>
                           <div style={{
                             width: 32, height: 32, borderRadius: 4,
                             background: group.companyId ? `linear-gradient(135deg, var(--color-primary), var(--color-primary-light))` : '#9ca3af',
@@ -243,8 +256,11 @@ export default function CompaniesPage() {
                     </td>
                   </tr>
                   
+                  
                   {/* Users Rows */}
-                  {group.users.length === 0 ? (
+                  {!collapsedGroups.has(group.companyId || 'independent') && (
+                    <>
+                      {group.users.length === 0 ? (
                     <tr>
                       <td colSpan={6} style={{ textAlign: 'center', color: 'var(--text-muted)', padding: 16, fontStyle: 'italic', fontSize: 13 }}>
                         Chưa có tài khoản nào thuộc đơn vị này.
@@ -301,6 +317,8 @@ export default function CompaniesPage() {
                       </td>
                     </tr>
                   ))}
+                    </>
+                  )}
                 </tbody>
               ))}
             </table>
