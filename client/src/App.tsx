@@ -194,7 +194,10 @@ export default function App() {
     return !!localStorage.getItem('accessToken')
   })
 
-  const handleLogin = () => setIsAuthenticated(true)
+  const handleLogin = () => {
+    window.history.replaceState(null, '', '/projects')
+    setIsAuthenticated(true)
+  }
   const handleLogout = () => {
     localStorage.removeItem('accessToken')
     localStorage.removeItem('refreshToken')
