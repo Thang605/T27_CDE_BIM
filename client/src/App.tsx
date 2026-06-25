@@ -87,15 +87,17 @@ function Sidebar({ onLogout }: { onLogout: () => void }) {
             )}
           </>
         )}
+        <div className="nav-section-label label-system">Chung</div>
+        <NavLink to="/projects" className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}>
+          <FolderOpen /> Quản lý Dự án
+        </NavLink>
+        <NavLink to="/map" className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}>
+          <MapPin /> Bản đồ Dự án
+        </NavLink>
+
         {user && user.role === 'ADMIN' && (
           <>
             <div className="nav-section-label label-system">Hệ thống</div>
-            <NavLink to="/projects" className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}>
-              <FolderOpen /> Quản lý Dự án
-            </NavLink>
-            <NavLink to="/map" className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}>
-              <MapPin /> Bản đồ Dự án
-            </NavLink>
             <NavLink to="/companies" className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}>
               <Building /> Quản lý Đơn vị & Thành viên
             </NavLink>
