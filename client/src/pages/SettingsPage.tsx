@@ -454,105 +454,6 @@ export default function SettingsPage() {
           </div>
         )}
 
-        {activeTab === 'users' && (
-          <div>
-            {!canManageUsers ? (
-              <div style={{ padding: 60, textAlign: 'center' }}>
-                <Shield size={48} style={{ color: 'var(--text-muted)', opacity: 0.3, marginBottom: 16 }} />
-                <div style={{ fontSize: 18, fontWeight: 700, color: '#ef4444', marginBottom: 8 }}>Truy cập bị từ chối</div>
-                <div style={{ color: 'var(--text-secondary)' }}>Bạn không có quyền xem thông tin tài khoản hệ thống. Chỉ Admin hoặc BIM Manager mới có thể truy cập khu vực này.</div>
-              </div>
-            ) : (
-              <>
-                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 16 }}>
-                  <div style={{ fontSize: 14, color: 'var(--text-secondary)' }}>
-                    👥 {users.length} thành viên trong hệ thống
-                  </div>
-                  <button className="btn btn-primary btn-sm" onClick={() => setShowCreateUser(true)}><UserPlus size={14} /> Tạo tài khoản</button>
-                </div>
-                <div className="card">
-                  <table className="data-table">
-                    <thead>
-                      <tr>
-                        <th onClick={() => handleSort('name')} style={{ cursor: 'pointer', userSelect: 'none' }}>THÀNH VIÊN {getSortIcon('name')}</th>
-                        <th onClick={() => handleSort('email')} style={{ cursor: 'pointer', userSelect: 'none' }}>EMAIL {getSortIcon('email')}</th>
-                        <th onClick={() => handleSort('companyName')} style={{ cursor: 'pointer', userSelect: 'none' }}>ĐƠN VỊ {getSortIcon('companyName')}</th>
-                        <th onClick={() => handleSort('role')} style={{ cursor: 'pointer', userSelect: 'none' }}>VAI TRÒ {getSortIcon('role')}</th>
-                        <th onClick={() => handleSort('isActive')} style={{ cursor: 'pointer', userSelect: 'none' }}>TRẠNG THÁI {getSortIcon('isActive')}</th>
-                        <th onClick={() => handleSort('createdAt')} style={{ cursor: 'pointer', userSelect: 'none' }}>NGÀY THAM GIA {getSortIcon('createdAt')}</th>
-                        <th>THAO TÁC</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {[...users].sort((a, b) => {
-                        if (sortConfig) {
-                          let valA = a[sortConfig.key];
-                          let valB = b[sortConfig.key];
-                          if (valA == null) valA = '';
-                          if (valB == null) valB = '';
-                          if (sortConfig.key === 'createdAt') {
-                             valA = new Date(valA as string).getTime();
-                             valB = new Date(valB as string).getTime();
-                          }
-                          if (valA < valB) return sortConfig.direction === 'asc' ? -1 : 1;
-                          if (valA > valB) return sortConfig.direction === 'asc' ? 1 : -1;
-                        }
-                        return (a.isActive === b.isActive ? 0 : a.isActive ? -1 : 1);
-                      }).map(u => (
-                        <tr key={u.id}>
-                          <td>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                              <div style={{
-                                width: 32, height: 32, borderRadius: '50%',
-                                background: ROLE_MAP[u.role]?.color || '#3b82f6',
-                                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                                fontSize: 13, fontWeight: 700, color: 'white',
-                              }}>
-                                {u.name.charAt(0)}
-                              </div>
-                              <div>
-                                <div style={{ fontWeight: 600 }}>{u.name}</div>
-                                {u.companyName && <div style={{ fontSize: 11, color: '#94a3b8', marginTop: 2, display: 'flex', alignItems: 'center', gap: 4 }}><Building2 size={12} /> {u.companyName}</div>}
-                              </div>
-                            </div>
-                          </td>
-                          <td style={{ fontSize: 13, color: 'var(--text-secondary)' }}>{u.email}</td>
-                          <td style={{ fontSize: 13, color: 'var(--text-secondary)' }}>{u.companyName || <span style={{ color: 'var(--text-muted)', fontStyle: 'italic' }}>Chưa gán</span>}</td>
-                          <td style={{ fontSize: 13, fontWeight: 600, color: ROLE_MAP[u.role]?.color || '#666' }}>
-                            {ROLE_MAP[u.role]?.label || u.role}
-                          </td>
-                          <td style={{ fontSize: 13, fontWeight: 600, color: u.isActive ? '#10b981' : '#ef4444' }}>
-                            ● {u.isActive ? 'Active' : 'Inactive'}
-                          </td>
-                          <td style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
-                            {new Date(u.createdAt).toLocaleDateString('vi-VN')}
-                          </td>
-                          <td>
-                            <div style={{ display: 'flex', gap: 4 }}>
-                              <button className="btn btn-ghost btn-sm" title="Cập nhật" style={{ color: 'var(--text-secondary)' }} onClick={() => setEditUser(u)}>
-                                <Edit2 size={14} />
-                              </button>
-                              <button className="btn btn-ghost btn-sm" title="Xoá tài khoản" style={{ color: '#ef4444' }} onClick={async () => {
-                                if (!confirm(`Bạn có chắc chắn muốn xoá tài khoản ${u.name}?`)) return
-                                try {
-                                  await usersApi.delete(u.id)
-                                  setUsers(prev => prev.map(x => x.id === u.id ? { ...x, isActive: false } : x))
-                                  setUserToast('✅ Đã xoá tài khoản thành công')
-                                } catch { setUserToast('❌ Không thể thực hiện') }
-                                setTimeout(() => setUserToast(null), 3000)
-                              }}><Trash2 size={14} /></button>
-                            </div>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </>
-            )}
-          </div>
-        )}
-
         {activeTab === 'system' && (
           <div>
             {!isSystemAdmin ? (
@@ -642,7 +543,7 @@ export default function SettingsPage() {
 
         {activeTab === 'audit' && (
           <div>
-            {!isAdmin ? (
+            {!isSystemAdmin ? (
               <div style={{ padding: 60, textAlign: 'center' }}>
                 <ScrollText size={48} style={{ color: 'var(--text-muted)', opacity: 0.3, marginBottom: 16 }} />
                 <div style={{ fontSize: 18, fontWeight: 700, color: '#ef4444', marginBottom: 8 }}>Truy cập bị từ chối</div>
@@ -746,96 +647,6 @@ export default function SettingsPage() {
       )}
 
 
-
-      {showCreateUser && (
-        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.6)', zIndex: 100, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          <div className="card animate-fadeIn" style={{ width: 400, padding: 0 }} onClick={e => e.stopPropagation()}>
-            <div style={{ padding: '16px 20px', borderBottom: '1px solid var(--border-primary)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <h3 style={{ margin: 0, fontSize: 16 }}>👤 Tạo tài khoản mới</h3>
-              <button className="btn btn-ghost btn-sm" onClick={() => setShowCreateUser(false)}><X size={16} /></button>
-            </div>
-            <form onSubmit={handleCreateUser} style={{ padding: 20 }}>
-              <div style={{ marginBottom: 16 }}>
-                <label className="form-label">Email *</label>
-                <input type="email" name="email" required placeholder="example@abc-design.vn" className="form-input" />
-              </div>
-              <div style={{ marginBottom: 16 }}>
-                <label className="form-label">Họ và Tên *</label>
-                <input name="name" required placeholder="Nguyễn Văn A" className="form-input" />
-              </div>
-              <div style={{ marginBottom: 16 }}>
-                <label className="form-label">Vai trò</label>
-                <select name="role" className="form-input">
-                  <option value="VIEWER">Xem (Viewer)</option>
-                  <option value="ENGINEER">Kỹ sư (Engineer)</option>
-                  <option value="BIM_MANAGER">BIM Manager</option>
-                  <option value="ADMIN">Quản trị viên (Admin)</option>
-                </select>
-              </div>
-              <div style={{ marginBottom: 16 }}>
-                <label className="form-label">Đơn vị / Đối tác *</label>
-                <select name="companyId" className="form-input" required>
-                  <option value="">-- Chọn đơn vị --</option>
-                  {allCompanies.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
-                </select>
-              </div>
-              <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 24 }}>
-                <button type="button" className="btn btn-secondary btn-sm" onClick={() => setShowCreateUser(false)}>Hủy</button>
-                <button type="submit" className="btn btn-primary btn-sm">Tạo mới</button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* Modal: Edit User */}
-      {editUser && (
-        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.6)', zIndex: 100, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          <div className="card animate-fadeIn" style={{ width: 400, padding: 0 }} onClick={e => e.stopPropagation()}>
-            <div style={{ padding: '16px 20px', borderBottom: '1px solid var(--border-primary)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <h3 style={{ margin: 0, fontSize: 16 }}>✏️ Cập nhật Thành viên</h3>
-              <button className="btn btn-ghost btn-sm" onClick={() => setEditUser(null)}><X size={16} /></button>
-            </div>
-            <form onSubmit={handleEditUser} style={{ padding: 20 }}>
-              <div style={{ marginBottom: 16 }}>
-                <label className="form-label">Email</label>
-                <input value={editUser.email} disabled className="form-input" style={{ opacity: 0.6 }} />
-              </div>
-              <div style={{ marginBottom: 16 }}>
-                <label className="form-label">Họ và Tên *</label>
-                <input name="name" required defaultValue={editUser.name} className="form-input" />
-              </div>
-              <div style={{ marginBottom: 16 }}>
-                <label className="form-label">Vai trò</label>
-                <select name="role" defaultValue={editUser.role} className="form-input">
-                  <option value="VIEWER">Xem (Viewer)</option>
-                  <option value="ENGINEER">Kỹ sư (Engineer)</option>
-                  <option value="BIM_MANAGER">BIM Manager</option>
-                  <option value="ADMIN">Quản trị viên (Admin)</option>
-                </select>
-              </div>
-              <div style={{ marginBottom: 16 }}>
-                <label className="form-label">Đơn vị / Đối tác *</label>
-                <select name="companyId" defaultValue={(editUser as any).companyId || ''} className="form-input" required>
-                  <option value="">-- Chọn đơn vị --</option>
-                  {allCompanies.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
-                </select>
-              </div>
-              <div style={{ marginBottom: 16 }}>
-                <label className="form-label">Trạng thái</label>
-                <select name="isActive" defaultValue={editUser.isActive ? 'true' : 'false'} className="form-input">
-                  <option value="true">Đang hoạt động (Active)</option>
-                  <option value="false">Đã xoá / Vô hiệu hóa (Inactive)</option>
-                </select>
-              </div>
-              <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 24 }}>
-                <button type="button" className="btn btn-secondary btn-sm" onClick={() => setEditUser(null)}>Hủy</button>
-                <button type="submit" className="btn btn-primary btn-sm">Lưu thay đổi</button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
 
       {/* User toast */}
       {userToast && (
