@@ -1,10 +1,11 @@
-import { useState, useEffect, useCallback, useMemo } from 'react'
-import { Upload, Search, Filter, Download, CheckCircle, XCircle, Eye, RefreshCw, Database, HardDrive, Box, X, Clock, FileText, GitBranch, Zap, FolderOpen, Archive, Send, Trash2, List, Folder, ChevronRight, ChevronDown, File } from 'lucide-react'
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
+import { Upload, Search, Filter, Download, CheckCircle, XCircle, Eye, RefreshCw, Database, HardDrive, Box, X, Clock, FileText, GitBranch, Zap, FolderOpen, Archive, Send, Trash2, List, Folder, ChevronRight, ChevronDown, File, FileUp, FolderPlus, DownloadCloud, UploadCloud, Loader, Edit2, FolderInput } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import UploadDialog from '../components/UploadDialog'
 import Footer from '../components/Footer'
 import FolderUploadDialog from '../components/FolderUploadDialog'
-import { documentsApi, projectsApi, companiesApi } from '../services/api'
+import FolderDialog from '../components/FolderDialog'
+import { documentsApi, projectsApi, companiesApi, foldersApi } from '../services/api'
 
 const MOCK_DOCS = [
   { id: '1', nameCode: 'PRJ01-ZN01-ARC-L01-MO-A-0001', discipline: 'ARC', revision: 'P01.03', status: 'APPROVED', fileName: 'KienTruc_Tang1.ifc', uploader: { name: 'Nguyễn Văn A', company: { name: 'Đơn vị Thiết kế' } }, updatedAt: '2026-05-08', fileSize: 131072000 },
@@ -94,6 +95,7 @@ export default function DocumentsPage() {
   const [showUpload, setShowUpload] = useState(false)
   const [showFolderUpload, setShowFolderUpload] = useState(false)
   const [docs, setDocs] = useState<any[]>(MOCK_DOCS)
+  const [folders, setFolders] = useState<any[]>([])
   const [isLive, setIsLive] = useState(false)
   const [toast, setToast] = useState<{ msg: string; type: 'success' | 'error' } | null>(null)
   const [selectedDoc, setSelectedDoc] = useState<any | null>(null)
@@ -101,9 +103,15 @@ export default function DocumentsPage() {
   const [renameInput, setRenameInput] = useState('')
   const navigate = useNavigate()
 
-  const [viewMode, setViewMode] = useState<'table' | 'folder'>('table')
+  const [viewMode, setViewMode] = useState<'table' | 'folder'>('folder')
   const [expandedPaths, setExpandedPaths] = useState<Set<string>>(new Set())
-
+  const [showFolderDialog, setShowFolderDialog] = useState(false)
+  const [editingFolder, setEditingFolder] = useState<any>(null)
+  const [parentFolderForCreate, setParentFolderForCreate] = useState<any>(null)
+  const [movingDocument, setMovingDocument] = useState<any>(null)
+  const [uploadFolderId, setUploadFolderId] = useState<string | undefined>()
+  const [isImporting, setIsImporting] = useState(false)
+  const fileInputRef = useRef<HTMLInputElement>(null)
   const toggleFolder = (path: string) => {
     setExpandedPaths(prev => {
       const next = new Set(prev)
@@ -147,6 +155,25 @@ export default function DocumentsPage() {
     })
     return Array.from(set).sort()
   }, [docs])
+
+  const sortedFoldersWithPaths = useMemo(() => {
+    const folderMap = new Map<string, any>();
+    folders.forEach(f => folderMap.set(f.id, f));
+
+    const getPath = (folderId: string): string => {
+      const f = folderMap.get(folderId);
+      if (!f) return '';
+      const parentPath = f.parentId ? getPath(f.parentId) : '';
+      const prefix = f.prefixCode ? `[${f.prefixCode}] ` : '';
+      const currentName = `${prefix}${f.name}`;
+      return parentPath ? `${parentPath} / ${currentName}` : currentName;
+    };
+
+    return folders.map(f => ({
+      ...f,
+      fullPath: getPath(f.id)
+    })).sort((a, b) => a.fullPath.localeCompare(b.fullPath));
+  }, [folders])
 
   const hasActiveFilters = !!(search || filterDiscipline || filterCompany || filterAuthor || filterFormat)
 
@@ -232,6 +259,12 @@ export default function DocumentsPage() {
         setIsLive(true)
       }
     }).catch(() => { /* fallback to mock */ })
+
+    if (activeProjectId) {
+      foldersApi.list(activeProjectId).then(data => {
+        setFolders(data)
+      }).catch(err => console.warn('Failed to fetch folders:', err))
+    }
   }, [])
 
   useEffect(() => { fetchDocs() }, [fetchDocs])
@@ -440,49 +473,57 @@ export default function DocumentsPage() {
     return matchTab && matchSearch && matchDisc && matchComp && matchAuth && matchFormat
   })
 
-  const buildFolderTree = useCallback((documents: any[]): TreeNode => {
+  const buildFolderTree = useCallback((documents: any[], foldersList: any[]): TreeNode => {
     const root: TreeNode = { name: 'Root', isFolder: true, path: '', children: [] }
 
-    documents.forEach(doc => {
-      let pathSegments: string[] = []
-
-      if (doc.relativePath && doc.relativePath.includes('/')) {
-        const parts = doc.relativePath.split('/')
-        pathSegments = parts.slice(0, -1)
-      } else {
-        const zoneFolder = doc.nameCode ? doc.nameCode.split('-')[1] : null
-        const zoneName = zoneFolder ? (FRIENDLY_ZONES[zoneFolder] || `Phân khu ${zoneFolder}`) : 'Hạ tầng chung (ZN03)'
-        const discName = FRIENDLY_DISCIPLINES[doc.discipline] || `Bộ môn ${doc.discipline}`
-        
-        let levelFolder = 'Tầng hầm'
-        if (doc.level) {
-          const lNum = parseInt(doc.level.substring(1), 10)
-          levelFolder = isNaN(lNum) ? doc.level : (lNum === 0 ? 'Mặt bằng / Tầng hầm' : `Tầng ${lNum}`)
-        }
-
-        pathSegments = [zoneName, discName, levelFolder]
-      }
-
-      let currentFolder = root
-      let currentPath = ''
-
-      pathSegments.forEach(segment => {
-        currentPath = currentPath ? `${currentPath}/${segment}` : segment
-        let child = currentFolder.children.find(c => c.isFolder && c.name === segment)
-        if (!child) {
-          child = { name: segment, isFolder: true, path: currentPath, children: [] }
-          currentFolder.children.push(child)
-        }
-        currentFolder = child
+    // Map folders to TreeNodes
+    const folderNodes = new Map<string, TreeNode>()
+    foldersList.forEach(f => {
+      folderNodes.set(f.id, {
+        name: f.name,
+        isFolder: true,
+        path: f.id, // using id as path for internal tracking
+        children: [],
+        document: f // attach folder data to the node for editing
       })
+    })
 
-      currentFolder.children.push({
+    // Construct folder hierarchy
+    foldersList.forEach(f => {
+      const node = folderNodes.get(f.id)
+      if (!node) return
+      if (f.parentId) {
+        const parentNode = folderNodes.get(f.parentId)
+        if (parentNode) {
+          parentNode.children.push(node)
+        } else {
+          root.children.push(node)
+        }
+      } else {
+        root.children.push(node)
+      }
+    })
+
+    // Distribute documents
+    documents.forEach(doc => {
+      const docNode: TreeNode = {
         name: doc.fileName || doc.nameCode || 'Chưa đặt tên',
         isFolder: false,
-        path: currentPath ? `${currentPath}/${doc.fileName || doc.nameCode}` : (doc.fileName || doc.nameCode),
+        path: doc.id,
         children: [],
         document: doc
-      })
+      }
+
+      if (doc.folderId) {
+        const folderNode = folderNodes.get(doc.folderId)
+        if (folderNode) {
+          folderNode.children.push(docNode)
+        } else {
+          root.children.push(docNode)
+        }
+      } else {
+        root.children.push(docNode)
+      }
     })
 
     const sortTree = (node: TreeNode) => {
@@ -501,8 +542,55 @@ export default function DocumentsPage() {
   }, [])
 
   const treeRoot = useMemo(() => {
-    return buildFolderTree(filtered)
-  }, [filtered, buildFolderTree])
+    return buildFolderTree(filtered, folders)
+  }, [filtered, folders, buildFolderTree])
+
+  const handleExportTemplate = useCallback(() => {
+    // Build tree without documents, just folder metadata
+    const buildExportTree = (parentId: string | null): any[] => {
+      return folders
+        .filter(f => f.parentId === parentId)
+        .map(f => ({
+          label: f.name,
+          prefixCode: f.prefixCode,
+          children: buildExportTree(f.id)
+        }))
+    }
+    
+    const treeData = buildExportTree(null)
+    const blob = new Blob([JSON.stringify(treeData, null, 2)], { type: 'application/json' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `Project-Folder-Template-${Date.now()}.json`
+    document.body.appendChild(a)
+    a.click()
+    document.body.removeChild(a)
+    URL.revokeObjectURL(url)
+  }, [folders])
+
+  const handleImportTemplate = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+
+    setIsImporting(true)
+    try {
+      const text = await file.text()
+      const treeData = JSON.parse(text)
+      const projectId = localStorage.getItem('activeProjectId')
+      if (!projectId) throw new Error('Không tìm thấy projectId')
+      
+      await foldersApi.importTemplate({ projectId, treeData })
+      showToast('Nhập cấu trúc thư mục thành công', 'success')
+      fetchDocs() // Reload folders
+    } catch (err: any) {
+      console.error(err)
+      showToast(err.message || 'Lỗi khi nhập cấu trúc thư mục', 'error')
+    } finally {
+      setIsImporting(false)
+      if (fileInputRef.current) fileInputRef.current.value = ''
+    }
+  }, [fetchDocs])
 
   useEffect(() => {
     if (viewMode === 'folder' && expandedPaths.size === 0 && filtered.length > 0) {
@@ -538,8 +626,65 @@ export default function DocumentsPage() {
               <Folder size={16} style={{ color: 'var(--color-primary)', fill: 'var(--color-primary)', fillOpacity: 0.2 }} />
               <span>{node.name}</span>
             </div>
-            <div style={{ marginLeft: 'auto', fontSize: 11, color: 'var(--text-muted)' }}>
-              ({node.children.length} mục)
+            <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 12 }}>
+              <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+                ({node.children.length} mục)
+              </span>
+              {node.document && (
+                <div style={{ display: 'flex', gap: 4 }} className="folder-actions" onClick={e => e.stopPropagation()}>
+                  <button
+                    className="btn btn-ghost btn-sm"
+                    style={{ padding: 4 }}
+                    onClick={() => {
+                      setUploadFolderId(node.document.id)
+                      setShowUpload(true)
+                    }}
+                    title="Upload vào thư mục này"
+                  >
+                    <FileUp size={14} style={{ color: 'var(--text-accent)' }} />
+                  </button>
+                  <button
+                    className="btn btn-ghost btn-sm"
+                    style={{ padding: 4 }}
+                    onClick={() => {
+                      setEditingFolder(null)
+                      setParentFolderForCreate(node.document)
+                      setShowFolderDialog(true)
+                    }}
+                    title="Tạo thư mục con"
+                  >
+                    <FolderPlus size={14} style={{ color: 'var(--text-primary)' }} />
+                  </button>
+                  <button
+                    className="btn btn-ghost btn-sm"
+                    style={{ padding: 4 }}
+                    onClick={() => {
+                      setParentFolderForCreate(null)
+                      setEditingFolder(node.document)
+                      setShowFolderDialog(true)
+                    }}
+                    title="Sửa thư mục"
+                  >
+                    <Edit2 size={14} style={{ color: 'var(--text-muted)' }} />
+                  </button>
+                  <button
+                    className="btn btn-ghost btn-sm"
+                    style={{ padding: 4 }}
+                    onClick={async () => {
+                      if (!window.confirm(`Bạn có chắc muốn xoá thư mục ${node.name}?`)) return
+                      try {
+                        await foldersApi.delete(node.document.id)
+                        fetchDocs()
+                      } catch (err: any) {
+                        showToast(err.message, 'error')
+                      }
+                    }}
+                    title="Xoá thư mục"
+                  >
+                    <Trash2 size={14} style={{ color: 'var(--color-danger)' }} />
+                  </button>
+                </div>
+              )}
             </div>
           </div>
           {isExpanded && node.children.map(child => renderTreeNode(child, depth + 1))}
@@ -604,6 +749,9 @@ export default function DocumentsPage() {
               </button>
             )
           )}
+          <button className="btn btn-ghost btn-sm" title="Di chuyển vào thư mục" style={{ color: 'var(--text-primary)' }} onClick={() => setMovingDocument(doc)}>
+            <FolderInput size={14} />
+          </button>
           <button className="btn btn-ghost btn-sm" title="Download" onClick={() => handleDownload(doc.id, doc.fileName || doc.nameCode)}><Download size={14} /></button>
           {['ADMIN', 'BIM_MANAGER'].includes(userRole) && (
             <button className="btn btn-ghost btn-sm" title="Xóa" style={{ color: 'var(--color-danger)' }}
@@ -666,8 +814,6 @@ export default function DocumentsPage() {
           <button className="btn btn-secondary btn-sm" onClick={fetchDocs} title="Làm mới">
             <RefreshCw size={14} />
           </button>
-          <button className="btn btn-primary" onClick={() => setShowUpload(true)}><Upload size={16} /> Upload tài liệu</button>
-          <button className="btn btn-secondary" onClick={() => setShowFolderUpload(true)} title="Upload toàn bộ thư mục chứa file IFC"><FolderOpen size={16} /> Upload thư mục</button>
         </div>
       </header>
       <div className="page-content animate-fadeIn">
@@ -764,38 +910,197 @@ export default function DocumentsPage() {
           )}
         </div>
 
-        {/* View Mode Toggle */}
+        {/* View Mode Toggle & Folder Controls */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16, marginTop: 4 }}>
           <div style={{ fontSize: 13.5, color: 'var(--text-muted)' }}>
             Danh sách tài liệu của dự án hiện tại
           </div>
-          <div style={{ display: 'flex', background: 'var(--bg-tertiary)', padding: 3, borderRadius: 6, border: '1px solid var(--border-primary)' }}>
-            <button
-              onClick={() => setViewMode('table')}
-              style={{
-                display: 'flex', alignItems: 'center', gap: 6, padding: '5px 12px', border: 'none', borderRadius: 4, fontSize: 12, fontWeight: 600, cursor: 'pointer',
-                background: viewMode === 'table' ? 'var(--bg-glass)' : 'transparent',
-                color: viewMode === 'table' ? 'var(--text-accent)' : 'var(--text-muted)',
-                boxShadow: viewMode === 'table' ? '0 1px 2px rgba(0,0,0,0.1)' : 'none',
-                transition: 'all 0.15s'
-              }}
-            >
-              <List size={14} /> Dạng Bảng
-            </button>
-            <button
-              onClick={() => setViewMode('folder')}
-              style={{
-                display: 'flex', alignItems: 'center', gap: 6, padding: '5px 12px', border: 'none', borderRadius: 4, fontSize: 12, fontWeight: 600, cursor: 'pointer',
-                background: viewMode === 'folder' ? 'var(--bg-glass)' : 'transparent',
-                color: viewMode === 'folder' ? 'var(--text-accent)' : 'var(--text-muted)',
-                boxShadow: viewMode === 'folder' ? '0 1px 2px rgba(0,0,0,0.1)' : 'none',
-                transition: 'all 0.15s'
-              }}
-            >
-              <FolderOpen size={14} /> Dạng Thư mục
-            </button>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+            {viewMode === 'folder' && (
+              <>
+                <button
+                  className="btn btn-secondary btn-sm"
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={isImporting}
+                  style={{ display: 'flex', alignItems: 'center', gap: 6, opacity: isImporting ? 0.7 : 1 }}
+                  title="Nhập thư mục từ file JSON mẫu"
+                >
+                  {isImporting ? <Loader size={14} className="spin" /> : <UploadCloud size={14} />} Nhập mẫu
+                </button>
+                <input
+                  type="file"
+                  accept=".json"
+                  style={{ display: 'none' }}
+                  ref={fileInputRef}
+                  onChange={handleImportTemplate}
+                />
+                
+                <button
+                  className="btn btn-secondary btn-sm"
+                  onClick={handleExportTemplate}
+                  style={{ display: 'flex', alignItems: 'center', gap: 6 }}
+                  title="Tải xuống cấu trúc thư mục hiện tại dưới dạng JSON"
+                >
+                  <DownloadCloud size={14} /> Xuất mẫu
+                </button>
+              </>
+            )}
+            <div style={{ display: 'flex', background: 'var(--bg-tertiary)', padding: 3, borderRadius: 6, border: '1px solid var(--border-primary)' }}>
+              <button
+                onClick={() => setViewMode('table')}
+                style={{
+                  display: 'flex', alignItems: 'center', gap: 6, padding: '5px 12px', border: 'none', borderRadius: 4, fontSize: 12, fontWeight: 600, cursor: 'pointer',
+                  background: viewMode === 'table' ? 'var(--bg-glass)' : 'transparent',
+                  color: viewMode === 'table' ? 'var(--text-accent)' : 'var(--text-muted)',
+                  boxShadow: viewMode === 'table' ? '0 1px 2px rgba(0,0,0,0.1)' : 'none',
+                  transition: 'all 0.15s'
+                }}
+              >
+                <List size={14} /> Dạng Bảng
+              </button>
+              <button
+                onClick={() => setViewMode('folder')}
+                style={{
+                  display: 'flex', alignItems: 'center', gap: 6, padding: '5px 12px', border: 'none', borderRadius: 4, fontSize: 12, fontWeight: 600, cursor: 'pointer',
+                  background: viewMode === 'folder' ? 'var(--bg-glass)' : 'transparent',
+                  color: viewMode === 'folder' ? 'var(--text-accent)' : 'var(--text-muted)',
+                  boxShadow: viewMode === 'folder' ? '0 1px 2px rgba(0,0,0,0.1)' : 'none',
+                  transition: 'all 0.15s'
+                }}
+              >
+                <FolderOpen size={14} /> Dạng Thư mục
+              </button>
+            </div>
           </div>
         </div>
+
+        <FolderDialog
+          open={showFolderDialog}
+          onClose={() => { setShowFolderDialog(false); setEditingFolder(null); setParentFolderForCreate(null); }}
+          initialData={editingFolder}
+          onSave={async (data) => {
+            const activeProjectId = localStorage.getItem('activeProjectId');
+            if (!activeProjectId) throw new Error('Không tìm thấy dự án');
+            
+            if (editingFolder) {
+              await foldersApi.update(editingFolder.id, data);
+            } else {
+              await foldersApi.create({ 
+                projectId: activeProjectId, 
+                parentId: parentFolderForCreate?.id || undefined,
+                ...data 
+              });
+            }
+            fetchDocs(); // refetch folders
+          }}
+        />
+
+        {/* Move Document Dialog */}
+        {movingDocument && (
+          <div style={{
+            position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
+            background: 'rgba(0,0,0,0.5)', backdropFilter: 'blur(4px)',
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+            zIndex: 9999,
+          }}>
+            <div style={{
+              background: 'var(--bg-secondary)',
+              borderRadius: 'var(--radius-lg)',
+              width: 500,
+              maxWidth: '90%',
+              boxShadow: '0 20px 40px rgba(0,0,0,0.2)',
+              border: '1px solid var(--border-primary)',
+              overflow: 'hidden',
+              animation: 'slideUp 0.3s ease',
+            }}>
+              <div style={{ padding: '16px 20px', borderBottom: '1px solid var(--border-primary)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'var(--bg-tertiary)' }}>
+                <h3 style={{ margin: 0, fontSize: 16, display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <FolderInput size={18} style={{ color: 'var(--text-accent)' }} /> Di chuyển tài liệu
+                </h3>
+                <button className="btn btn-ghost btn-sm" onClick={() => setMovingDocument(null)} style={{ padding: 4 }}><X size={16} /></button>
+              </div>
+              <div style={{ padding: 20 }}>
+                <div style={{ marginBottom: 16, fontSize: 13, color: 'var(--text-secondary)' }}>
+                  Chọn thư mục đích cho tài liệu <strong style={{color: 'var(--text-primary)'}}>{movingDocument.fileName || movingDocument.nameCode}</strong>:
+                </div>
+                <div style={{ 
+                  maxHeight: 300, overflowY: 'auto', 
+                  border: '1px solid var(--border-primary)', 
+                  borderRadius: 'var(--radius-sm)',
+                  background: 'var(--bg-primary)'
+                }}>
+                  <div
+                    style={{
+                      padding: '8px 12px',
+                      borderBottom: '1px solid var(--border-secondary)',
+                      cursor: movingDocument.folderId === null ? 'not-allowed' : 'pointer',
+                      opacity: movingDocument.folderId === null ? 0.5 : 1,
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 8,
+                      background: 'transparent',
+                      transition: 'background 0.2s',
+                    }}
+                    className={movingDocument.folderId !== null ? 'folder-row-hover' : ''}
+                    onClick={async () => {
+                      if (movingDocument.folderId === null) return;
+                      try {
+                        setToast({ msg: 'Đang di chuyển...', type: 'success' })
+                        await documentsApi.move(movingDocument.id, null as any);
+                        setToast({ msg: 'Di chuyển thành công', type: 'success' })
+                        setMovingDocument(null)
+                        fetchDocs()
+                      } catch(err: any) {
+                        setToast({ msg: err.message || 'Lỗi di chuyển', type: 'error' })
+                      }
+                    }}
+                  >
+                    <Box size={14} style={{ color: 'var(--text-accent)' }}/>
+                    <span style={{ fontSize: 13, flex: 1, fontWeight: 500 }}>Thư mục gốc (Root)</span>
+                    {movingDocument.folderId === null && <span style={{fontSize: 11, color: 'var(--text-muted)'}}>(Hiện tại)</span>}
+                  </div>
+                  {sortedFoldersWithPaths.map(f => {
+                    const isCurrentFolder = movingDocument.folderId === f.id;
+                    return (
+                      <div 
+                        key={f.id}
+                        style={{ 
+                          padding: '8px 12px', 
+                          borderBottom: '1px solid var(--border-secondary)',
+                          cursor: isCurrentFolder ? 'not-allowed' : 'pointer',
+                          opacity: isCurrentFolder ? 0.5 : 1,
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: 8,
+                          background: 'transparent',
+                          transition: 'background 0.2s',
+                        }}
+                        className={!isCurrentFolder ? 'folder-row-hover' : ''}
+                        onClick={async () => {
+                          if (isCurrentFolder) return;
+                          try {
+                            setToast({ msg: 'Đang di chuyển...', type: 'success' })
+                            await documentsApi.move(movingDocument.id, f.id);
+                            setToast({ msg: 'Di chuyển thành công', type: 'success' })
+                            setMovingDocument(null)
+                            fetchDocs()
+                          } catch(err: any) {
+                            setToast({ msg: err.message || 'Lỗi di chuyển', type: 'error' })
+                          }
+                        }}
+                      >
+                        <Folder size={14} style={{ color: 'var(--text-accent)' }}/>
+                        <span style={{ fontSize: 13, flex: 1, wordBreak: 'break-all' }}>{f.fullPath}</span>
+                        {isCurrentFolder && <span style={{fontSize: 11, color: 'var(--text-muted)'}}>(Hiện tại)</span>}
+                      </div>
+                    )
+                  })}
+                  {folders.length === 0 && <div style={{padding: 20, textAlign: 'center', color: 'var(--text-muted)', fontSize: 13}}>Chưa có thư mục nào trong dự án</div>}
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* Documents Content */}
         <div className="card" style={{ padding: viewMode === 'folder' ? 0 : undefined }}>
@@ -928,7 +1233,7 @@ export default function DocumentsPage() {
         <Footer />
       </div>
 
-      <UploadDialog open={showUpload} onClose={() => setShowUpload(false)} onUploaded={fetchDocs} />
+      <UploadDialog open={showUpload} onClose={() => { setShowUpload(false); setUploadFolderId(undefined); }} onUploaded={fetchDocs} folderId={uploadFolderId} />
       <FolderUploadDialog open={showFolderUpload} onClose={() => setShowFolderUpload(false)} onUploaded={fetchDocs} projectId={localStorage.getItem('activeProjectId') || undefined} />
 
       {/* Document Detail Drawer */}

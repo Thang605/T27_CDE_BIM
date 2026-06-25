@@ -26,6 +26,7 @@ userRouter.get('/', requirePermission('user:read') as any, async (req: AuthReque
         _count: { select: { projectMembers: true } },
       },
     });
+
     res.json(users);
   } catch (err: any) {
     res.status(500).json({ error: err.message });
@@ -55,7 +56,11 @@ userRouter.post('/', requirePermission('user:manage') as any, async (req: AuthRe
     // Check duplicate email
     const existing = await prisma.user.findUnique({ where: { email } });
     if (existing) {
-      res.status(400).json({ error: 'Email already exists' });
+      if (!existing.isActive) {
+        res.status(400).json({ error: 'Email này thuộc về một tài khoản đã bị xoá. Vui lòng tìm trong danh sách và Cập nhật lại trạng thái thành Đang hoạt động thay vì tạo mới.' });
+      } else {
+        res.status(400).json({ error: 'Email đã tồn tại trên hệ thống' });
+      }
       return;
     }
 

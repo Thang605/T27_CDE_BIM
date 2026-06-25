@@ -18,9 +18,10 @@ interface Props {
   onUploaded?: () => void
   projectId?: string
   projectCode?: string
+  folderId?: string
 }
 
-export default function UploadDialog({ open, onClose, onUploaded, projectId, projectCode: propProjectCode }: Props) {
+export default function UploadDialog({ open, onClose, onUploaded, projectId, projectCode: propProjectCode, folderId }: Props) {
   const [files, setFiles] = useState<FileItem[]>([])
   const [uploading, setUploading] = useState(false)
   const [completed, setCompleted] = useState(0)
@@ -98,16 +99,36 @@ export default function UploadDialog({ open, onClose, onUploaded, projectId, pro
         
         // Use filename as nameCode, sanitized
         const nameCode = localProjectCode
-          ? `${localProjectCode}-${baseName.replace(/[^a-zA-Z0-9_-]/g, '_')}`
-          : baseName.replace(/[^a-zA-Z0-9_-]/g, '_')
+          ? `${localProjectCode}-${baseName.replace(/[^a-zA-Z0-9-]/g, '-')}`
+          : baseName
 
         const formData = new FormData()
+        const activeProjectId = projectId || localStorage.getItem('activeProjectId')
+        if (activeProjectId) {
+          formData.append('projectId', activeProjectId)
+        }
+        if (folderId) {
+          formData.append('folderId', folderId)
+        }
+        
+        formData.append('nameCode', item.file.name) // Use original filename to preserve casing and match folder prefix rules
+        
+        // Guess discipline from filename or default to GEN
+        const upperName = item.file.name.toUpperCase()
+        let disc = 'GEN'
+        if (upperName.includes('ARC') || upperName.includes('KIEN_TRUC') || upperName.includes('KIENTRUC')) disc = 'ARC'
+        else if (upperName.includes('STR') || upperName.includes('KET_CAU') || upperName.includes('KETCAU')) disc = 'STR'
+        else if (upperName.includes('MEP') || upperName.includes('CO_DIEN') || upperName.includes('CODIEN')) disc = 'MEP'
+        else if (upperName.includes('ELE') || upperName.includes('DIEN')) disc = 'ELE'
+        else if (upperName.includes('PLB') || upperName.includes('NUOC')) disc = 'PLB'
+        else if (upperName.includes('FPR') || upperName.includes('PCCC')) disc = 'FPR'
+        else if (upperName.includes('CIV') || upperName.includes('HA_TANG') || upperName.includes('HATANG')) disc = 'CIV'
+        else if (upperName.includes('LDS') || upperName.includes('CANH_QUAN') || upperName.includes('CANHQUAN')) disc = 'LDS'
+        
+        formData.append('discipline', disc)
         formData.append('file', item.file)
-        if (projectId) formData.append('projectId', projectId)
-        formData.append('nameCode', nameCode)
-        formData.append('discipline', detectDiscipline(item.file.name))
         formData.append('level', 'L00')
-        formData.append('docType', detectDocType(item.file.name))
+        formData.append('docType', 'OTHER')
         formData.append('relativePath', item.relativePath)
 
         const res = await fetch('/api/documents/upload', {

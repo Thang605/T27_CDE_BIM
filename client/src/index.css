@@ -982,3 +982,7 @@ code, pre, .mono {
 .face-right  { transform: rotateY(90deg) translateZ(40px); }
 .face-top    { transform: rotateX(90deg) translateZ(40px); }
 .face-bottom { transform: rotateX(-90deg) translateZ(40px); }
+
+.folder-row-hover:hover {
+  background: var(--bg-hover) !important;
+}

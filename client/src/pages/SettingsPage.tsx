@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useLocation } from 'react-router-dom'
-import { Settings, Users, Database, Shield, Globe, Server, Check, Trash2, UserPlus, ScrollText, Building, Plus, X, Edit2, User } from 'lucide-react'
+import { Settings, Users, Database, Shield, Globe, Server, Check, Trash2, UserPlus, ScrollText, Building, Building2, Plus, X, Edit2, User, ArrowUp, ArrowDown, ArrowUpDown } from 'lucide-react'
 import { projectsApi, auditApi, companiesApi, usersApi } from '../services/api'
 import Footer from '../components/Footer'
 
@@ -39,7 +39,23 @@ export default function SettingsPage() {
   const [isNewUser, setIsNewUser] = useState(false)
   const activeProjectId = localStorage.getItem('activeProjectId')
   const currentUser = JSON.parse(localStorage.getItem('user') || '{}')
-  const isAdmin = currentUser.role === 'ADMIN'
+  const canManageUsers = ['ADMIN', 'BIM_MANAGER'].includes(currentUser.role)
+  const isSystemAdmin = currentUser.role === 'ADMIN'
+
+  const [sortConfig, setSortConfig] = useState<{key: keyof UserInfo, direction: 'asc'|'desc'} | null>(null)
+  
+  const handleSort = (key: keyof UserInfo) => {
+    let direction: 'asc' | 'desc' = 'asc';
+    if (sortConfig && sortConfig.key === key && sortConfig.direction === 'asc') {
+      direction = 'desc';
+    }
+    setSortConfig({ key, direction });
+  }
+
+  const getSortIcon = (key: keyof UserInfo) => {
+    if (!sortConfig || sortConfig.key !== key) return <ArrowUpDown size={12} style={{ opacity: 0.3, marginLeft: 4, display: 'inline-block', verticalAlign: 'middle' }} />
+    return sortConfig.direction === 'asc' ? <ArrowUp size={12} style={{ marginLeft: 4, display: 'inline-block', verticalAlign: 'middle' }} /> : <ArrowDown size={12} style={{ marginLeft: 4, display: 'inline-block', verticalAlign: 'middle' }} />
+  }
 
   const [profileForm, setProfileForm] = useState({ oldPassword: '', newPassword: '', confirmPassword: '' })
   const [profileToast, setProfileToast] = useState<{ type: 'success' | 'error'; message: string } | null>(null)
@@ -176,9 +192,9 @@ export default function SettingsPage() {
     { key: 'companies' as const, label: 'Đối tác', icon: Building },
   ]
   const adminTabs = [
-    { key: 'users' as const, label: 'Tài khoản hệ thống', icon: Shield },
-    { key: 'system' as const, label: 'Hệ thống', icon: Server },
-    { key: 'audit' as const, label: 'Nhật ký', icon: ScrollText },
+    ...(canManageUsers ? [{ key: 'users' as const, label: 'Tài khoản hệ thống', icon: Shield }] : []),
+    ...(isSystemAdmin ? [{ key: 'system' as const, label: 'Hệ thống', icon: Server }] : []),
+    ...(isSystemAdmin ? [{ key: 'audit' as const, label: 'Nhật ký', icon: ScrollText }] : []),
   ]
   const tabs = [...baseTabs, ...adminTabs]
 
@@ -389,9 +405,11 @@ export default function SettingsPage() {
               <div style={{ fontSize: 14, color: 'var(--text-secondary)' }}>
                 🏢 {projectCompanies.length} đơn vị tham gia dự án hiện tại
               </div>
-              <button className="btn btn-primary btn-sm" onClick={() => setShowAddCompany(true)}>
-                <Plus size={14} /> Thêm đối tác
-              </button>
+              {activeProjectId && (
+                <button className="btn btn-primary btn-sm" onClick={() => setShowAddCompany(true)}>
+                  <Plus size={14} /> Thêm đối tác
+                </button>
+              )}
             </div>
             
             {!activeProjectId ? (
@@ -438,11 +456,11 @@ export default function SettingsPage() {
 
         {activeTab === 'users' && (
           <div>
-            {!isAdmin ? (
+            {!canManageUsers ? (
               <div style={{ padding: 60, textAlign: 'center' }}>
                 <Shield size={48} style={{ color: 'var(--text-muted)', opacity: 0.3, marginBottom: 16 }} />
                 <div style={{ fontSize: 18, fontWeight: 700, color: '#ef4444', marginBottom: 8 }}>Truy cập bị từ chối</div>
-                <div style={{ color: 'var(--text-secondary)' }}>Bạn không có quyền xem thông tin tài khoản hệ thống. Chỉ Admin mới có thể truy cập khu vực này.</div>
+                <div style={{ color: 'var(--text-secondary)' }}>Bạn không có quyền xem thông tin tài khoản hệ thống. Chỉ Admin hoặc BIM Manager mới có thể truy cập khu vực này.</div>
               </div>
             ) : (
               <>
@@ -455,16 +473,38 @@ export default function SettingsPage() {
                 <div className="card">
                   <table className="data-table">
                     <thead>
-                      <tr><th>Thành viên</th><th>Email</th><th>Đơn vị</th><th>Vai trò</th><th>Trạng thái</th><th>Ngày tham gia</th><th>Thao tác</th></tr>
+                      <tr>
+                        <th onClick={() => handleSort('name')} style={{ cursor: 'pointer', userSelect: 'none' }}>THÀNH VIÊN {getSortIcon('name')}</th>
+                        <th onClick={() => handleSort('email')} style={{ cursor: 'pointer', userSelect: 'none' }}>EMAIL {getSortIcon('email')}</th>
+                        <th onClick={() => handleSort('companyName')} style={{ cursor: 'pointer', userSelect: 'none' }}>ĐƠN VỊ {getSortIcon('companyName')}</th>
+                        <th onClick={() => handleSort('role')} style={{ cursor: 'pointer', userSelect: 'none' }}>VAI TRÒ {getSortIcon('role')}</th>
+                        <th onClick={() => handleSort('isActive')} style={{ cursor: 'pointer', userSelect: 'none' }}>TRẠNG THÁI {getSortIcon('isActive')}</th>
+                        <th onClick={() => handleSort('createdAt')} style={{ cursor: 'pointer', userSelect: 'none' }}>NGÀY THAM GIA {getSortIcon('createdAt')}</th>
+                        <th>THAO TÁC</th>
+                      </tr>
                     </thead>
                     <tbody>
-                      {users.map(u => (
+                      {[...users].sort((a, b) => {
+                        if (sortConfig) {
+                          let valA = a[sortConfig.key];
+                          let valB = b[sortConfig.key];
+                          if (valA == null) valA = '';
+                          if (valB == null) valB = '';
+                          if (sortConfig.key === 'createdAt') {
+                             valA = new Date(valA as string).getTime();
+                             valB = new Date(valB as string).getTime();
+                          }
+                          if (valA < valB) return sortConfig.direction === 'asc' ? -1 : 1;
+                          if (valA > valB) return sortConfig.direction === 'asc' ? 1 : -1;
+                        }
+                        return (a.isActive === b.isActive ? 0 : a.isActive ? -1 : 1);
+                      }).map(u => (
                         <tr key={u.id}>
                           <td>
                             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                               <div style={{
                                 width: 32, height: 32, borderRadius: '50%',
-                                background: `linear-gradient(135deg, ${ROLE_MAP[u.role]?.color || '#666'}, ${ROLE_MAP[u.role]?.color || '#666'}88)`,
+                                background: ROLE_MAP[u.role]?.color || '#3b82f6',
                                 display: 'flex', alignItems: 'center', justifyContent: 'center',
                                 fontSize: 13, fontWeight: 700, color: 'white',
                               }}>
@@ -472,29 +512,17 @@ export default function SettingsPage() {
                               </div>
                               <div>
                                 <div style={{ fontWeight: 600 }}>{u.name}</div>
-                                {u.companyName && <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 2 }}>🏢 {u.companyName}</div>}
+                                {u.companyName && <div style={{ fontSize: 11, color: '#94a3b8', marginTop: 2, display: 'flex', alignItems: 'center', gap: 4 }}><Building2 size={12} /> {u.companyName}</div>}
                               </div>
                             </div>
                           </td>
                           <td style={{ fontSize: 13, color: 'var(--text-secondary)' }}>{u.email}</td>
                           <td style={{ fontSize: 13, color: 'var(--text-secondary)' }}>{u.companyName || <span style={{ color: 'var(--text-muted)', fontStyle: 'italic' }}>Chưa gán</span>}</td>
-                          <td>
-                            <span style={{
-                              padding: '3px 10px', borderRadius: 100, fontSize: 11, fontWeight: 600,
-                              background: `${ROLE_MAP[u.role]?.color || '#666'}20`,
-                              color: ROLE_MAP[u.role]?.color || '#666',
-                            }}>
-                              {ROLE_MAP[u.role]?.label || u.role}
-                            </span>
+                          <td style={{ fontSize: 13, fontWeight: 600, color: ROLE_MAP[u.role]?.color || '#666' }}>
+                            {ROLE_MAP[u.role]?.label || u.role}
                           </td>
-                          <td>
-                            <span style={{
-                              display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 12,
-                              color: u.isActive ? '#10b981' : '#ef4444',
-                            }}>
-                              <span style={{ width: 6, height: 6, borderRadius: '50%', background: u.isActive ? '#10b981' : '#ef4444' }} />
-                              {u.isActive ? 'Active' : 'Inactive'}
-                            </span>
+                          <td style={{ fontSize: 13, fontWeight: 600, color: u.isActive ? '#10b981' : '#ef4444' }}>
+                            ● {u.isActive ? 'Active' : 'Inactive'}
                           </td>
                           <td style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
                             {new Date(u.createdAt).toLocaleDateString('vi-VN')}
@@ -504,12 +532,12 @@ export default function SettingsPage() {
                               <button className="btn btn-ghost btn-sm" title="Cập nhật" style={{ color: 'var(--text-secondary)' }} onClick={() => setEditUser(u)}>
                                 <Edit2 size={14} />
                               </button>
-                              <button className="btn btn-ghost btn-sm" title="Vô hiệu hóa" style={{ color: '#ef4444' }} onClick={async () => {
-                                if (!confirm(`Vô hiệu hóa tài khoản ${u.name}?`)) return
+                              <button className="btn btn-ghost btn-sm" title="Xoá tài khoản" style={{ color: '#ef4444' }} onClick={async () => {
+                                if (!confirm(`Bạn có chắc chắn muốn xoá tài khoản ${u.name}?`)) return
                                 try {
                                   await usersApi.delete(u.id)
                                   setUsers(prev => prev.map(x => x.id === u.id ? { ...x, isActive: false } : x))
-                                  setUserToast('✅ Đã vô hiệu hóa tài khoản')
+                                  setUserToast('✅ Đã xoá tài khoản thành công')
                                 } catch { setUserToast('❌ Không thể thực hiện') }
                                 setTimeout(() => setUserToast(null), 3000)
                               }}><Trash2 size={14} /></button>
@@ -527,11 +555,11 @@ export default function SettingsPage() {
 
         {activeTab === 'system' && (
           <div>
-            {!isAdmin ? (
+            {!isSystemAdmin ? (
               <div style={{ padding: 60, textAlign: 'center' }}>
                 <Server size={48} style={{ color: 'var(--text-muted)', opacity: 0.3, marginBottom: 16 }} />
                 <div style={{ fontSize: 18, fontWeight: 700, color: '#ef4444', marginBottom: 8 }}>Truy cập bị từ chối</div>
-                <div style={{ color: 'var(--text-secondary)' }}>Bạn không có quyền xem trạng thái hệ thống. Chỉ Admin mới có thể truy cập khu vực này.</div>
+                <div style={{ color: 'var(--text-secondary)' }}>Bạn không có quyền xem trạng thái hệ thống. Chỉ Admin toàn hệ thống mới có thể truy cập khu vực này.</div>
               </div>
             ) : (
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20 }}>
@@ -677,7 +705,10 @@ export default function SettingsPage() {
             </div>
             <form onSubmit={async (e) => {
               e.preventDefault();
-              if (!activeProjectId) return;
+              if (!activeProjectId) {
+                setUserToast('❌ Vui lòng chọn dự án trước khi thêm đối tác');
+                return;
+              }
               const fd = new FormData(e.currentTarget);
               try {
                 const newPc = await projectsApi.addCompany(activeProjectId, fd.get('companyId') as string, fd.get('role') as string);
@@ -794,7 +825,7 @@ export default function SettingsPage() {
                 <label className="form-label">Trạng thái</label>
                 <select name="isActive" defaultValue={editUser.isActive ? 'true' : 'false'} className="form-input">
                   <option value="true">Đang hoạt động (Active)</option>
-                  <option value="false">Vô hiệu hóa (Inactive)</option>
+                  <option value="false">Đã xoá / Vô hiệu hóa (Inactive)</option>
                 </select>
               </div>
               <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 24 }}>

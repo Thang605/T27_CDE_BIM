@@ -25,6 +25,8 @@ import { auditRouter } from './routes/audit.routes.js';
 import { publicApiRouter } from './routes/public-api.routes.js';
 import { companyRouter } from './routes/company.routes.js';
 import { userRouter } from './routes/user.routes.js';
+import { folderRouter } from './routes/folder.routes.js';
+import { zaloRouter } from './routes/zalo.routes.js';
 import prisma from './config/database.js';
 
 // BigInt JSON serialization: monkeypatch toJSON once at startup so res.json
@@ -90,12 +92,14 @@ app.use('/api/auth', authRouter);
 app.use('/api/companies', companyRouter);
 app.use('/api/users', userRouter);
 app.use('/api/documents', documentRouter);
+app.use('/api/folders', folderRouter);
 app.use('/api/issues', issueRouter);
 app.use('/api/fragments', fragmentRouter);
 app.use('/api/dashboard', dashboardRouter);
 app.use('/api/projects', projectRouter);
 app.use('/api/notifications', notificationRouter);
 app.use('/api/audit-logs', auditRouter);
+app.use('/api/webhooks/zalo', zaloRouter);
 app.use('/api/v1', publicApiRouter);
 
 // Serve uploads directory

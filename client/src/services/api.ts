@@ -76,6 +76,18 @@ export const companiesApi = {
   delete: (id: string) => request(`/companies/${id}`, { method: 'DELETE' }),
 };
 
+// Folders
+export const foldersApi = {
+  list: (projectId: string) => request<any[]>(`/folders?projectId=${projectId}`),
+  create: (data: { projectId: string; name: string; prefixCode?: string; parentId?: string }) =>
+    request<any>('/folders', { method: 'POST', body: JSON.stringify(data) }),
+  update: (id: string, data: { name?: string; prefixCode?: string; parentId?: string }) =>
+    request<any>(`/folders/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
+  delete: (id: string) => request(`/folders/${id}`, { method: 'DELETE' }),
+  importTemplate: (data: { projectId: string; treeData: any[] }) =>
+    request<{ message: string }>('/folders/import', { method: 'POST', body: JSON.stringify(data) }),
+};
+
 // Users (Admin)
 export const usersApi = {
   list: (params?: { companyId?: string; role?: string }) => {
@@ -124,6 +136,12 @@ export const documentsApi = {
     request(`/documents/${id}/suitability`, {
       method: 'PATCH',
       body: JSON.stringify({ suitabilityCode }),
+    }),
+
+  move: (id: string, targetFolderId: string) =>
+    request(`/documents/${id}/move`, {
+      method: 'PATCH',
+      body: JSON.stringify({ targetFolderId }),
     }),
 
   rename: (id: string, nameCode: string) =>

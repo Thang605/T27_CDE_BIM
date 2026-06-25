@@ -1,6 +1,6 @@
 import { useState, lazy, Suspense } from 'react'
 import { BrowserRouter, Routes, Route, NavLink, Navigate, useLocation, Outlet } from 'react-router-dom'
-import { LayoutDashboard, FileText, Box, AlertTriangle, Settings, LogOut, FolderOpen, Bot, Building, FileQuestion, MapPin, Sun, Moon, ArrowLeftRight, Users, Shield } from 'lucide-react'
+import { LayoutDashboard, FileText, Box, AlertTriangle, Settings, LogOut, FolderOpen, Bot, Building, Building2, FileQuestion, MapPin, Sun, Moon, ArrowLeftRight, Users, Shield } from 'lucide-react'
 import ErrorBoundary from './components/ErrorBoundary'
 import NotificationBell from './components/NotificationBell'
 import AiAssistantPanel from './components/AiAssistantPanel'
@@ -78,7 +78,7 @@ function Sidebar({ onLogout }: { onLogout: () => void }) {
               <FileQuestion /> Phiếu yêu cầu (RFI)
             </NavLink>
             <NavLink to="/project-members" className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}>
-              <Users /> Thành viên dự án
+              <Users /> Thành viên & Đơn vị
             </NavLink>
             {['ADMIN', 'BIM_MANAGER'].includes(user.role) && (
               <NavLink to="/approval-matrix" className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}>
@@ -87,19 +87,23 @@ function Sidebar({ onLogout }: { onLogout: () => void }) {
             )}
           </>
         )}
-        <div className="nav-section-label label-system">Hệ thống</div>
-        <NavLink to="/projects" className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}>
-          <FolderOpen /> Quản lý Dự án
-        </NavLink>
-        <NavLink to="/map" className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}>
-          <MapPin /> Bản đồ Dự án
-        </NavLink>
-        <NavLink to="/companies" className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}>
-          <Building /> Quản lý Đơn vị
-        </NavLink>
-        <NavLink to="/settings" className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}>
-          <Settings /> Cài đặt
-        </NavLink>
+        {user && user.role === 'ADMIN' && (
+          <>
+            <div className="nav-section-label label-system">Hệ thống</div>
+            <NavLink to="/projects" className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}>
+              <FolderOpen /> Quản lý Dự án
+            </NavLink>
+            <NavLink to="/map" className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}>
+              <MapPin /> Bản đồ Dự án
+            </NavLink>
+            <NavLink to="/companies" className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}>
+              <Building /> Quản lý Đơn vị
+            </NavLink>
+            <NavLink to="/settings" className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}>
+              <Settings /> Cài đặt
+            </NavLink>
+          </>
+        )}
       </nav>
 
       <div className="sidebar-footer">

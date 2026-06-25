@@ -106,6 +106,7 @@ model Project {
   zones                  Zone[]
   rfis                   Rfi[]
   approvalRules          ApprovalRule[]
+  projectFolders         ProjectFolder[]
 
   @@map("projects")
 }
@@ -188,6 +189,7 @@ model Document {
   id            String         @id @default(uuid())
   projectId     String         @map("project_id")
   zoneId        String?        @map("zone_id")
+  folderId      String?        @map("folder_id")
   
   // ISO 19650 naming fields
   nameCode      String         @map("name_code")     // Auto-generated: PRJ01-ZN01-ARC-L01-DR-A-0001
@@ -222,6 +224,7 @@ model Document {
 
   project       Project           @relation(fields: [projectId], references: [id])
   zone          Zone?             @relation(fields: [zoneId], references: [id])
+  folder        ProjectFolder?    @relation(fields: [folderId], references: [id])
   uploader      User              @relation(fields: [uploaderId], references: [id])
   versions      DocumentVersion[]
   rfis          Rfi[]
@@ -233,6 +236,25 @@ model Document {
   @@index([status])
   @@index([uploaderId])
   @@map("documents")
+}
+
+model ProjectFolder {
+  id            String   @id @default(uuid())
+  projectId     String   @map("project_id")
+  parentId      String?  @map("parent_id")
+  name          String
+  prefixCode    String?  @map("prefix_code") // e.g., "ZN01", "CIV"
+  driveFolderId String?  @map("drive_folder_id")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  project       Project         @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  parent        ProjectFolder?  @relation("FolderHierarchy", fields: [parentId], references: [id])
+  children      ProjectFolder[] @relation("FolderHierarchy")
+  documents     Document[]
+
+  @@unique([projectId, parentId, name])
+  @@map("project_folders")
 }
 
 model DocumentVersion {

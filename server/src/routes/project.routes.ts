@@ -11,6 +11,15 @@ import { z } from 'zod';
 import { rfiRouter } from './rfi.routes.js';
 import { googleDriveService } from '../services/google-drive.service.js';
 
+// Helper function to check if user is ADMIN or BIM_MANAGER of the project
+async function checkProjectAdminOrBimManager(userId: string, userRole: string, projectId: string): Promise<boolean> {
+  if (userRole === 'ADMIN') return true;
+  const member = await prisma.projectMember.findUnique({
+    where: { projectId_userId: { projectId, userId } }
+  });
+  return member?.role === 'BIM_MANAGER';
+}
+
 export const projectRouter = Router();
 projectRouter.use(authMiddleware as any);
 
@@ -20,7 +29,12 @@ projectRouter.use('/:projectId/rfis', rfiRouter);
 // GET /api/projects — list projects with counts
 projectRouter.get('/', async (req: AuthRequest, res) => {
   try {
+    const whereClause = req.user!.role === 'ADMIN' ? {} : {
+      members: { some: { userId: req.user!.userId } }
+    };
+
     const projects = await prisma.project.findMany({
+      where: whereClause,
       orderBy: { updatedAt: 'desc' },
       include: {
         company: { select: { name: true } },
@@ -42,12 +56,21 @@ projectRouter.get('/:id', async (req: AuthRequest, res) => {
         company: { select: { id: true, name: true } },
         participatingCompanies: { include: { company: { select: { id: true, name: true, logoUrl: true } } } },
         members: {
-          include: { user: { select: { id: true, name: true, email: true, role: true, company: { select: { name: true } } } } },
+          include: { user: { select: { id: true, name: true, email: true, role: true, companyId: true, company: { select: { id: true, name: true } } } } },
         },
         _count: { select: { documents: true, issues: true, members: true, zones: true } },
       },
     });
     if (!project) { res.status(404).json({ error: 'Project not found' }); return; }
+
+    if (req.user!.role !== 'ADMIN') {
+      const isMember = project.members.some(m => m.userId === req.user!.userId);
+      if (!isMember) {
+        res.status(403).json({ error: 'Access denied: You are not a member of this project' });
+        return;
+      }
+    }
+
     res.json(project);
   } catch (err: any) {
     res.status(500).json({ error: err.message });
@@ -218,6 +241,12 @@ projectRouter.delete('/:id', requirePermission('system:settings') as any, async 
 // POST /api/projects/:id/members — add member
 projectRouter.post('/:id/members', requirePermission('project:edit') as any, async (req: AuthRequest, res) => {
   try {
+    const hasAccess = await checkProjectAdminOrBimManager(req.user!.userId, req.user!.role, req.params.id as string);
+    if (!hasAccess) {
+      res.status(403).json({ error: 'Chỉ Admin hoặc BIM Manager của dự án mới có quyền thực hiện hành động này.' });
+      return;
+    }
+
     const { userId, role } = req.body;
     if (!userId) { res.status(400).json({ error: 'userId is required' }); return; }
 
@@ -257,6 +286,12 @@ projectRouter.post('/:id/members', requirePermission('project:edit') as any, asy
 // DELETE /api/projects/:id/members/:userId — remove member
 projectRouter.delete('/:id/members/:userId', requirePermission('project:edit') as any, async (req: AuthRequest, res) => {
   try {
+    const hasAccess = await checkProjectAdminOrBimManager(req.user!.userId, req.user!.role, req.params.id as string);
+    if (!hasAccess) {
+      res.status(403).json({ error: 'Chỉ Admin hoặc BIM Manager của dự án mới có quyền thực hiện hành động này.' });
+      return;
+    }
+
     await prisma.projectMember.deleteMany({
       where: { projectId: req.params.id as string, userId: req.params.userId as string },
     });
@@ -269,6 +304,12 @@ projectRouter.delete('/:id/members/:userId', requirePermission('project:edit') a
 // PATCH /api/projects/:id/members/:userId — update member role
 projectRouter.patch('/:id/members/:userId', requirePermission('project:edit') as any, async (req: AuthRequest, res) => {
   try {
+    const hasAccess = await checkProjectAdminOrBimManager(req.user!.userId, req.user!.role, req.params.id as string);
+    if (!hasAccess) {
+      res.status(403).json({ error: 'Chỉ Admin hoặc BIM Manager của dự án mới có quyền thực hiện hành động này.' });
+      return;
+    }
+
     const { role } = req.body;
     if (!role) { res.status(400).json({ error: 'role is required' }); return; }
 
@@ -327,6 +368,12 @@ projectRouter.get('/:id/companies', async (req: AuthRequest, res) => {
 // POST /api/projects/:id/companies — add participating company
 projectRouter.post('/:id/companies', requirePermission('project:edit') as any, async (req: AuthRequest, res) => {
   try {
+    const hasAccess = await checkProjectAdminOrBimManager(req.user!.userId, req.user!.role, req.params.id as string);
+    if (!hasAccess) {
+      res.status(403).json({ error: 'Chỉ Admin hoặc BIM Manager của dự án mới có quyền thực hiện hành động này.' });
+      return;
+    }
+
     const { companyId, role } = req.body;
     if (!companyId) { res.status(400).json({ error: 'companyId is required' }); return; }
 
@@ -347,6 +394,12 @@ projectRouter.post('/:id/companies', requirePermission('project:edit') as any, a
 // DELETE /api/projects/:id/companies/:companyId — remove participating company
 projectRouter.delete('/:id/companies/:companyId', requirePermission('project:edit') as any, async (req: AuthRequest, res) => {
   try {
+    const hasAccess = await checkProjectAdminOrBimManager(req.user!.userId, req.user!.role, req.params.id as string);
+    if (!hasAccess) {
+      res.status(403).json({ error: 'Chỉ Admin hoặc BIM Manager của dự án mới có quyền thực hiện hành động này.' });
+      return;
+    }
+
     await prisma.projectCompany.deleteMany({
       where: { projectId: req.params.id as string, companyId: req.params.companyId as string },
     });

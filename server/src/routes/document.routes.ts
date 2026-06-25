@@ -130,7 +130,7 @@ async function handlePostConversion(
   if (project?.driveRootId) {
     try {
       const doc = await prisma.document.findUnique({ where: { id: documentId } });
-      const discipline = doc?.discipline || 'OTH';
+      const discipline = doc?.discipline || 'GEN';
 
       const targetFolderId = await getOrCreateUploadFolder(
         project.driveRootId,
@@ -249,6 +249,8 @@ documentRouter.get('/', async (req: AuthRequest, res) => {
           id: true,
           projectId: true,
           zoneId: true,
+          folderId: true,
+          folder: true,
           nameCode: true,
           discipline: true,
           level: true,
@@ -368,8 +370,8 @@ documentRouter.post('/', requirePermission('document:upload') as any, async (req
       return;
     }
 
-    const validPrismaDisciplines = ['ARC','STR','MEP','ELE','PLB','FPR','LDS','CIV','GEN','OTH'];
-    const prismaDiscipline = validPrismaDisciplines.includes(discipline) ? discipline : 'OTH';
+    const validPrismaDisciplines = ['ARC','STR','MEP','ELE','PLB','FPR','LDS','CIV','GEN'];
+    const prismaDiscipline = validPrismaDisciplines.includes(discipline) ? discipline : 'GEN';
 
     const document = await prisma.document.create({
       data: {
@@ -409,7 +411,7 @@ documentRouter.post('/', requirePermission('document:upload') as any, async (req
 // POST /api/documents/upload - Upload with actual file
 documentRouter.post('/upload', requirePermission('document:upload') as any, upload.single('file'), async (req: AuthRequest, res) => {
   try {
-    const { projectId, nameCode, discipline, level, docType, relativePath } = req.body;
+    const { projectId, nameCode, discipline, level, docType, relativePath, folderId } = req.body;
     const file = req.file;
 
     if (!file) {
@@ -445,9 +447,33 @@ documentRouter.post('/upload', requirePermission('document:upload') as any, uplo
       return;
     }
 
-    // ISO 19650 naming check — non-compliant files go to the holding area
-    // instead of being rejected (bulk uploads keep their original names)
-    const namingCompliant = namingService.validate(nameCode).valid;
+    // Check naming compliance
+    let namingCompliant = false;
+    if (folderId) {
+      // Fetch folder hierarchy
+      let currentFolder = await prisma.projectFolder.findUnique({ where: { id: folderId } });
+      const prefixes: string[] = [];
+      while (currentFolder) {
+        if (currentFolder.prefixCode) prefixes.push(currentFolder.prefixCode);
+        if (currentFolder.parentId) {
+          currentFolder = await prisma.projectFolder.findUnique({ where: { id: currentFolder.parentId } });
+        } else {
+          currentFolder = null;
+        }
+      }
+      
+      // If no prefixes required, or all prefixes are included in the filename, it's compliant
+      namingCompliant = true;
+      for (const prefix of prefixes) {
+        if (!nameCode.includes(prefix)) {
+          namingCompliant = false;
+          break;
+        }
+      }
+    } else {
+      // Fallback to strict ISO 19650 check
+      namingCompliant = namingService.validate(nameCode).valid;
+    }
 
     // Rename file to ISO 19650 name
     const ext = path.extname(file.originalname);
@@ -504,12 +530,26 @@ documentRouter.post('/upload', requirePermission('document:upload') as any, uplo
     let driveFileId = '';
     if (project.driveRootId) {
       try {
-        const targetFolderId = await getOrCreateUploadFolder(
-          project.driveRootId,
-          project.name,
-          CDE_FOLDERS.WIP,
-          discipline || 'OTH'
-        );
+        let targetFolderId = undefined;
+        
+        // 1. Try to get the mapped driveFolderId from the selected ProjectFolder
+        if (folderId) {
+          const pFolder = await prisma.projectFolder.findUnique({ where: { id: folderId } });
+          if (pFolder?.driveFolderId) {
+            targetFolderId = pFolder.driveFolderId;
+          }
+        }
+
+        // 2. Fallback to hardcoded WIP CDE_FOLDERS if no folderId or mapping exists
+        if (!targetFolderId) {
+          targetFolderId = await getOrCreateUploadFolder(
+            project.driveRootId,
+            project.name,
+            CDE_FOLDERS.WIP,
+            discipline || 'GEN'
+          );
+        }
+
         if (targetFolderId) {
           const driveFile = await googleDriveService.uploadFile({
             fileName: newFilename,
@@ -518,19 +558,20 @@ documentRouter.post('/upload', requirePermission('document:upload') as any, uplo
             parentFolderId: targetFolderId,
           });
           driveFileId = driveFile.id || '';
-          console.log(`[Upload] ✅ Uploaded ${newFilename} to Google Drive WIP path (ID: ${driveFileId})`);
+          console.log(`[Upload] ✅ Uploaded ${newFilename} to Google Drive (Folder ID: ${targetFolderId})`);
         }
       } catch (err: any) {
         console.error('[Upload] Failed to upload to Google Drive:', err.message);
       }
     }
 
-    const validPrismaDisciplines = ['ARC','STR','MEP','ELE','PLB','FPR','LDS','CIV','GEN','OTH'];
-    const prismaDiscipline = validPrismaDisciplines.includes(discipline) ? discipline : 'OTH';
+    const validPrismaDisciplines = ['ARC','STR','MEP','ELE','PLB','FPR','LDS','CIV','GEN'];
+    const prismaDiscipline = validPrismaDisciplines.includes(discipline) ? discipline : 'GEN';
 
     const document = await prisma.document.create({
       data: {
         projectId: finalProjectId,
+        folderId: folderId || null,
         nameCode,
         discipline: prismaDiscipline as Discipline,
         level: level || 'L00',
@@ -803,6 +844,79 @@ documentRouter.patch('/:id/status', async (req: AuthRequest, res) => {
     }
 
     res.json(document);
+  } catch (err: any) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+// PATCH /api/documents/:id/move
+documentRouter.patch('/:id/move', async (req: AuthRequest, res) => {
+  try {
+    const { id } = req.params;
+    const { targetFolderId } = req.body;
+
+    const doc = await prisma.document.findUnique({ where: { id } });
+    if (!doc) {
+      res.status(404).json({ error: 'Document not found' });
+      return;
+    }
+
+    const isMember = req.user!.role === 'ADMIN' || await prisma.projectMember.findUnique({
+      where: { projectId_userId: { projectId: doc.projectId, userId: req.user!.userId } },
+    });
+    if (!isMember) {
+      res.status(403).json({ error: 'Forbidden' });
+      return;
+    }
+
+    let targetDriveFolderId: string | null | undefined = undefined;
+    let targetFolderName = 'Root';
+    if (targetFolderId) {
+      const targetFolder = await prisma.projectFolder.findUnique({ where: { id: targetFolderId } });
+      if (!targetFolder) {
+        res.status(404).json({ error: 'Target folder not found' });
+        return;
+      }
+      targetDriveFolderId = targetFolder.driveFolderId;
+      targetFolderName = targetFolder.name;
+    } else {
+      const project = await prisma.project.findUnique({ where: { id: doc.projectId } });
+      if (project?.driveRootId) {
+        const { googleDriveService, CDE_FOLDERS } = await import('../services/google-drive.service.js');
+        targetDriveFolderId = await googleDriveService.getSubfolderId(project.driveRootId, CDE_FOLDERS.WIP);
+      }
+    }
+
+    if (doc.driveFileId && targetDriveFolderId) {
+      let currentDriveFolderId: string | null | undefined = undefined;
+      if (doc.folderId) {
+         const currentFolder = await prisma.projectFolder.findUnique({ where: { id: doc.folderId } });
+         currentDriveFolderId = currentFolder?.driveFolderId;
+      } else {
+         const project = await prisma.project.findUnique({ where: { id: doc.projectId } });
+         if (project?.driveRootId) {
+           const { googleDriveService, CDE_FOLDERS } = await import('../services/google-drive.service.js');
+           currentDriveFolderId = await googleDriveService.getSubfolderId(project.driveRootId, CDE_FOLDERS.WIP);
+         }
+      }
+
+      if (currentDriveFolderId && currentDriveFolderId !== targetDriveFolderId) {
+         const { googleDriveService } = await import('../services/google-drive.service.js');
+         try {
+           await googleDriveService.moveFile(doc.driveFileId, currentDriveFolderId, targetDriveFolderId);
+           console.log(`[Google Drive] Moved file ${doc.fileName} to ${targetFolderName}`);
+         } catch (err: any) {
+           console.error('[Google Drive] Move file failed:', err.message);
+         }
+      }
+    }
+
+    const updatedDoc = await prisma.document.update({
+      where: { id },
+      data: { folderId: targetFolderId }
+    });
+
+    res.json(updatedDoc);
   } catch (err: any) {
     res.status(400).json({ error: err.message });
   }
