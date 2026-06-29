@@ -46,6 +46,7 @@ export default function ViewerPage() {
   const [showMapPanel, setShowMapPanel] = useState(false)
   const [projectDetails, setProjectDetails] = useState<any | null>(null)
   const [isSettingsLoaded, setIsSettingsLoaded] = useState(false)
+  const [labelPos, setLabelPos] = useState<{ x: number; y: number; visible: boolean } | null>(null)
   const [hiddenModels, setHiddenModels] = useState<Set<string>>(new Set())
   const [searchParams] = useSearchParams()
   const location = useLocation()
@@ -202,6 +203,36 @@ export default function ViewerPage() {
       })
       .catch(err => console.warn('Could not load ifc_properties.json in ViewerPage:', err))
   }, [])
+
+  // Update floating label position in screen space
+  useEffect(() => {
+    if (!state.selectedElement || !state.isReady) {
+      setLabelPos(null)
+      return
+    }
+
+    let active = true
+    const updatePosition = () => {
+      if (!active) return
+      
+      const center = actions.getSelectedElementCenter()
+      if (center) {
+        const screenPos = actions.project3DTo2D(center)
+        setLabelPos(screenPos)
+      } else {
+        setLabelPos(null)
+      }
+      
+      requestAnimationFrame(updatePosition)
+    }
+
+    // Start loop
+    updatePosition()
+
+    return () => {
+      active = false
+    }
+  }, [state.selectedElement, state.isReady, actions])
 
   // Load project details on mount/change for map coordinates and load settings
   useEffect(() => {
@@ -935,6 +966,102 @@ export default function ViewerPage() {
           ref={markupRef}
           tool={activeTool}
         />
+
+        {/* 3D Floating Label Overlay */}
+        {labelPos && labelPos.visible && state.selectedElement && (
+          <div style={{
+            position: 'absolute',
+            left: labelPos.x,
+            top: labelPos.y,
+            transform: 'translate(-50%, -100%) translateY(-24px)',
+            zIndex: 10,
+            pointerEvents: 'auto',
+            transition: 'left 0.05s linear, top 0.05s linear',
+          }}>
+            {/* Dynamic Connector Line & Dot */}
+            <div style={{
+              position: 'absolute',
+              bottom: -24,
+              left: '50%',
+              width: 1,
+              height: 24,
+              background: 'linear-gradient(to top, var(--color-primary), transparent)',
+              transform: 'translateX(-50%)',
+            }} />
+            <div style={{
+              position: 'absolute',
+              bottom: -27,
+              left: '50%',
+              width: 6,
+              height: 6,
+              borderRadius: '50%',
+              backgroundColor: 'var(--color-primary)',
+              boxShadow: '0 0 8px var(--color-primary)',
+              transform: 'translateX(-50%)',
+            }} />
+
+            {/* Glassmorphic Badge */}
+            <div style={{
+              background: 'rgba(15, 23, 42, 0.85)',
+              backdropFilter: 'blur(8px)',
+              border: '1px solid rgba(255, 255, 255, 0.15)',
+              borderRadius: 8,
+              padding: '10px 14px',
+              color: '#f8fafc',
+              boxShadow: 'var(--shadow-lg), 0 10px 25px -5px rgba(0, 0, 0, 0.3)',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 6,
+              minWidth: 180,
+              maxWidth: 260,
+            }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11, fontWeight: 700, textTransform: 'uppercase', color: 'var(--color-primary-light)' }}>
+                  <span style={{
+                    width: 8,
+                    height: 8,
+                    borderRadius: '50%',
+                    backgroundColor: DISCIPLINE_COLORS[state.selectedElement['Bộ môn'] || 'GEN'] || '#6b7280'
+                  }} />
+                  {state.selectedElement['Bộ môn'] || 'Chung'}
+                </div>
+                <button 
+                  onClick={() => actions.selectElement(null)}
+                  style={{ background: 'none', border: 'none', color: '#94a3b8', cursor: 'pointer', padding: 0, fontSize: 13, lineHeight: 1 }}
+                  title="Bỏ chọn"
+                >
+                  ×
+                </button>
+              </div>
+              
+              <div style={{ fontSize: 13, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                {state.selectedElement['Tên đối tượng'] || state.selectedElement['Name'] || 'Unnamed'}
+              </div>
+              
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 10.5, color: '#94a3b8' }}>
+                <span>ID: #{state.selectedElement['Express ID']}</span>
+                <button 
+                  onClick={() => actions.zoomToSelected()}
+                  style={{
+                    background: 'rgba(59, 130, 246, 0.2)',
+                    border: '1px solid rgba(59, 130, 246, 0.4)',
+                    borderRadius: 4,
+                    padding: '2px 6px',
+                    color: '#60a5fa',
+                    fontSize: 10,
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 3
+                  }}
+                >
+                  <ArrowUpRight size={10} /> Focus
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
 
         <ViewCube 
           world={worldRef.current}

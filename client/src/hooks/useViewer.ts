@@ -57,6 +57,8 @@ export interface ViewerActions {
   setMapZoom: (zoom: number) => void;
   setMapOffset: (x: number, z: number) => void;
   setMapScale: (scale: number) => void;
+  getSelectedElementCenter: () => THREE.Vector3 | null;
+  project3DTo2D: (vector: THREE.Vector3) => { x: number; y: number; visible: boolean } | null;
 }
 
 export function useViewer(containerRef: React.RefObject<HTMLDivElement | null>) {
@@ -1930,6 +1932,50 @@ export function useViewer(containerRef: React.RefObject<HTMLDivElement | null>) 
     }
   }, []);
 
+  const getSelectedElementCenter = useCallback(() => {
+    if (!selectedMeshInfoRef.current || !worldRef.current) return null;
+    const { mesh, isInstanced, instanceId } = selectedMeshInfoRef.current;
+    try {
+      const box = new THREE.Box3();
+      if (isInstanced && instanceId !== undefined && (mesh as THREE.InstancedMesh).getMatrixAt) {
+        const instMesh = mesh as THREE.InstancedMesh;
+        const matrix = new THREE.Matrix4();
+        instMesh.getMatrixAt(instanceId, matrix);
+        const tempBox = new THREE.Box3().setFromObject(mesh);
+        const center = new THREE.Vector3();
+        tempBox.getCenter(center);
+        center.applyMatrix4(matrix);
+        return center;
+      } else {
+        box.setFromObject(mesh);
+        const center = new THREE.Vector3();
+        box.getCenter(center);
+        return center;
+      }
+    } catch (e) {
+      console.warn('Failed to calculate selected element center:', e);
+      return null;
+    }
+  }, []);
+
+  const project3DTo2D = useCallback((vector: THREE.Vector3) => {
+    if (!worldRef.current || !containerRef.current) return null;
+    const camera = worldRef.current.camera.three;
+    const canvas = containerRef.current;
+    const projected = vector.clone().project(camera);
+    
+    // Check if point is behind the camera
+    if (projected.z > 1) {
+      return { x: -1000, y: -1000, visible: false };
+    }
+    
+    const rect = canvas.getBoundingClientRect();
+    const x = (projected.x * 0.5 + 0.5) * rect.width;
+    const y = (-(projected.y * 0.5) + 0.5) * rect.height;
+    
+    return { x, y, visible: true };
+  }, [containerRef]);
+
   const actions: ViewerActions = {
     loadIfc, loadIfcFile, loadFragmentFromUrl, resetView, toggleClipping,
     zoomToFit, setBackgroundColor, getCameraPosition, setCameraPosition,
@@ -1938,7 +1984,8 @@ export function useViewer(containerRef: React.RefObject<HTMLDivElement | null>) 
     setModelVisibility, setElementsVisibility, selectElement, unloadModel,
     zoomToModel, zoomToSelected,
     showMarker, clearMarker, setProjectGeoreference,
-    toggleMap, setMapStyle, setMapHeight, setMapZoom, setMapOffset, setMapScale
+    toggleMap, setMapStyle, setMapHeight, setMapZoom, setMapOffset, setMapScale,
+    getSelectedElementCenter, project3DTo2D
   };
 
   return { state, actions, componentsRef, worldRef };
