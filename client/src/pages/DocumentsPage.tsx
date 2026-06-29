@@ -919,6 +919,15 @@ export default function DocumentsPage() {
             {viewMode === 'folder' && (
               <>
                 <button
+                  className="btn btn-primary btn-sm"
+                  onClick={() => { setParentFolderForCreate(null); setShowFolderDialog(true); }}
+                  style={{ display: 'flex', alignItems: 'center', gap: 6 }}
+                  title="Tạo thư mục mới"
+                >
+                  <FolderPlus size={14} /> Thêm thư mục
+                </button>
+                
+                <button
                   className="btn btn-secondary btn-sm"
                   onClick={() => fileInputRef.current?.click()}
                   disabled={isImporting}

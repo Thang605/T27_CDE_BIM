@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, Link } from 'react-router-dom'
 import { FolderOpen, Settings, LogOut, ArrowRight, Building, Activity, FileText, Plus } from 'lucide-react'
 import { projectsApi } from '../services/api'
 import Footer from '../components/Footer'
@@ -56,11 +56,13 @@ export default function PortalPage({ onLogout }: { onLogout: () => void }) {
         position: 'sticky', top: 0, zIndex: 10,
       }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <img src="/t27-logo.png" alt="T27" style={{ height: 38, width: 'auto' }} />
-          <div>
-            <div style={{ fontSize: 17, fontWeight: 700, letterSpacing: '-0.3px', lineHeight: 1.2 }}>T27<span style={{ color: 'var(--color-accent)' }}> CDE</span></div>
-            <div style={{ fontSize: 10.5, color: 'var(--text-muted)', fontWeight: 600 }}>Công ty Cổ phần Tư vấn T27</div>
-          </div>
+          <Link to="/" style={{ display: 'flex', alignItems: 'center', gap: 12, textDecoration: 'none', color: 'inherit' }}>
+            <img src="/t27-logo.png" alt="T27" style={{ height: 38, width: 'auto' }} />
+            <div>
+              <div style={{ fontSize: 17, fontWeight: 700, letterSpacing: '-0.3px', lineHeight: 1.2 }}>T27<span style={{ color: 'var(--color-accent)' }}> CDE</span></div>
+              <div style={{ fontSize: 10.5, color: 'var(--text-muted)', fontWeight: 600 }}>Công ty Cổ phần Tư vấn T27</div>
+            </div>
+          </Link>
           <div style={{ width: 1, height: 24, background: 'var(--border-primary)', margin: '0 12px' }} />
           <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-secondary)' }}>Project Portal</div>
         </div>

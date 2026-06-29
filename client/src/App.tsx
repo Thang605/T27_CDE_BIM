@@ -1,5 +1,5 @@
 import { useState, lazy, Suspense } from 'react'
-import { BrowserRouter, Routes, Route, NavLink, Navigate, useLocation, Outlet } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, NavLink, Navigate, useLocation, Outlet, Link } from 'react-router-dom'
 import { LayoutDashboard, FileText, Box, AlertTriangle, Settings, LogOut, FolderOpen, Bot, Building, Building2, FileQuestion, MapPin, Sun, Moon, ArrowLeftRight, Users, Shield } from 'lucide-react'
 import ErrorBoundary from './components/ErrorBoundary'
 import NotificationBell from './components/NotificationBell'
@@ -50,13 +50,15 @@ function Sidebar({ onLogout }: { onLogout: () => void }) {
   return (
     <aside className="sidebar">
       <div className="sidebar-header">
-        <img className="brand-logo" src="/t27-logo.png" alt="T27" />
-        <div>
-          <div className="sidebar-brand">T27<span> CDE</span></div>
-          <div style={{ fontSize: 9.5, color: 'var(--sb-muted)', fontWeight: 600, letterSpacing: '0.4px', marginTop: -2 }}>
-            Công ty Cổ phần Tư vấn T27
+        <Link to="/" style={{ display: 'flex', alignItems: 'center', gap: 12, textDecoration: 'none', color: 'inherit', width: '100%' }}>
+          <img className="brand-logo" src="/t27-logo.png" alt="T27" />
+          <div>
+            <div className="sidebar-brand">T27<span> CDE</span></div>
+            <div style={{ fontSize: 9.5, color: 'var(--sb-muted)', fontWeight: 600, letterSpacing: '0.4px', marginTop: -2 }}>
+              Công ty Cổ phần Tư vấn T27
+            </div>
           </div>
-        </div>
+        </Link>
       </div>
       <nav className="sidebar-nav">
         {activeProjectId && (

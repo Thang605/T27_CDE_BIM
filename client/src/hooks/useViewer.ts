@@ -49,6 +49,7 @@ export interface ViewerActions {
   zoomToSelected: () => void;
   showMarker: (threeX: number, threeY: number, threeZ: number) => void;
   clearMarker: () => void;
+  setProjectGeoreference: (easting: number | null, northing: number | null, height: number | null, rotation: string | number | null) => void;
   // Map actions
   toggleMap: (visible: boolean, lat?: number, lon?: number) => void;
   setMapStyle: (style: 'satellite' | 'light' | 'dark' | 'osm') => void;
@@ -94,6 +95,20 @@ export function useViewer(containerRef: React.RefObject<HTMLDivElement | null>) 
   useEffect(() => {
     localOriginsRef.current = state.localOrigins;
   }, [state.localOrigins]);
+
+  const projectGeorefRef = useRef<{ easting: number | null; northing: number | null; height: number | null; rotation: number | null }>({
+    easting: null, northing: null, height: null, rotation: null
+  });
+
+  const setProjectGeoreference = useCallback((easting: number | null, northing: number | null, height: number | null, rotation: string | number | null) => {
+    let rotNum: number | null = null;
+    if (rotation !== null && rotation !== undefined) {
+      rotNum = typeof rotation === 'number' ? rotation : parseFloat(rotation);
+      if (isNaN(rotNum)) rotNum = null;
+    }
+    projectGeorefRef.current = { easting, northing, height, rotation: rotNum };
+    console.log('🌐 Updated project georeference offset:', projectGeorefRef.current);
+  }, []);
 
   // Keep track of highlighted mesh info for selection restoration
   const selectedMeshInfoRef = useRef<{
@@ -364,6 +379,8 @@ export function useViewer(containerRef: React.RefObject<HTMLDivElement | null>) 
   useEffect(() => {
     if (!containerRef.current) return;
     let active = true;
+    let handleClick: (event: MouseEvent) => void;
+    let handleMouseMove: (event: MouseEvent) => void;
 
     const init = async () => {
       try {
@@ -510,7 +527,7 @@ export function useViewer(containerRef: React.RefObject<HTMLDivElement | null>) 
         const raycaster = new THREE.Raycaster();
         const mouse = new THREE.Vector2();
 
-        const handleClick = async (event: MouseEvent) => {
+        handleClick = async (event: MouseEvent) => {
           if (!worldRef.current || !componentsRef.current) return;
           const canvas = containerRef.current;
           if (!canvas) return;
@@ -523,7 +540,10 @@ export function useViewer(containerRef: React.RefObject<HTMLDivElement | null>) 
           raycaster.setFromCamera(mouse, camera);
 
           const scene = worldRef.current.scene.three;
-          const intersects = raycaster.intersectObjects(scene.children, true);
+          const models = scene.children.filter((child: THREE.Object3D) => 
+            stateRef.current.loadedModels.includes(child.name)
+          );
+          const intersects = raycaster.intersectObjects(models.length > 0 ? models : scene.children, true);
 
           if (intersects.length > 0) {
             const hit = intersects[0];
@@ -532,16 +552,73 @@ export function useViewer(containerRef: React.RefObject<HTMLDivElement | null>) 
             // Build properties from the hit
             const props: Record<string, any> = {};
 
-            // Basic mesh info
-            props['Tên đối tượng'] = mesh.name || 'Unnamed';
-            props['Loại'] = mesh.type;
+            // Resolve Express ID using all possible methods
+            let resolvedExpressID: number | null = null;
 
-            // Try to parse expressID from mesh name (for GLB models with preserved node names)
-            if (mesh.name) {
-              const expressID = parseInt(mesh.name);
-              if (!isNaN(expressID)) {
-                props['Express ID'] = expressID;
+            // Method 1: Check OBC Fragment instance itemID
+            if ((mesh as any).fragment && hit.instanceId !== undefined) {
+              const fragment = (mesh as any).fragment;
+              if (typeof fragment.getItemID === 'function') {
+                const id = fragment.getItemID(hit.instanceId);
+                if (id && !isNaN(id) && id > 0) {
+                  resolvedExpressID = id;
+                }
               }
+            }
+
+            // Method 2: Check geometry 'expressID' attribute (for InstancedMesh or simple Mesh)
+            const meshAsMesh = mesh as THREE.Mesh;
+            if (!resolvedExpressID && meshAsMesh.geometry) {
+              const idAttr = meshAsMesh.geometry.getAttribute?.('expressID');
+              if (idAttr) {
+                if (hit.instanceId !== undefined && hit.instanceId < idAttr.count) {
+                  const id = idAttr.getX(hit.instanceId);
+                  if (id && !isNaN(id) && id > 0) resolvedExpressID = id;
+                } else {
+                  const id = idAttr.getX(0);
+                  if (id && !isNaN(id) && id > 0) resolvedExpressID = id;
+                }
+              }
+            }
+
+            // Method 3: Check userData of mesh and its ancestors
+            if (!resolvedExpressID) {
+              let current: THREE.Object3D | null = mesh;
+              while (current) {
+                if (current.userData?.expressID !== undefined) {
+                  const id = parseInt(current.userData.expressID);
+                  if (!isNaN(id) && id > 0) {
+                    resolvedExpressID = id;
+                    break;
+                  }
+                }
+                if (current.userData?.['Express ID'] !== undefined) {
+                  const id = parseInt(current.userData['Express ID']);
+                  if (!isNaN(id) && id > 0) {
+                    resolvedExpressID = id;
+                    break;
+                  }
+                }
+                current = current.parent;
+              }
+            }
+
+            // Method 4: Parse from mesh name if no other method succeeds
+            if (!resolvedExpressID && mesh.name) {
+              const id = parseInt(mesh.name);
+              if (!isNaN(id) && id > 0) {
+                resolvedExpressID = id;
+              }
+            }
+
+            // Basic mesh info
+            props['Tên đối tượng'] = resolvedExpressID ? `Cấu kiện #${resolvedExpressID}` : (mesh.name || 'Unnamed');
+            props['Loại'] = mesh.type;
+            if (resolvedExpressID) {
+              props['Express ID'] = resolvedExpressID;
+            }
+            if (hit.instanceId !== undefined) {
+              props['Instance ID'] = hit.instanceId;
             }
 
             // Position info
@@ -566,18 +643,6 @@ export function useViewer(containerRef: React.RefObject<HTMLDivElement | null>) 
               props['Z'] = realZ.toFixed(3);
               if (offset.x !== 0 || offset.y !== 0) {
                 props['Hệ tọa độ'] = 'VN-2000 (Đã khôi phục)';
-              }
-            }
-
-            // Try to get expressID for IFC properties
-            if (mesh instanceof THREE.InstancedMesh && hit.instanceId !== undefined) {
-              props['Instance ID'] = hit.instanceId;
-
-              // Try to get expressID from the geometry attribute
-              const idAttr = mesh.geometry?.getAttribute?.('expressID');
-              if (idAttr) {
-                const expressID = idAttr.getX(hit.instanceId);
-                props['Express ID'] = expressID;
               }
             }
 
@@ -626,7 +691,70 @@ export function useViewer(containerRef: React.RefObject<HTMLDivElement | null>) 
           }
         };
 
+        const hoverRaycaster = new THREE.Raycaster();
+        const hoverMouse = new THREE.Vector2();
+
+        handleMouseMove = (event: MouseEvent) => {
+          const canvas = containerRef.current;
+          if (!canvas || !worldRef.current) return;
+
+          const georef = projectGeorefRef.current;
+          if (georef.easting === null || georef.northing === null) {
+            const el = document.getElementById('vn2000-coordinates');
+            if (el) el.innerHTML = '';
+            return;
+          }
+
+          const rect = canvas.getBoundingClientRect();
+          hoverMouse.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+          hoverMouse.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+
+          const camera = worldRef.current.camera.three;
+          hoverRaycaster.setFromCamera(hoverMouse, camera);
+
+          const scene = worldRef.current.scene.three;
+          const models = scene.children.filter((child: THREE.Object3D) => 
+            stateRef.current.loadedModels.includes(child.name)
+          );
+          const intersects = hoverRaycaster.intersectObjects(models.length > 0 ? models : scene.children, true);
+
+          const el = document.getElementById('vn2000-coordinates');
+          if (intersects.length > 0) {
+            const hit = intersects[0];
+            const pt = hit.point;
+
+            let offset = { x: 0, y: 0, z: 0 };
+            const origins = Object.values(localOriginsRef.current);
+            if (origins.length > 0) {
+              offset = origins[0];
+            }
+
+            const localX = pt.x + offset.x;
+            const localY = pt.y + offset.y;
+            const localZ = pt.z + offset.z;
+
+            const gocZ = georef.height !== null ? georef.height : 0;
+            const vnHeight = gocZ + localY;
+
+            const rotDegree = georef.rotation || 0;
+            const theta = (rotDegree * Math.PI) / 180;
+            
+            const dx = localX;
+            const dy = -localZ;
+
+            const vnEasting = georef.easting + dx * Math.cos(theta) - dy * Math.sin(theta);
+            const vnNorthing = georef.northing + dx * Math.sin(theta) + dy * Math.cos(theta);
+
+            if (el) {
+              el.innerHTML = `📍 VN-2000: X = ${vnNorthing.toLocaleString('vi-VN', { minimumFractionDigits: 3, maximumFractionDigits: 3 })}m | Y = ${vnEasting.toLocaleString('vi-VN', { minimumFractionDigits: 3, maximumFractionDigits: 3 })}m | H = ${vnHeight.toLocaleString('vi-VN', { minimumFractionDigits: 3, maximumFractionDigits: 3 })}m`;
+            }
+          } else {
+            if (el) el.innerHTML = '';
+          }
+        };
+
         containerRef.current?.addEventListener('click', handleClick);
+        containerRef.current?.addEventListener('mousemove', handleMouseMove);
 
         (window as any).threeScene = world.scene.three;
         (window as any).components = components;
@@ -647,6 +775,11 @@ export function useViewer(containerRef: React.RefObject<HTMLDivElement | null>) 
 
     return () => {
       active = false;
+      const canvas = containerRef.current;
+      if (canvas) {
+        canvas.removeEventListener('click', handleClick);
+        canvas.removeEventListener('mousemove', handleMouseMove);
+      }
       if (componentsRef.current) {
         componentsRef.current.dispose();
         componentsRef.current = null;
@@ -727,7 +860,7 @@ export function useViewer(containerRef: React.RefObject<HTMLDivElement | null>) 
 
       // Step 2: Load the converted GLB from server
       setState(prev => ({ ...prev, loadProgress: 'Đang tải mô hình chất lượng cao...' }));
-      const glbUrl = `/api/fragments/${modelName}`;
+      const glbUrl = `/api/fragments/${encodeURIComponent(modelName)}`;
       const glbRes = await fetch(glbUrl);
       if (!glbRes.ok) throw new Error(`Failed to fetch GLB: ${glbRes.status}`);
       const glbBuffer = await glbRes.arrayBuffer();
@@ -820,7 +953,7 @@ export function useViewer(containerRef: React.RefObject<HTMLDivElement | null>) 
         // Try to fetch metadata to get localOrigin for real coordinates
         let localOrigin: any = null;
         try {
-          const metaRes = await fetch(`/api/fragments/${name}/metadata`);
+          const metaRes = await fetch(`/api/fragments/${encodeURIComponent(name)}/metadata`);
           if (metaRes.ok) {
             const meta = await metaRes.json();
             if (meta.localOrigin) {
@@ -1563,7 +1696,35 @@ export function useViewer(containerRef: React.RefObject<HTMLDivElement | null>) 
       console.log(`🌐 Model is in local coordinates. Using project coordinates: ${mapLat.toFixed(6)}, ${mapLon.toFixed(6)}`);
     }
 
-    const mapY = heightOffset;
+    // Compute automatic height offset to place map below the lowest point of the model (prevent overlaying)
+    let mapY = heightOffset;
+    if (worldRef.current && scene) {
+      let minY = Infinity;
+      scene.traverse((child: any) => {
+        // Check if child is a mesh belonging to loaded models
+        if (child.isMesh) {
+          const parentName = child.parent?.name || '';
+          if (stateRef.current.loadedModels.includes(child.name) || stateRef.current.loadedModels.includes(parentName)) {
+            const meshChild = child as THREE.Mesh;
+            if (meshChild.geometry) {
+              if (!meshChild.geometry.boundingBox) meshChild.geometry.computeBoundingBox();
+              const box = meshChild.geometry.boundingBox;
+              if (box) {
+                const worldMin = new THREE.Vector3(0, box.min.y, 0).applyMatrix4(meshChild.matrixWorld);
+                if (worldMin.y < minY) {
+                  minY = worldMin.y;
+                }
+              }
+            }
+          }
+        }
+      });
+      if (minY !== Infinity) {
+        // Place map at least 0.5 meters below the lowest point of the model
+        mapY = Math.min(heightOffset, minY - 0.5);
+        console.log(`🌐 Auto-adjusted map background height to Y=${mapY.toFixed(2)} (Model minY=${minY.toFixed(2)})`);
+      }
+    }
 
     // 3. Compute tile coordinates
     const tileX = lon2tile(mapLon, zoom);
@@ -1776,7 +1937,7 @@ export function useViewer(containerRef: React.RefObject<HTMLDivElement | null>) 
     setNavigationMode, toggleProjection, alignCamera,
     setModelVisibility, setElementsVisibility, selectElement, unloadModel,
     zoomToModel, zoomToSelected,
-    showMarker, clearMarker,
+    showMarker, clearMarker, setProjectGeoreference,
     toggleMap, setMapStyle, setMapHeight, setMapZoom, setMapOffset, setMapScale
   };
 

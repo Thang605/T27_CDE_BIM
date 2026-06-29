@@ -117,7 +117,7 @@ export default function DashboardPage() {
     { label: 'Mô hình 3D', value: String(stats.totalModels), icon: Box, color: 'green', path: '/viewer' },
     { label: 'Issues mở', value: String(stats.openIssues), icon: AlertTriangle, color: 'amber', path: '/issues' },
     { label: 'Thành viên', value: String(stats.totalMembers), icon: Users, color: 'red', path: '/project-members' },
-    { label: 'Đối tác', value: String(stats.totalCompanies), icon: Building, color: 'purple', path: '/settings', state: { tab: 'companies' } },
+    { label: 'Đối tác', value: String(stats.totalCompanies), icon: Building, color: 'purple', path: '/project-members' },
   ]
 
   return (

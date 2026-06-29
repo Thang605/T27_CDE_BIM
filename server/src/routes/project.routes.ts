@@ -56,14 +56,14 @@ projectRouter.get('/:id', async (req: AuthRequest, res) => {
         company: { select: { id: true, name: true } },
         participatingCompanies: { include: { company: { select: { id: true, name: true, logoUrl: true } } } },
         members: {
-          include: { user: { select: { id: true, name: true, email: true, role: true, companyId: true, company: { select: { id: true, name: true } } } } },
+          include: { user: { select: { id: true, name: true, email: true, role: true, companyId: true, company: { select: { id: true, name: true, logoUrl: true } } } } },
         },
         _count: { select: { documents: true, issues: true, members: true, zones: true } },
       },
     });
     if (!project) { res.status(404).json({ error: 'Project not found' }); return; }
 
-    if (req.user!.role !== 'ADMIN') {
+    if (req.user!.role !== 'ADMIN' && req.user!.role !== 'BIM_MANAGER') {
       const isMember = project.members.some(m => m.userId === req.user!.userId);
       if (!isMember) {
         res.status(403).json({ error: 'Access denied: You are not a member of this project' });
@@ -88,6 +88,7 @@ const createProjectSchema = z.object({
   mapNorthing: z.preprocess((val) => (val === '' || val === null || val === undefined) ? null : Number(val), z.number().nullable()).optional(),
   mapHeight: z.preprocess((val) => (val === '' || val === null || val === undefined) ? null : Number(val), z.number().nullable()).optional(),
   mapCrs: z.string().optional().nullable(),
+  address: z.string().optional().nullable(),
 });
 
 const updateProjectSchema = z.object({
@@ -100,6 +101,7 @@ const updateProjectSchema = z.object({
   mapNorthing: z.preprocess((val) => (val === '' || val === null || val === undefined) ? null : Number(val), z.number().nullable()).optional(),
   mapHeight: z.preprocess((val) => (val === '' || val === null || val === undefined) ? null : Number(val), z.number().nullable()).optional(),
   mapCrs: z.string().optional().nullable(),
+  address: z.string().optional().nullable(),
 });
 
 // POST /api/projects — create project
@@ -141,6 +143,7 @@ projectRouter.post('/', requirePermission('project:create') as any, async (req: 
         mapNorthing: parsed.data.mapNorthing,
         mapHeight: parsed.data.mapHeight,
         mapCrs: parsed.data.mapCrs,
+        address: parsed.data.address,
       },
     });
 
@@ -165,7 +168,7 @@ projectRouter.patch('/:id', requirePermission('project:edit') as any, async (req
       return;
     }
 
-    const { name, description, status, latitude, longitude, mapEasting, mapNorthing, mapHeight, mapCrs } = parsed.data;
+    const { name, description, status, latitude, longitude, mapEasting, mapNorthing, mapHeight, mapCrs, address } = parsed.data;
     const project = await prisma.project.update({
       where: { id: req.params.id as string },
       data: {
@@ -178,6 +181,7 @@ projectRouter.patch('/:id', requirePermission('project:edit') as any, async (req
         ...(mapNorthing !== undefined && { mapNorthing }),
         ...(mapHeight !== undefined && { mapHeight }),
         ...(mapCrs !== undefined && { mapCrs }),
+        ...(address !== undefined && { address }),
       },
     });
 
@@ -186,7 +190,7 @@ projectRouter.patch('/:id', requirePermission('project:edit') as any, async (req
       action: 'UPDATE',
       entity: 'project',
       entityId: project.id,
-      details: { name, status, latitude, longitude, mapEasting, mapNorthing, mapHeight, mapCrs },
+      details: { name, status, latitude, longitude, mapEasting, mapNorthing, mapHeight, mapCrs, address },
     });
 
     res.json(project);
@@ -260,8 +264,14 @@ projectRouter.post('/:id/members', requirePermission('project:edit') as any, asy
         where: { projectId_companyId: { projectId: req.params.id as string, companyId: user.companyId } }
       });
       if (!isHost && !isGuest) {
-        res.status(403).json({ error: 'Công ty của người dùng chưa tham gia dự án này. Vui lòng thêm công ty vào tab Đối tác trước.' });
-        return;
+        // Automatically add company to project as GUEST/CONSULTANT
+        await prisma.projectCompany.create({
+          data: {
+            projectId: req.params.id as string,
+            companyId: user.companyId,
+            role: 'CONSULTANT'
+          }
+        });
       }
     }
 

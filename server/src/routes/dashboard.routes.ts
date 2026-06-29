@@ -60,7 +60,7 @@ router.get('/stats', async (req, res) => {
       }),
       prisma.document.count({ where: { ...baseWhere, mimeType: 'application/x-step' } }),
       projectId
-        ? prisma.project.findUnique({ where: { id: String(projectId) }, select: { name: true } })
+        ? prisma.project.findUnique({ where: { id: String(projectId) }, select: { name: true, companyId: true } })
         : Promise.resolve(null),
     ]);
 
@@ -94,7 +94,7 @@ router.get('/stats', async (req, res) => {
         totalModels: ifcCount,
         openIssues: issueCount,
         totalMembers: userCount,
-        totalCompanies: companyCount,
+        totalCompanies: companyCount + (project && (project as any).companyId ? 1 : 0),
       },
       disciplineProgress: byDiscipline.map(d => ({
         discipline: d.discipline,

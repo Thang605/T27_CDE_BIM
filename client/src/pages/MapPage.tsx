@@ -29,6 +29,7 @@ const BOUNDARY_COORDS = [
 const CITIES = [
   { name: 'Hà Nội', lat: 21.0285, lng: 105.8542 },
   { name: 'Đà Nẵng', lat: 16.0544, lng: 108.2022 },
+  { name: 'Nha Trang', lat: 12.2388, lng: 109.1967 },
   { name: 'TP. Hồ Chí Minh', lat: 10.8231, lng: 106.6297 }
 ];
 
@@ -87,8 +88,8 @@ export default function MapPage() {
   const [mapLoaded, setMapLoaded] = useState(false)
   const [loadError, setLoadError] = useState(false)
   const [selectedProject, setSelectedProject] = useState<any | null>(null)
-  const [mapTheme, setMapTheme] = useState<'dark' | 'light'>(() => 
-    (localStorage.getItem('mapTheme') as 'dark' | 'light') || 'dark'
+  const [mapTheme, setMapTheme] = useState<'dark' | 'light' | 'satellite'>(() => 
+    (localStorage.getItem('mapTheme') as 'dark' | 'light' | 'satellite') || 'dark'
   )
   
   const mapContainerRef = useRef<HTMLDivElement>(null)
@@ -141,8 +142,8 @@ export default function MapPage() {
     const L = (window as any).L;
     if (!L) return;
 
-    // Center map on Da Nang [16.0544, 108.2022] as default
-    const map = L.map(mapContainerRef.current).setView([16.0544, 108.2022], 6);
+    // Center map on Nha Trang [12.2388, 109.1967] as default
+    const map = L.map(mapContainerRef.current).setView([12.2388, 109.1967], 6);
     mapRef.current = map;
   }, [mapLoaded]);
 
@@ -157,15 +158,23 @@ export default function MapPage() {
       tileLayerRef.current.remove();
     }
 
-    const tileUrl = mapTheme === 'dark'
-      ? 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png'
-      : 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png';
-
-    const attribution = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>';
+    let tileUrl = '';
+    let attribution = '';
+    
+    if (mapTheme === 'dark') {
+      tileUrl = 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png';
+      attribution = '&copy; <a href="https://carto.com/attributions">CARTO</a>';
+    } else if (mapTheme === 'light') {
+      tileUrl = 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png';
+      attribution = '&copy; <a href="https://carto.com/attributions">CARTO</a>';
+    } else {
+      tileUrl = 'http://{s}.google.com/vt/lyrs=s,h&x={x}&y={y}&z={z}';
+      attribution = '&copy; Google Maps';
+    }
 
     const tileLayer = L.tileLayer(tileUrl, {
       attribution,
-      subdomains: 'abcd',
+      subdomains: mapTheme === 'satellite' ? ['mt0', 'mt1', 'mt2', 'mt3'] : 'abcd',
       maxZoom: 20
     }).addTo(mapRef.current);
 
@@ -277,10 +286,10 @@ export default function MapPage() {
         <div className="topbar-actions" style={{ display: 'flex', gap: 10 }}>
           <button 
             className="btn btn-secondary btn-sm"
-            onClick={() => setMapTheme(prev => prev === 'dark' ? 'light' : 'dark')}
-            title={mapTheme === 'dark' ? 'Chuyển sang bản đồ sáng' : 'Chuyển sang bản đồ tối'}
+            onClick={() => setMapTheme(prev => prev === 'dark' ? 'light' : prev === 'light' ? 'satellite' : 'dark')}
+            title={mapTheme === 'dark' ? 'Chuyển sang bản đồ sáng' : mapTheme === 'light' ? 'Chuyển sang vệ tinh' : 'Chuyển sang bản đồ tối'}
           >
-            {mapTheme === 'dark' ? '☀️ Bản đồ sáng' : '🌙 Bản đồ tối'}
+            {mapTheme === 'dark' ? '☀️ Bản đồ sáng' : mapTheme === 'light' ? '🌍 Vệ tinh' : '🌙 Bản đồ tối'}
           </button>
           <button className="btn btn-secondary btn-sm" onClick={fetchProjects}>
             <RefreshCw size={14} style={{ marginRight: 4 }} /> Tải lại

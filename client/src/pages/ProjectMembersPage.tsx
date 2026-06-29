@@ -24,7 +24,7 @@ export default function ProjectMembersPage() {
   const [editingMember, setEditingMember] = useState<any | null>(null)
   const [deletingMember, setDeletingMember] = useState<any | null>(null)
   const [projectCompanies, setProjectCompanies] = useState<any[]>([])
-  const [showAddCompany, setShowAddCompany] = useState(false)
+
   const [deletingCompany, setDeletingCompany] = useState<any | null>(null)
   const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(new Set())
   const [hostCompanyId, setHostCompanyId] = useState<string | null>(null)
@@ -53,6 +53,9 @@ export default function ProjectMembersPage() {
     if (activeProjectId) {
       projectsApi.get(activeProjectId).then(data => {
         if (data.members) setProjectMembers(data.members)
+        if (data.participatingCompanies) setProjectCompanies(data.participatingCompanies)
+        if (data.companyId) setHostCompanyId(data.companyId)
+        if (data.company) setHostCompany(data.company)
       }).catch(() => {})
     }
     companiesApi.list().then(data => setAllCompanies(data)).catch(() => {})
@@ -113,7 +116,18 @@ export default function ProjectMembersPage() {
     
     projectMembers.forEach(pm => {
       const cid = pm.user?.companyId
-      if (cid && companyMap.has(cid)) {
+      if (cid) {
+        if (!companyMap.has(cid)) {
+          companyMap.set(cid, {
+            companyId: cid,
+            company: pm.user.company,
+            role: 'MEMBER',
+            roleLabel: 'Tham gia',
+            roleColor: '#6b7280',
+            isHost: false,
+            members: []
+          })
+        }
         companyMap.get(cid).members.push(pm)
       } else {
         independent.members.push(pm)
@@ -325,8 +339,14 @@ export default function ProjectMembersPage() {
                   userId = createdUser.id;
                 }
 
-                const newMember = await projectsApi.addMember(activeProjectId, userId, fd.get('role') as string);
-                setProjectMembers(prev => [...prev, newMember]);
+                await projectsApi.addMember(activeProjectId, userId, fd.get('role') as string);
+                
+                // Refresh project data to get updated projectMembers and projectCompanies
+                projectsApi.get(activeProjectId).then(data => {
+                  if (data.members) setProjectMembers(data.members)
+                  if (data.participatingCompanies) setProjectCompanies(data.participatingCompanies)
+                }).catch(() => {})
+
                 setShowAddProjectMember(false);
                 setIsNewUser(false);
                 setAddMemberCompanyId('');
@@ -348,14 +368,12 @@ export default function ProjectMembersPage() {
                   }}
                 >
                   <option value="">-- Chọn Đơn vị --</option>
-                  {hostCompany && <option value={hostCompany.id}>{hostCompany.name} (Chủ đầu tư/Chủ trì)</option>}
-                  {projectCompanies.map(pc => (
-                    <option key={pc.companyId} value={pc.companyId}>{pc.company?.name || 'Đơn vị ẩn'}</option>
+                  {allCompanies.map(c => (
+                    <option key={c.id} value={c.id}>
+                      {c.name} {c.id === hostCompanyId ? '(Chủ đầu tư/Chủ trì)' : ''}
+                    </option>
                   ))}
                 </select>
-                <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 6 }}>
-                  Lưu ý: Chỉ những đơn vị đã được thêm vào Dự án mới xuất hiện ở đây.
-                </div>
               </div>
 
               {addMemberCompanyId && (
@@ -500,57 +518,6 @@ export default function ProjectMembersPage() {
       )}
     
 
-      {/* Modal: Add Project Company */}
-      {showAddCompany && (
-        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.6)', zIndex: 100, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          <div className="card animate-fadeIn" style={{ width: 400, padding: 0 }} onClick={e => e.stopPropagation()}>
-            <div style={{ padding: '16px 20px', borderBottom: '1px solid var(--border-primary)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <h3 style={{ margin: 0, fontSize: 16 }}>🏢 Thêm Đơn vị tham gia</h3>
-              <button className="btn btn-ghost btn-sm" onClick={() => setShowAddCompany(false)}><X size={16} /></button>
-            </div>
-            <form onSubmit={async (e) => {
-              e.preventDefault();
-              if (!activeProjectId) return;
-              const fd = new FormData(e.currentTarget);
-              try {
-                const companyId = fd.get('companyId') as string;
-                if (!companyId) throw new Error('Vui lòng chọn đơn vị');
-                const role = fd.get('role') as string;
-                
-                const newPc = await projectsApi.addCompany(activeProjectId, companyId, role);
-                setProjectCompanies(prev => [...prev, newPc]);
-                setShowAddCompany(false);
-                setUserToast('✅ Thêm đơn vị thành công');
-              } catch (err: any) {
-                setUserToast('❌ ' + err.message);
-              }
-              setTimeout(() => setUserToast(null), 3000);
-            }} style={{ padding: 20 }}>
-              <div style={{ marginBottom: 16 }}>
-                <label className="form-label">Chọn Công ty / Đơn vị *</label>
-                <select name="companyId" required className="form-select">
-                  <option value="">-- Chọn Đơn vị --</option>
-                  {allCompanies
-                    .filter(c => c.id !== hostCompanyId && !projectCompanies.some(pc => pc.companyId === c.id))
-                    .map(c => <option key={c.id} value={c.id}>{c.name}</option>)
-                  }
-                </select>
-              </div>
-              <div style={{ marginBottom: 16 }}>
-                <label className="form-label">Vai trò của đơn vị *</label>
-                <select name="role" required className="form-select">
-                  <option value="CONSULTANT">Tư vấn</option>
-                  <option value="CONTRACTOR">Nhà thầu</option>
-                </select>
-              </div>
-              <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 24 }}>
-                <button type="button" className="btn btn-secondary btn-sm" onClick={() => setShowAddCompany(false)}>Hủy</button>
-                <button type="submit" className="btn btn-primary btn-sm"><Plus size={14} /> Thêm đơn vị</button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
 
       {/* Modal: Confirm Delete Project Company */}
       {deletingCompany && (

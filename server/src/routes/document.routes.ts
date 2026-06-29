@@ -852,8 +852,8 @@ documentRouter.patch('/:id/status', async (req: AuthRequest, res) => {
 // PATCH /api/documents/:id/move
 documentRouter.patch('/:id/move', async (req: AuthRequest, res) => {
   try {
-    const { id } = req.params;
-    const { targetFolderId } = req.body;
+    const id = req.params.id as string;
+    const targetFolderId = req.body.targetFolderId as string | null;
 
     const doc = await prisma.document.findUnique({ where: { id } });
     if (!doc) {

@@ -116,16 +116,33 @@ export default function ProjectsPage() {
     const L = (window as any).L;
     if (!L) return;
 
-    const initialLat = editLat ? parseFloat(editLat) : 16.0544;
-    const initialLng = editLng ? parseFloat(editLng) : 108.2022;
-    const initialZoom = editLat && editLng ? 12 : 5;
+    const initialLat = editLat ? parseFloat(editLat) : 12.2388;
+    const initialLng = editLng ? parseFloat(editLng) : 109.1967;
+    const initialZoom = editLat && editLng ? 12 : 6;
 
     const map = L.map(editMapRef.current).setView([initialLat, initialLng], initialZoom);
     editMapInstanceRef.current = map;
 
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+    const streets = L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
       attribution: '&copy; <a href="https://carto.com/attributions">CARTO</a>',
       maxZoom: 20
+    });
+    const satellite = L.tileLayer('http://{s}.google.com/vt/lyrs=s,h&x={x}&y={y}&z={z}', {
+      maxZoom: 20,
+      subdomains: ['mt0', 'mt1', 'mt2', 'mt3'],
+      attribution: '&copy; Google Maps'
+    });
+
+    satellite.addTo(map);
+
+    // Force Leaflet to recalculate container bounds after modal renders to fix grey tile areas
+    setTimeout(() => {
+      map.invalidateSize();
+    }, 200);
+
+    L.control.layers({
+      "Vệ tinh": satellite,
+      "Đường phố": streets
     }).addTo(map);
 
     if (editLat && editLng) {
@@ -166,16 +183,33 @@ export default function ProjectsPage() {
     const L = (window as any).L;
     if (!L) return;
 
-    const initialLat = createLat ? parseFloat(createLat) : 16.0544;
-    const initialLng = createLng ? parseFloat(createLng) : 108.2022;
-    const initialZoom = createLat && createLng ? 12 : 5;
+    const initialLat = createLat ? parseFloat(createLat) : 12.2388;
+    const initialLng = createLng ? parseFloat(createLng) : 109.1967;
+    const initialZoom = createLat && createLng ? 12 : 6;
 
     const map = L.map(createMapRef.current).setView([initialLat, initialLng], initialZoom);
     createMapInstanceRef.current = map;
 
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+    const streets = L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
       attribution: '&copy; <a href="https://carto.com/attributions">CARTO</a>',
       maxZoom: 20
+    });
+    const satellite = L.tileLayer('http://{s}.google.com/vt/lyrs=s,h&x={x}&y={y}&z={z}', {
+      maxZoom: 20,
+      subdomains: ['mt0', 'mt1', 'mt2', 'mt3'],
+      attribution: '&copy; Google Maps'
+    });
+
+    satellite.addTo(map);
+
+    // Force Leaflet to recalculate container bounds after modal renders to fix grey tile areas
+    setTimeout(() => {
+      map.invalidateSize();
+    }, 200);
+
+    L.control.layers({
+      "Vệ tinh": satellite,
+      "Đường phố": streets
     }).addTo(map);
 
     if (createLat && createLng) {
@@ -240,6 +274,7 @@ export default function ProjectsPage() {
         name: fd.get('name') as string,
         code: (fd.get('code') as string).toUpperCase(),
         description: fd.get('description') as string,
+        address: fd.get('address') as string,
         companyId,
         latitude,
         longitude,
@@ -279,6 +314,7 @@ export default function ProjectsPage() {
       await projectsApi.update(editingProject.id, {
         name,
         description,
+        address: fd.get('address') as string,
         status,
         latitude,
         longitude,
@@ -310,7 +346,9 @@ export default function ProjectsPage() {
       <header className="topbar">
         <h1 className="topbar-title"><FolderOpen size={20} style={{ marginRight: 8, verticalAlign: 'middle' }} />Quản lý dự án</h1>
         <div className="topbar-actions">
-          <button className="btn btn-primary btn-sm" onClick={() => setShowCreate(true)}><Plus size={14} /> Tạo dự án</button>
+          {isManager && (
+            <button className="btn btn-primary btn-sm" onClick={() => setShowCreate(true)}><Plus size={14} /> Tạo dự án</button>
+          )}
         </div>
       </header>
       <div className="page-content animate-fadeIn">
@@ -320,7 +358,6 @@ export default function ProjectsPage() {
           <div style={{ padding: 60, textAlign: 'center' }}>
             <FolderOpen size={48} style={{ color: 'var(--text-muted)', opacity: 0.3, marginBottom: 12 }} />
             <div style={{ fontSize: 16, fontWeight: 600, color: 'var(--text-secondary)', marginBottom: 8 }}>Chưa có dự án nào</div>
-            <button className="btn btn-primary" onClick={() => setShowCreate(true)}><Plus size={16} /> Tạo dự án đầu tiên</button>
           </div>
         ) : (
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: 20 }}>
@@ -384,7 +421,8 @@ export default function ProjectsPage() {
                         </button>
                       </div>
                     </div>
-                    {p.description && <div style={{ fontSize: 13, color: 'var(--text-secondary)', marginBottom: 16, lineHeight: 1.5 }}>{p.description}</div>}
+                    {p.description && <div style={{ fontSize: 13, color: 'var(--text-secondary)', marginBottom: 12, lineHeight: 1.5 }}>{p.description}</div>}
+                    {p.address && <div style={{ fontSize: 13, color: 'var(--text-secondary)', marginBottom: 16, display: 'flex', alignItems: 'center', gap: 6 }}><MapPin size={14} /> {p.address}</div>}
                     <div style={{ display: 'flex', gap: 16, fontSize: 13, color: 'var(--text-muted)' }}>
                       <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}><FileText size={14} /> {p._count?.documents || 0}</span>
                       <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}><AlertTriangle size={14} /> {p._count?.issues || 0}</span>
@@ -403,56 +441,86 @@ export default function ProjectsPage() {
       {/* Edit Project Modal */}
       {showEdit && editingProject && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.6)', zIndex: 100, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          <div className="card animate-fadeIn" style={{ width: 480, padding: 0 }} onClick={e => e.stopPropagation()}>
+          <div className="card animate-fadeIn" style={{ width: showEditMap ? 960 : 480, maxWidth: '95vw', padding: 0, transition: 'width 0.3s ease' }} onClick={e => e.stopPropagation()}>
             <div style={{ padding: '16px 20px', borderBottom: '1px solid var(--border-primary)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <h3 style={{ margin: 0, fontSize: 16 }}>✏️ Chỉnh sửa dự án</h3>
               <button className="btn btn-ghost btn-sm" onClick={() => { setShowEdit(false); setEditingProject(null); }}><X size={16} /></button>
             </div>
-            <form onSubmit={handleEdit} style={{ padding: 20 }}>
-              <div style={{ marginBottom: 16 }}>
-                <label className="form-label">Tên dự án *</label>
-                <input name="name" required defaultValue={editingProject.name} className="form-input" />
+            
+            <div style={{ display: 'flex', flexDirection: 'row' }}>
+              <div style={{ width: showEditMap ? 480 : '100%', flexShrink: 0 }}>
+                <form onSubmit={handleEdit} style={{ padding: 20 }}>
+                  <div style={{ marginBottom: 16 }}>
+                    <label className="form-label">Tên dự án *</label>
+                    <input name="name" required defaultValue={editingProject.name} className="form-input" />
+                  </div>
+                  <div style={{ marginBottom: 16 }}>
+                    <label className="form-label">Trạng thái *</label>
+                    <select name="status" defaultValue={editingProject.status} required className="form-select">
+                      <option value="ACTIVE">Đang hoạt động</option>
+                      <option value="COMPLETED">Hoàn thành</option>
+                      <option value="ARCHIVED">Lưu trữ</option>
+                    </select>
+                  </div>
+                  <div style={{ marginBottom: 16 }}>
+                    <label className="form-label">Mô tả</label>
+                    <textarea name="description" rows={3} defaultValue={editingProject.description || ''} className="form-input" style={{ resize: 'vertical' }} />
+                  </div>
+                  <div style={{ marginBottom: 16 }}>
+                    <label className="form-label">Địa chỉ</label>
+                    <input name="address" defaultValue={editingProject.address || ''} placeholder="VD: 123 Đường ABC, Quận X..." className="form-input" />
+                  </div>
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 16 }}>
+                    <div>
+                      <label className="form-label">Vĩ độ (Latitude)</label>
+                      <input name="latitude" type="number" step="any" min="-90" max="90" value={editLat} onChange={(e) => handleEditCoordsChange(e.target.value, editLng)} placeholder="VD: 12.2388" className="form-input" />
+                    </div>
+                    <div>
+                      <label className="form-label">Kinh độ (Longitude)</label>
+                      <input name="longitude" type="number" step="any" min="-180" max="180" value={editLng} onChange={(e) => handleEditCoordsChange(editLat, e.target.value)} placeholder="VD: 109.1967" className="form-input" />
+                    </div>
+                  </div>
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 16 }}>
+                    <div>
+                      <label className="form-label">VN-2000 X (Northing) Gốc</label>
+                      <input name="mapNorthing" type="number" step="any" defaultValue={editingProject.mapNorthing !== null && editingProject.mapNorthing !== undefined ? editingProject.mapNorthing : ''} placeholder="VD: 2100502.12" className="form-input" />
+                    </div>
+                    <div>
+                      <label className="form-label">VN-2000 Y (Easting) Gốc</label>
+                      <input name="mapEasting" type="number" step="any" defaultValue={editingProject.mapEasting !== null && editingProject.mapEasting !== undefined ? editingProject.mapEasting : ''} placeholder="VD: 500203.45" className="form-input" />
+                    </div>
+                  </div>
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 16 }}>
+                    <div>
+                      <label className="form-label">Cao độ Z Gốc</label>
+                      <input name="mapHeight" type="number" step="any" defaultValue={editingProject.mapHeight !== null && editingProject.mapHeight !== undefined ? editingProject.mapHeight : ''} placeholder="VD: 12.5" className="form-input" />
+                    </div>
+                    <div>
+                      <label className="form-label">Góc xoay dự án (độ)</label>
+                      <input name="mapCrs" type="number" step="any" defaultValue={editingProject.mapCrs || ''} placeholder="VD: 15.0" className="form-input" />
+                    </div>
+                  </div>
+                  <div style={{ marginBottom: 20 }}>
+                    <button type="button" className="btn btn-secondary btn-sm" style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }} onClick={() => setShowEditMap(!showEditMap)}>
+                      <MapPin size={14} /> {showEditMap ? 'Ẩn bản đồ' : 'Chọn vị trí trực quan trên bản đồ'}
+                    </button>
+                  </div>
+                  <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+                    <button type="button" className="btn btn-secondary btn-sm" onClick={() => { setShowEdit(false); setEditingProject(null); }}>Hủy</button>
+                    <button type="submit" className="btn btn-primary btn-sm">Lưu thay đổi</button>
+                  </div>
+                </form>
               </div>
-              <div style={{ marginBottom: 16 }}>
-                <label className="form-label">Trạng thái *</label>
-                <select name="status" defaultValue={editingProject.status} required className="form-select">
-                  <option value="ACTIVE">Đang hoạt động</option>
-                  <option value="COMPLETED">Hoàn thành</option>
-                  <option value="ARCHIVED">Lưu trữ</option>
-                </select>
-              </div>
-              <div style={{ marginBottom: 16 }}>
-                <label className="form-label">Mô tả</label>
-                <textarea name="description" rows={3} defaultValue={editingProject.description || ''} className="form-input" style={{ resize: 'vertical' }} />
-              </div>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 16 }}>
-                <div>
-                  <label className="form-label">Vĩ độ (Latitude)</label>
-                  <input name="latitude" type="number" step="any" min="-90" max="90" value={editLat} onChange={(e) => handleEditCoordsChange(e.target.value, editLng)} placeholder="VD: 16.0544" className="form-input" />
-                </div>
-                <div>
-                  <label className="form-label">Kinh độ (Longitude)</label>
-                  <input name="longitude" type="number" step="any" min="-180" max="180" value={editLng} onChange={(e) => handleEditCoordsChange(editLat, e.target.value)} placeholder="VD: 108.2022" className="form-input" />
-                </div>
-              </div>
-              <div style={{ marginBottom: 20 }}>
-                <button type="button" className="btn btn-secondary btn-sm" style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }} onClick={() => setShowEditMap(!showEditMap)}>
-                  <MapPin size={14} /> {showEditMap ? 'Ẩn bản đồ chọn vị trí' : 'Chọn vị trí trực quan trên bản đồ'}
-                </button>
-              </div>
+              
               {showEditMap && (
-                <div style={{ marginBottom: 20 }}>
-                  <div ref={editMapRef} style={{ width: '100%', height: '220px', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border-primary)', zIndex: 1 }} />
-                  <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4, textAlign: 'center' }}>
+                <div style={{ flex: 1, borderLeft: '1px solid var(--border-primary)', padding: 20, display: 'flex', flexDirection: 'column' }}>
+                  <div ref={editMapRef} style={{ width: '100%', flex: 1, minHeight: 400, borderRadius: 'var(--radius-sm)', border: '1px solid var(--border-primary)', zIndex: 1 }} />
+                  <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 12, textAlign: 'center' }}>
                     Click chuột trên bản đồ để chọn tọa độ dự án
                   </div>
                 </div>
               )}
-              <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
-                <button type="button" className="btn btn-secondary btn-sm" onClick={() => { setShowEdit(false); setEditingProject(null); }}>Hủy</button>
-                <button type="submit" className="btn btn-primary btn-sm">Lưu thay đổi</button>
-              </div>
-            </form>
+            </div>
           </div>
         </div>
       )}
@@ -460,57 +528,84 @@ export default function ProjectsPage() {
       {/* Create Project Modal */}
       {showCreate && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.6)', zIndex: 100, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          <div className="card animate-fadeIn" style={{ width: 480, padding: 0 }} onClick={e => e.stopPropagation()}>
+          <div className="card animate-fadeIn" style={{ width: showCreateMap ? 960 : 480, maxWidth: '95vw', padding: 0, transition: 'width 0.3s ease' }} onClick={e => e.stopPropagation()}>
             <div style={{ padding: '16px 20px', borderBottom: '1px solid var(--border-primary)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <h3 style={{ margin: 0, fontSize: 16 }}>🆕 Tạo dự án mới</h3>
               <button className="btn btn-ghost btn-sm" onClick={() => setShowCreate(false)}><X size={16} /></button>
             </div>
-            <form onSubmit={handleCreate} style={{ padding: 20 }}>
-              <div style={{ marginBottom: 16 }}>
-                <label className="form-label">Đơn vị chủ quản *</label>
-                <select name="companyId" required className="form-select" onChange={(e) => setIsNewCompany(e.target.value === 'NEW')}>
-                  <option value="">-- Chọn Đơn vị --</option>
-                  {companies.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
-                  <option value="NEW" style={{ fontWeight: 'bold', color: 'var(--color-primary)' }}>+ Tạo đơn vị mới...</option>
-                </select>
+            
+            <div style={{ display: 'flex', flexDirection: 'row' }}>
+              <div style={{ width: showCreateMap ? 480 : '100%', flexShrink: 0 }}>
+                <form onSubmit={handleCreate} style={{ padding: 20 }}>
+                  <div style={{ marginBottom: 16 }}>
+                    <label className="form-label">Đơn vị chủ quản *</label>
+                    <select name="companyId" required className="form-select" onChange={(e) => setIsNewCompany(e.target.value === 'NEW')}>
+                      <option value="">-- Chọn Đơn vị --</option>
+                      {companies.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+                      <option value="NEW" style={{ fontWeight: 'bold', color: 'var(--color-primary)' }}>+ Tạo đơn vị mới...</option>
+                    </select>
+                  </div>
+                  {isNewCompany && (
+                    <div style={{ marginBottom: 16, padding: 12, background: 'rgba(59,130,246,0.05)', border: '1px dashed var(--color-primary)', borderRadius: 'var(--radius-sm)' }}>
+                      <label className="form-label">Tên đơn vị mới *</label>
+                      <input name="newCompanyName" required placeholder="VD: Công ty CP Xây dựng ABC" className="form-input" />
+                    </div>
+                  )}
+                  <div style={{ marginBottom: 16 }}><label className="form-label">Tên dự án *</label><input name="name" required placeholder="VD: Khu đô thị Sunrise - Phase 2" className="form-input" /></div>
+                  <div style={{ marginBottom: 16 }}><label className="form-label">Mã dự án *</label><input name="code" required placeholder="VD: PRJ02" className="form-input" style={{ textTransform: 'uppercase' }} pattern="[A-Za-z0-9_]+" /></div>
+                  <div style={{ marginBottom: 16 }}><label className="form-label">Mô tả</label><textarea name="description" rows={3} placeholder="Mô tả ngắn gọn về dự án..." className="form-input" style={{ resize: 'vertical' }} /></div>
+                  <div style={{ marginBottom: 16 }}><label className="form-label">Địa chỉ</label><input name="address" placeholder="VD: 123 Đường ABC, Quận X..." className="form-input" /></div>
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 16 }}>
+                    <div>
+                      <label className="form-label">Vĩ độ (Latitude)</label>
+                      <input name="latitude" type="number" step="any" min="-90" max="90" value={createLat} onChange={(e) => handleCreateCoordsChange(e.target.value, createLng)} placeholder="VD: 12.2388" className="form-input" />
+                    </div>
+                    <div>
+                      <label className="form-label">Kinh độ (Longitude)</label>
+                      <input name="longitude" type="number" step="any" min="-180" max="180" value={createLng} onChange={(e) => handleCreateCoordsChange(createLat, e.target.value)} placeholder="VD: 109.1967" className="form-input" />
+                    </div>
+                  </div>
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 16 }}>
+                    <div>
+                      <label className="form-label">VN-2000 X (Northing) Gốc</label>
+                      <input name="mapNorthing" type="number" step="any" placeholder="VD: 2100502.12" className="form-input" />
+                    </div>
+                    <div>
+                      <label className="form-label">VN-2000 Y (Easting) Gốc</label>
+                      <input name="mapEasting" type="number" step="any" placeholder="VD: 500203.45" className="form-input" />
+                    </div>
+                  </div>
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 16 }}>
+                    <div>
+                      <label className="form-label">Cao độ Z Gốc</label>
+                      <input name="mapHeight" type="number" step="any" placeholder="VD: 12.5" className="form-input" />
+                    </div>
+                    <div>
+                      <label className="form-label">Góc xoay dự án (độ)</label>
+                      <input name="mapCrs" type="number" step="any" placeholder="VD: 15.0" className="form-input" />
+                    </div>
+                  </div>
+                  <div style={{ marginBottom: 20 }}>
+                    <button type="button" className="btn btn-secondary btn-sm" style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }} onClick={() => setShowCreateMap(!showCreateMap)}>
+                      <MapPin size={14} /> {showCreateMap ? 'Ẩn bản đồ' : 'Chọn vị trí trực quan trên bản đồ'}
+                    </button>
+                  </div>
+                  <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+                    <button type="button" className="btn btn-secondary btn-sm" onClick={() => setShowCreate(false)}>Hủy</button>
+                    <button type="submit" className="btn btn-primary btn-sm"><Plus size={14} /> Tạo dự án</button>
+                  </div>
+                </form>
               </div>
-              {isNewCompany && (
-                <div style={{ marginBottom: 16, padding: 12, background: 'rgba(59,130,246,0.05)', border: '1px dashed var(--color-primary)', borderRadius: 'var(--radius-sm)' }}>
-                  <label className="form-label">Tên đơn vị mới *</label>
-                  <input name="newCompanyName" required placeholder="VD: Công ty CP Xây dựng ABC" className="form-input" />
-                </div>
-              )}
-              <div style={{ marginBottom: 16 }}><label className="form-label">Tên dự án *</label><input name="name" required placeholder="VD: Khu đô thị Sunrise - Phase 2" className="form-input" /></div>
-              <div style={{ marginBottom: 16 }}><label className="form-label">Mã dự án *</label><input name="code" required placeholder="VD: PRJ02" className="form-input" style={{ textTransform: 'uppercase' }} pattern="[A-Za-z0-9_]+" /></div>
-              <div style={{ marginBottom: 16 }}><label className="form-label">Mô tả</label><textarea name="description" rows={3} placeholder="Mô tả ngắn gọn về dự án..." className="form-input" style={{ resize: 'vertical' }} /></div>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 16 }}>
-                <div>
-                  <label className="form-label">Vĩ độ (Latitude)</label>
-                  <input name="latitude" type="number" step="any" min="-90" max="90" value={createLat} onChange={(e) => handleCreateCoordsChange(e.target.value, createLng)} placeholder="VD: 16.0544" className="form-input" />
-                </div>
-                <div>
-                  <label className="form-label">Kinh độ (Longitude)</label>
-                  <input name="longitude" type="number" step="any" min="-180" max="180" value={createLng} onChange={(e) => handleCreateCoordsChange(createLat, e.target.value)} placeholder="VD: 108.2022" className="form-input" />
-                </div>
-              </div>
-              <div style={{ marginBottom: 20 }}>
-                <button type="button" className="btn btn-secondary btn-sm" style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }} onClick={() => setShowCreateMap(!showCreateMap)}>
-                  <MapPin size={14} /> {showCreateMap ? 'Ẩn bản đồ chọn vị trí' : 'Chọn vị trí trực quan trên bản đồ'}
-                </button>
-              </div>
+              
               {showCreateMap && (
-                <div style={{ marginBottom: 20 }}>
-                  <div ref={createMapRef} style={{ width: '100%', height: '220px', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border-primary)', zIndex: 1 }} />
-                  <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4, textAlign: 'center' }}>
+                <div style={{ flex: 1, borderLeft: '1px solid var(--border-primary)', padding: 20, display: 'flex', flexDirection: 'column' }}>
+                  <div ref={createMapRef} style={{ width: '100%', flex: 1, minHeight: 400, borderRadius: 'var(--radius-sm)', border: '1px solid var(--border-primary)', zIndex: 1 }} />
+                  <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 12, textAlign: 'center' }}>
                     Click chuột trên bản đồ để chọn tọa độ dự án
                   </div>
                 </div>
               )}
-              <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
-                <button type="button" className="btn btn-secondary btn-sm" onClick={() => setShowCreate(false)}>Hủy</button>
-                <button type="submit" className="btn btn-primary btn-sm"><Plus size={14} /> Tạo dự án</button>
-              </div>
-            </form>
+            </div>
           </div>
         </div>
       )}

@@ -93,6 +93,7 @@ model Project {
   mapNorthing Float?        @map("map_northing")
   mapHeight   Float?        @map("map_height")
   mapCrs      String?       @map("map_crs")
+  address     String?
   companyId   String        @map("company_id")
   driveRootId String?       @map("drive_root_id") // Google Drive folder ID
   createdAt   DateTime      @default(now()) @map("created_at")

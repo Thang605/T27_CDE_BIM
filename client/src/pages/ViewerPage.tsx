@@ -13,6 +13,7 @@ import SearchBar from '../components/SearchBar'
 import ModelComparePanel from '../components/ModelComparePanel'
 import CanvasMarkupOverlay, { type CanvasMarkupRef } from '../components/CanvasMarkupOverlay'
 import { findBestProjection } from '../utils/geo'
+import AttributeGridPanel from '../components/AttributeGridPanel'
 
 interface FragmentDoc {
   id: string
@@ -48,6 +49,8 @@ export default function ViewerPage() {
   const [hiddenModels, setHiddenModels] = useState<Set<string>>(new Set())
   const [searchParams] = useSearchParams()
   const location = useLocation()
+  const activeProjectId = localStorage.getItem('activeProjectId')
+
 
   const handleDeleteServerModel = async (docId: string, nameCode: string) => {
     if (!window.confirm(`Bạn có chắc chắn muốn xóa vĩnh viễn mô hình ${nameCode} khỏi máy chủ?\n(Hành động này sẽ xóa file IFC và tất cả dữ liệu liên quan)`)) return;
@@ -131,6 +134,7 @@ export default function ViewerPage() {
 
       // Update local project details
       setProjectDetails(updatedProject)
+      actions.setProjectGeoreference(updatedProject.mapEasting, updatedProject.mapNorthing, updatedProject.mapHeight, updatedProject.mapCrs)
 
       // Always reset offsets in state to 0
       actions.setMapOffset(0, 0)
@@ -160,6 +164,19 @@ export default function ViewerPage() {
 
   const markupRef = useRef<CanvasMarkupRef>(null)
   const restoredIssueIdRef = useRef<string | null>(null)
+  const fileInputRef = useRef<HTMLInputElement>(null)
+
+  const handleLocalFileChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (file) {
+      const url = URL.createObjectURL(file)
+      actions.loadIfc(url, file.name)
+    }
+  }, [actions])
+
+  const triggerFileInput = useCallback(() => {
+    fileInputRef.current?.click()
+  }, [])
 
   // Issue creation from viewer
   const [showIssueDialog, setShowIssueDialog] = useState(false)
@@ -174,6 +191,7 @@ export default function ViewerPage() {
   const [showElementExplorer, setShowElementExplorer] = useState(false)
   const [selectedIfcElement, setSelectedIfcElement] = useState<any | null>(null)
   const [ifcProps, setIfcProps] = useState<any[]>([])
+  const [showGrid, setShowGrid] = useState(false)
 
   useEffect(() => {
     fetch('/ifc_properties.json')
@@ -185,14 +203,14 @@ export default function ViewerPage() {
       .catch(err => console.warn('Could not load ifc_properties.json in ViewerPage:', err))
   }, [])
 
-  // Load project details on mount for map coordinates and load settings
+  // Load project details on mount/change for map coordinates and load settings
   useEffect(() => {
-    const activeProjectId = localStorage.getItem('activeProjectId')
     if (activeProjectId) {
       projectsApi.get(activeProjectId)
         .then(data => {
           setProjectDetails(data)
           console.log('🌐 Loaded project details for georeferencing:', data)
+          actions.setProjectGeoreference(data.mapEasting, data.mapNorthing, data.mapHeight, data.mapCrs)
           
           // Load settings from localStorage or DB
           const savedSettingsJson = localStorage.getItem(`basemap_settings_${activeProjectId}`)
@@ -212,14 +230,27 @@ export default function ViewerPage() {
               let finalOffsetX = data.mapEasting !== null && data.mapEasting !== undefined ? data.mapEasting : 0
               let finalOffsetZ = data.mapNorthing !== null && data.mapNorthing !== undefined ? data.mapNorthing : 0
               
+              // Prevent absolute VN-2000 coordinates in DB from breaking map view
+              if (Math.abs(finalOffsetX) > 100000 || Math.abs(finalOffsetZ) > 500000) {
+                finalOffsetX = 0
+                finalOffsetZ = 0
+              }
+
               const isCoordMatching = settings.latitude !== undefined && settings.longitude !== undefined &&
                 Math.abs(settings.latitude - data.latitude) < 0.000001 &&
                 Math.abs(settings.longitude - data.longitude) < 0.000001;
 
               if (isCoordMatching && settings.mapOffsetX !== undefined && settings.mapOffsetZ !== undefined) {
-                finalOffsetX = settings.mapOffsetX
-                finalOffsetZ = settings.mapOffsetZ
-                console.log(`🌐 Cache coordinates matched DB. Using cached offsets: ${finalOffsetX}, ${finalOffsetZ}`)
+                // Prevent absolute VN-2000 coordinates in cache from breaking map view
+                if (Math.abs(settings.mapOffsetX) > 100000 || Math.abs(settings.mapOffsetZ) > 500000) {
+                  finalOffsetX = 0
+                  finalOffsetZ = 0
+                  console.log(`⚠️ Relative offsets in cache are too large (${settings.mapOffsetX}, ${settings.mapOffsetZ}). Resetting to 0 in UI.`)
+                } else {
+                  finalOffsetX = settings.mapOffsetX
+                  finalOffsetZ = settings.mapOffsetZ
+                  console.log(`🌐 Cache coordinates matched DB. Using cached offsets: ${finalOffsetX}, ${finalOffsetZ}`)
+                }
               } else {
                 console.log(`🌐 Cache coordinates mismatched or missing. DB coords: (${data.latitude}, ${data.longitude}), Cache coords: (${settings.latitude}, ${settings.longitude}). Resetting offsets to DB defaults: (${finalOffsetX}, ${finalOffsetZ})`)
               }
@@ -239,7 +270,14 @@ export default function ViewerPage() {
               actions.setMapHeight(data.mapHeight)
             }
             if (data.mapEasting !== null && data.mapNorthing !== null && data.mapEasting !== undefined && data.mapNorthing !== undefined) {
-              actions.setMapOffset(data.mapEasting, data.mapNorthing)
+              let dbOffsetX = data.mapEasting
+              let dbOffsetZ = data.mapNorthing
+              if (Math.abs(dbOffsetX) > 100000 || Math.abs(dbOffsetZ) > 500000) {
+                dbOffsetX = 0
+                dbOffsetZ = 0
+                console.log(`⚠️ DB offsets are too large (${data.mapEasting}, ${data.mapNorthing}). Resetting to 0 in UI.`)
+              }
+              actions.setMapOffset(dbOffsetX, dbOffsetZ)
             }
           }
           
@@ -251,9 +289,10 @@ export default function ViewerPage() {
           setIsSettingsLoaded(true)
         })
     } else {
+      setProjectDetails(null)
       setIsSettingsLoaded(true)
     }
-  }, [])
+  }, [activeProjectId])
 
   // Autosave basemap settings to localStorage on state changes
   useEffect(() => {
@@ -359,15 +398,14 @@ export default function ViewerPage() {
   const fetchModels = useCallback(async () => {
     setLoadingModels(true)
     try {
-      const activeProjectId = localStorage.getItem('activeProjectId') || undefined;
-      const data = await fragmentsApi.listWithDocuments(activeProjectId);
+      const data = await fragmentsApi.listWithDocuments(activeProjectId || undefined);
       setAvailableModels(data.documents || [])
     } catch (err) {
       console.warn('Could not fetch fragments:', err)
       setAvailableModels([])
     }
     setLoadingModels(false)
-  }, [])
+  }, [activeProjectId])
 
   const activeDocumentId = useMemo(() => {
     const docId = searchParams.get('doc')
@@ -511,7 +549,7 @@ export default function ViewerPage() {
     // Load properties for the newly loaded model
     try {
       const token = localStorage.getItem('accessToken')
-      const propsRes = await fetch(`/api/fragments/${doc.nameCode}/properties`, {
+      const propsRes = await fetch(`/api/fragments/${encodeURIComponent(doc.nameCode)}/properties`, {
         headers: token ? { Authorization: `Bearer ${token}` } : {},
       })
       if (propsRes.ok) {
@@ -800,6 +838,27 @@ export default function ViewerPage() {
           >
             <MapPin size={14} /> Bản đồ nền
           </button>
+          <button
+            className={`btn btn-sm ${showGrid ? 'btn-primary' : 'btn-secondary'}`}
+            onClick={() => {
+              setShowGrid(prev => {
+                const next = !prev
+                if (next) {
+                  setShowModelPanel(false)
+                  setShowProps(false)
+                  setShowElementExplorer(false)
+                  setShowClash(false)
+                  setShowSearch(false)
+                  setShowCompare(false)
+                  setShowMapPanel(false)
+                }
+                return next
+              })
+            }}
+            title="Bảng thuộc tính Grid tập trung"
+          >
+            <Database size={14} /> Grid Table
+          </button>
           <button className="btn btn-secondary btn-sm" onClick={() => actions.loadIfc('/small.ifc', 'Demo: Wall+Column+Slab')}>
             <Box size={14} /> Load mẫu
           </button>
@@ -846,7 +905,29 @@ export default function ViewerPage() {
         </div>
       </header>
 
-      <div className="viewer-container">
+      <div 
+        className="viewer-container"
+        onDragOver={(e) => {
+          e.preventDefault()
+          e.stopPropagation()
+        }}
+        onDrop={(e) => {
+          e.preventDefault()
+          e.stopPropagation()
+          const file = e.dataTransfer.files?.[0]
+          if (file && file.name.toLowerCase().endsWith('.ifc')) {
+            const url = URL.createObjectURL(file)
+            actions.loadIfc(url, file.name)
+          }
+        }}
+      >
+        <input 
+          type="file" 
+          accept=".ifc" 
+          style={{ display: 'none' }} 
+          ref={fileInputRef} 
+          onChange={handleLocalFileChange} 
+        />
         {/* Actual 3D Canvas - double-click to create issue */}
         <div ref={containerRef} className="viewer-canvas" onDoubleClick={handleCanvasDoubleClick} />
 
@@ -866,24 +947,47 @@ export default function ViewerPage() {
             position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center',
             pointerEvents: 'none', zIndex: 5,
           }}>
-            <div style={{ textAlign: 'center', pointerEvents: 'auto' }}>
-              <Box size={64} style={{ color: 'var(--color-primary)', opacity: 0.2, marginBottom: 16 }} />
-              <div style={{ fontSize: 18, fontWeight: 600, color: 'var(--text-secondary)', marginBottom: 8 }}>
+            <div style={{
+              textAlign: 'center',
+              pointerEvents: 'auto',
+              background: 'rgba(20, 20, 25, 0.85)',
+              backdropFilter: 'blur(10px)',
+              padding: '32px 40px',
+              borderRadius: '12px',
+              border: '1px solid var(--border-primary)',
+              boxShadow: '0 8px 32px rgba(0, 0, 0, 0.5)',
+              maxWidth: '420px',
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center'
+            }}>
+              <Box size={64} style={{ color: 'var(--color-primary)', opacity: 0.9, marginBottom: 16 }} />
+              <div style={{ fontSize: 18, fontWeight: 700, color: '#ffffff', marginBottom: 8 }}>
                 Chưa có mô hình
               </div>
-              <div style={{ fontSize: 14, color: 'var(--text-muted)', marginBottom: 20, maxWidth: 360 }}>
+              <div style={{ fontSize: 14, color: '#94a3b8', marginBottom: 20, maxWidth: 360 }}>
                 {availableModels.length > 0
                   ? `Có ${availableModels.length} mô hình đã convert sẵn. Mở panel "Models" để chọn tải.`
-                  : 'Bấm "Load IFC" hoặc kéo thả file .IFC vào đây để xem mô hình 3D'
+                  : 'Bấm "Load file IFC cục bộ" hoặc kéo thả file .IFC vào đây để xem mô hình 3D'
                 }
               </div>
               {availableModels.length > 0 ? (
-                <button className="btn btn-primary" onClick={() => setShowModelPanel(true)}>
-                  <Zap size={16} /> Chọn mô hình ({availableModels.length})
-                </button>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 8, width: '100%' }}>
+                  <button className="btn btn-primary" onClick={() => setShowModelPanel(true)} style={{ width: '100%', justifyContent: 'center' }}>
+                    <Zap size={16} /> Chọn mô hình ({availableModels.length})
+                  </button>
+                  <button className="btn btn-secondary" onClick={triggerFileInput} style={{ width: '100%', justifyContent: 'center', display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <Upload size={14} /> Load file IFC cục bộ
+                  </button>
+                </div>
               ) : (
-                <div style={{ marginTop: 12, padding: '8px 16px', background: 'rgba(59,130,246,0.1)', color: '#3b82f6', borderRadius: 8, fontSize: 13, fontWeight: 500 }}>
-                  Chưa có mô hình nào trên hệ thống. Vui lòng vào trang Documents để đăng tải file IFC.
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 10, width: '100%' }}>
+                  <button className="btn btn-primary" onClick={triggerFileInput} style={{ width: '100%', justifyContent: 'center', display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <Upload size={16} /> Load file IFC cục bộ
+                  </button>
+                  <div style={{ padding: '8px 16px', background: 'rgba(59,130,246,0.1)', color: '#3b82f6', borderRadius: 8, fontSize: 13, fontWeight: 500, textAlign: 'center' }}>
+                    Chưa có mô hình nào trên hệ thống. Vui lòng vào trang Documents để đăng tải file IFC.
+                  </div>
                 </div>
               )}
               <div style={{ marginTop: 16, display: 'flex', gap: 8, justifyContent: 'center' }}>
@@ -1511,6 +1615,17 @@ export default function ViewerPage() {
         )}
       </div>
 
+      <AttributeGridPanel
+        open={showGrid}
+        onClose={() => setShowGrid(false)}
+        ifcProps={ifcProps}
+        selectedElement={state.selectedElement}
+        actions={{
+          selectElement: actions.selectElement,
+          zoomToSelected: actions.zoomToSelected
+        }}
+      />
+
       {/* Status Bar Footer */}
       <div style={{
         display: 'flex', alignItems: 'center', justifyContent: 'space-between',
@@ -1532,6 +1647,7 @@ export default function ViewerPage() {
               {availableModels.length} fragments on server
             </span>
           )}
+          <span id="vn2000-coordinates" style={{ color: 'var(--text-secondary)', fontWeight: 600, fontFamily: 'monospace' }}></span>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
           <span>IFC 4.0</span>
