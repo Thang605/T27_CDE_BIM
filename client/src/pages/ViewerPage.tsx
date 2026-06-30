@@ -1,5 +1,5 @@
 import { useState, useRef, useCallback, useEffect, useMemo } from 'react'
-import { Box, Scissors, MousePointer, RotateCcw, Maximize, Info, Upload, Camera, AlertTriangle, Zap, Layers, RefreshCw, Database, MapPin, FolderOpen, List, Search, GitCompare, Type, Square, Circle, Cloud, ArrowUpRight, Edit3, Trash2, PenTool, Undo, Compass, Footprints, Eye, EyeOff } from 'lucide-react'
+import { Box, Scissors, MousePointer, RotateCcw, Maximize, Info, Upload, Camera, AlertTriangle, Zap, Layers, RefreshCw, Database, MapPin, FolderOpen, List, Search, GitCompare, Type, Square, Circle, Cloud, ArrowUpRight, Edit3, Trash2, PenTool, Undo, Compass, Footprints, Eye, EyeOff, Play, Pause, Plus, Video } from 'lucide-react'
 import { useViewer } from '../hooks/useViewer'
 import ViewCube from '../components/ViewCube'
 import { fragmentsApi, issuesApi, documentsApi, projectsApi } from '../services/api'
@@ -47,10 +47,26 @@ export default function ViewerPage() {
   const [projectDetails, setProjectDetails] = useState<any | null>(null)
   const [isSettingsLoaded, setIsSettingsLoaded] = useState(false)
   const [labelPos, setLabelPos] = useState<{ x: number; y: number; visible: boolean } | null>(null)
+  const [showTourPanel, setShowTourPanel] = useState(false)
+  const [tourKeyframes, setTourKeyframes] = useState<any[]>([])
+  const [isPlayingTour, setIsPlayingTour] = useState(false)
+  const [currentKeyframeIndex, setCurrentKeyframeIndex] = useState(-1)
   const [hiddenModels, setHiddenModels] = useState<Set<string>>(new Set())
   const [searchParams] = useSearchParams()
   const location = useLocation()
   const activeProjectId = localStorage.getItem('activeProjectId')
+
+  const closeAllPanels = useCallback((exclude?: 'search' | 'clash' | 'compare' | 'models' | 'props' | 'explorer' | 'map' | 'tour' | 'grid') => {
+    if (exclude !== 'search') setShowSearch(false)
+    if (exclude !== 'clash') setShowClash(false)
+    if (exclude !== 'compare') setShowCompare(false)
+    if (exclude !== 'models') setShowModelPanel(false)
+    if (exclude !== 'props') setShowProps(false)
+    if (exclude !== 'explorer') setShowElementExplorer(false)
+    if (exclude !== 'map') setShowMapPanel(false)
+    if (exclude !== 'tour') setShowTourPanel(false)
+    if (exclude !== 'grid') setShowGrid(false)
+  }, [])
 
 
   const handleDeleteServerModel = async (docId: string, nameCode: string) => {
@@ -233,6 +249,108 @@ export default function ViewerPage() {
       active = false
     }
   }, [state.selectedElement, state.isReady, actions])
+
+  // Load saved tour keyframes when activeProjectId changes
+  useEffect(() => {
+    if (activeProjectId) {
+      const savedTour = localStorage.getItem(`camera_tour_${activeProjectId}`)
+      if (savedTour) {
+        try {
+          setTourKeyframes(JSON.parse(savedTour))
+        } catch (e) {
+          console.warn('Failed to parse saved tour:', e)
+          setTourKeyframes([])
+        }
+      } else {
+        setTourKeyframes([])
+      }
+    } else {
+      setTourKeyframes([])
+    }
+    setShowTourPanel(false)
+    setIsPlayingTour(false)
+    setCurrentKeyframeIndex(-1)
+  }, [activeProjectId])
+
+  const isPlayingTourRef = useRef(isPlayingTour)
+  const tourKeyframesRef = useRef(tourKeyframes)
+  const currentKeyframeIndexRef = useRef(currentKeyframeIndex)
+
+  useEffect(() => {
+    isPlayingTourRef.current = isPlayingTour
+    tourKeyframesRef.current = tourKeyframes
+    currentKeyframeIndexRef.current = currentKeyframeIndex
+  }, [isPlayingTour, tourKeyframes, currentKeyframeIndex])
+
+  // Play the tour loop
+  useEffect(() => {
+    if (!isPlayingTour || tourKeyframes.length === 0) return
+
+    let active = true
+    let timer: any = null
+    let idx = currentKeyframeIndexRef.current === -1 ? 0 : currentKeyframeIndexRef.current
+
+    const step = () => {
+      if (!active || !isPlayingTourRef.current) return
+      
+      setCurrentKeyframeIndex(idx)
+      const kf = tourKeyframesRef.current[idx]
+      if (kf) {
+        actions.setCameraPosition(kf)
+      }
+      
+      idx = (idx + 1) % tourKeyframesRef.current.length
+      
+      timer = setTimeout(() => {
+        step()
+      }, 4000) // 4 seconds per keyframe
+    }
+
+    step()
+
+    return () => {
+      active = false
+      if (timer) clearTimeout(timer)
+    }
+  }, [isPlayingTour, actions])
+
+  const handleAddKeyframe = useCallback(() => {
+    const pos = actions.getCameraPosition()
+    if (!pos) {
+      alert('Không thể xác định vị trí camera. Hãy di chuyển camera trước.')
+      return
+    }
+    const newKf = {
+      ...pos,
+      name: `Điểm dừng #${tourKeyframes.length + 1}`
+    }
+    const nextKfs = [...tourKeyframes, newKf]
+    setTourKeyframes(nextKfs)
+    if (activeProjectId) {
+      localStorage.setItem(`camera_tour_${activeProjectId}`, JSON.stringify(nextKfs))
+    }
+  }, [actions, tourKeyframes, activeProjectId])
+
+  const handleDeleteKeyframe = useCallback((index: number) => {
+    const nextKfs = tourKeyframes.filter((_, i) => i !== index)
+    setTourKeyframes(nextKfs)
+    if (activeProjectId) {
+      localStorage.setItem(`camera_tour_${activeProjectId}`, JSON.stringify(nextKfs))
+    }
+    if (currentKeyframeIndex === index) {
+      setCurrentKeyframeIndex(-1)
+    }
+  }, [tourKeyframes, currentKeyframeIndex, activeProjectId])
+
+  const handleClearKeyframes = useCallback(() => {
+    if (!window.confirm('Bạn có chắc chắn muốn xóa toàn bộ điểm dừng?')) return
+    setTourKeyframes([])
+    if (activeProjectId) {
+      localStorage.removeItem(`camera_tour_${activeProjectId}`)
+    }
+    setIsPlayingTour(false)
+    setCurrentKeyframeIndex(-1)
+  }, [activeProjectId])
 
   // Load project details on mount/change for map coordinates and load settings
   useEffect(() => {
@@ -465,6 +583,7 @@ export default function ViewerPage() {
       search: { x: 68, y: 16 },
       compare: { x: containerWidth - 340 - 16, y: 16 },
       map: { x: 68, y: 16 },
+      tour: { x: 68, y: 80 },
     }
   }, [state.isReady])
 
@@ -709,14 +828,7 @@ export default function ViewerPage() {
       case 'search': {
         setShowSearch(prev => {
           const next = !prev
-          if (next) {
-            setShowClash(false)
-            setShowCompare(false)
-            setShowModelPanel(false)
-            setShowProps(false)
-            setShowElementExplorer(false)
-            setShowMapPanel(false)
-          }
+          if (next) closeAllPanels('search')
           return next
         })
         break
@@ -724,14 +836,7 @@ export default function ViewerPage() {
       case 'clash': {
         setShowClash(prev => {
           const next = !prev
-          if (next) {
-            setShowSearch(false)
-            setShowCompare(false)
-            setShowModelPanel(false)
-            setShowProps(false)
-            setShowElementExplorer(false)
-            setShowMapPanel(false)
-          }
+          if (next) closeAllPanels('clash')
           return next
         })
         break
@@ -739,14 +844,15 @@ export default function ViewerPage() {
       case 'compare': {
         setShowCompare(prev => {
           const next = !prev
-          if (next) {
-            setShowSearch(false)
-            setShowClash(false)
-            setShowModelPanel(false)
-            setShowProps(false)
-            setShowElementExplorer(false)
-            setShowMapPanel(false)
-          }
+          if (next) closeAllPanels('compare')
+          return next
+        })
+        break
+      }
+      case 'tour': {
+        setShowTourPanel(prev => {
+          const next = !prev
+          if (next) closeAllPanels('tour')
           return next
         })
         break
@@ -786,6 +892,7 @@ export default function ViewerPage() {
     { id: 'search', icon: Search, label: 'Tìm cấu kiện' },
     { id: 'clash', icon: Zap, label: 'Clash Detection' },
     { id: 'compare', icon: GitCompare, label: 'So sánh Model' },
+    { id: 'tour', icon: Video, label: 'Trình chiếu Tour' },
     { id: 'reset', icon: RotateCcw, label: 'Reset view' },
     { id: 'fit', icon: Maximize, label: 'Zoom vừa khung' },
     { id: 'screenshot', icon: Camera, label: 'Chụp màn hình' },
@@ -834,14 +941,7 @@ export default function ViewerPage() {
             onClick={() => {
               setShowModelPanel(prev => {
                 const next = !prev
-                if (next) {
-                  setShowProps(false)
-                  setShowElementExplorer(false)
-                  setShowClash(false)
-                  setShowSearch(false)
-                  setShowCompare(false)
-                  setShowMapPanel(false)
-                }
+                if (next) closeAllPanels('models')
                 return next
               })
             }}
@@ -854,14 +954,7 @@ export default function ViewerPage() {
             onClick={() => {
               setShowMapPanel(prev => {
                 const next = !prev
-                if (next) {
-                  setShowModelPanel(false)
-                  setShowProps(false)
-                  setShowElementExplorer(false)
-                  setShowClash(false)
-                  setShowSearch(false)
-                  setShowCompare(false)
-                }
+                if (next) closeAllPanels('map')
                 return next
               })
             }}
@@ -874,15 +967,7 @@ export default function ViewerPage() {
             onClick={() => {
               setShowGrid(prev => {
                 const next = !prev
-                if (next) {
-                  setShowModelPanel(false)
-                  setShowProps(false)
-                  setShowElementExplorer(false)
-                  setShowClash(false)
-                  setShowSearch(false)
-                  setShowCompare(false)
-                  setShowMapPanel(false)
-                }
+                if (next) closeAllPanels('grid')
                 return next
               })
             }}
@@ -899,14 +984,7 @@ export default function ViewerPage() {
             onClick={() => {
               setShowProps(prev => {
                 const next = !prev
-                if (next) {
-                  setShowModelPanel(false)
-                  setShowElementExplorer(false)
-                  setShowClash(false)
-                  setShowSearch(false)
-                  setShowCompare(false)
-                  setShowMapPanel(false)
-                }
+                if (next) closeAllPanels('props')
                 return next
               })
             }}
@@ -918,14 +996,7 @@ export default function ViewerPage() {
             onClick={() => {
               setShowElementExplorer(prev => {
                 const next = !prev
-                if (next) {
-                  setShowModelPanel(false)
-                  setShowProps(false)
-                  setShowClash(false)
-                  setShowSearch(false)
-                  setShowCompare(false)
-                  setShowMapPanel(false)
-                }
+                if (next) closeAllPanels('explorer')
                 return next
               })
             }}
@@ -1739,6 +1810,114 @@ export default function ViewerPage() {
             loadedModels={state.loadedModels}
             defaultPosition={defaultPositions.compare}
           />
+        )}
+
+        {/* virtual camera tour panel */}
+        {showTourPanel && (
+          <DraggablePanel
+            title="Trình chiếu Tour (Virtual Tour)"
+            open={showTourPanel}
+            onClose={() => setShowTourPanel(false)}
+            defaultPosition={defaultPositions.tour}
+            width={340}
+            height={400}
+          >
+            <div style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: '16px', height: '100%', overflowY: 'auto' }}>
+              <div style={{ display: 'flex', gap: '8px' }}>
+                <button
+                  className="btn btn-primary btn-sm"
+                  onClick={handleAddKeyframe}
+                  style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}
+                >
+                  <Plus size={14} /> Điểm dừng
+                </button>
+                <button
+                  className={`btn btn-sm ${isPlayingTour ? 'btn-danger animate-pulse' : 'btn-secondary'}`}
+                  onClick={() => setIsPlayingTour(prev => !prev)}
+                  disabled={tourKeyframes.length === 0}
+                  style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', minWidth: '90px' }}
+                >
+                  {isPlayingTour ? (
+                    <>
+                      <Pause size={14} /> Dừng
+                    </>
+                  ) : (
+                    <>
+                      <Play size={14} /> Chạy Tour
+                    </>
+                  )}
+                </button>
+                <button
+                  className="btn btn-secondary btn-sm"
+                  onClick={handleClearKeyframes}
+                  disabled={tourKeyframes.length === 0}
+                  title="Xóa hết"
+                >
+                  <Trash2 size={14} />
+                </button>
+              </div>
+
+              {tourKeyframes.length === 0 ? (
+                <div style={{
+                  flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
+                  padding: '24px 16px', border: '1px dashed var(--border-primary)', borderRadius: '8px',
+                  color: 'var(--text-muted)', fontSize: '13px', textAlign: 'center', gap: '8px'
+                }}>
+                  <Video size={32} style={{ opacity: 0.5 }} />
+                  <div>Chưa có điểm dừng nào.</div>
+                  <div style={{ fontSize: '11px', opacity: 0.8 }}>Di chuyển camera trong viewport và bấm "+ Điểm dừng" để ghi nhớ góc nhìn.</div>
+                </div>
+              ) : (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', flex: 1 }}>
+                  <div style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-muted)' }}>
+                    Danh sách điểm dừng ({tourKeyframes.length})
+                  </div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', overflowY: 'auto', maxHeight: '240px' }}>
+                    {tourKeyframes.map((kf, i) => {
+                      const isActive = currentKeyframeIndex === i
+                      return (
+                        <div
+                          key={i}
+                          style={{
+                            display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+                            padding: '8px 12px', borderRadius: '6px',
+                            background: isActive ? 'rgba(59, 130, 246, 0.15)' : 'var(--bg-card)',
+                            border: isActive ? '1px solid var(--color-primary)' : '1px solid var(--border-primary)',
+                            transition: 'all 0.2s',
+                          }}
+                        >
+                          <button
+                            onClick={() => {
+                              setCurrentKeyframeIndex(i)
+                              actions.setCameraPosition(kf)
+                            }}
+                            style={{
+                              background: 'none', border: 'none', color: isActive ? 'var(--color-primary-light)' : 'inherit',
+                              fontSize: '13px', fontWeight: isActive ? 600 : 500, textAlign: 'left',
+                              cursor: 'pointer', flex: 1, padding: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap'
+                            }}
+                          >
+                            🎥 {kf.name || `Điểm dừng #${i + 1}`}
+                          </button>
+                          
+                          <button
+                            onClick={() => handleDeleteKeyframe(i)}
+                            style={{
+                              background: 'none', border: 'none', color: 'var(--status-rejected)',
+                              cursor: 'pointer', padding: '4px', display: 'flex', alignItems: 'center'
+                            }}
+                            title="Xóa"
+                          >
+                            <Trash2 size={12} />
+                          </button>
+                        </div>
+                      )
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
+          </DraggablePanel>
         )}
       </div>
 
