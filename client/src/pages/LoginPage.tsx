@@ -111,23 +111,23 @@ export default function LoginPage({ onLogin }: { onLogin: (token: string) => voi
         <form onSubmit={handleSubmit}>
           {isRegister && (
             <div className="form-group">
-              <label className="form-label">Họ tên</label>
-              <input className="form-input" placeholder="Nguyễn Văn A" value={form.name}
+              <label htmlFor="name" className="form-label">Họ tên</label>
+              <input id="name" className="form-input" placeholder="Nguyễn Văn A" value={form.name}
                 onChange={e => setForm({ ...form, name: e.target.value })} required />
             </div>
           )}
           <div className="form-group">
-            <label className="form-label">Email</label>
-            <input className="form-input" type="email" placeholder="email@company.com" value={form.email}
+            <label htmlFor="email" className="form-label">Email</label>
+            <input id="email" className="form-input" type="email" placeholder="email@company.com" value={form.email}
               onChange={e => setForm({ ...form, email: e.target.value })} required />
           </div>
           <div className="form-group">
-            <label className="form-label">Mật khẩu</label>
+            <label htmlFor="password" className="form-label">Mật khẩu</label>
             <div style={{ position: 'relative' }}>
-              <input className="form-input" type={showPassword ? 'text' : 'password'} placeholder="••••••••"
+              <input id="password" className="form-input" type={showPassword ? 'text' : 'password'} placeholder="••••••••"
                 value={form.password} onChange={e => setForm({ ...form, password: e.target.value })} required
                 style={{ paddingRight: 40 }} />
-              <button type="button" onClick={() => setShowPassword(!showPassword)}
+              <button type="button" aria-label={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"} onClick={() => setShowPassword(!showPassword)}
                 style={{ position: 'absolute', right: 8, top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer' }}>
                 {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
               </button>
@@ -135,8 +135,8 @@ export default function LoginPage({ onLogin }: { onLogin: (token: string) => voi
           </div>
           {isRegister && (
             <div className="form-group">
-              <label className="form-label">Vai trò</label>
-              <select className="form-select" value={form.role} onChange={e => setForm({ ...form, role: e.target.value })}>
+              <label htmlFor="role" className="form-label">Vai trò</label>
+              <select id="role" className="form-select" value={form.role} onChange={e => setForm({ ...form, role: e.target.value })}>
                 <option value="ENGINEER">Kỹ sư</option>
                 <option value="BIM_MANAGER">BIM Manager</option>
                 <option value="VIEWER">Người xem</option>
