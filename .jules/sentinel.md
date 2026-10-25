@@ -1,0 +1,4 @@
+## 2023-10-25 - Path Traversal in Fragment Routes
+**Vulnerability:** A path traversal vulnerability existed in the `/api/fragments/:name/metadata` and `/api/fragments/:name` endpoints where arbitrary user input was directly resolved against `process.cwd()` without any security checks.
+**Learning:** `path.resolve` combined with missing validation enables `../../` traversal attacks to read arbitrary server files. When implementing boundary validation via `startsWith`, appending a path separator `path.sep` to the target base directory is crucial to prevent edge-case sibling directory traversal (e.g. `/app/fragments-private` when intended is `/app/fragments/`).
+**Prevention:** Always ensure resolved paths strictly start with `targetDir + path.sep` or use `path.relative` combined with `!relPath.startsWith('..') && !path.isAbsolute(relPath)`.
