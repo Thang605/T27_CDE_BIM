@@ -108,13 +108,22 @@ router.get('/with-documents', async (req, res) => {
   }
 });
 
+const FRAGMENTS_DIR = path.resolve(process.cwd(), 'fragments');
+const FRAGMENTS_DIR_WITH_SEP = FRAGMENTS_DIR + path.sep;
+
 /**
  * GET /api/fragments/:name/metadata
  * Serve metadata (.json) for a fragment
  */
 router.get('/:name/metadata', async (req, res) => {
   const name = req.params.name as string;
-  const jsonPath = path.resolve(process.cwd(), 'fragments', `${name}.json`);
+  const jsonPath = path.resolve(FRAGMENTS_DIR, `${name}.json`);
+
+  // Security: prevent path traversal
+  if (!jsonPath.startsWith(FRAGMENTS_DIR_WITH_SEP)) {
+    return res.status(403).json({ error: 'Access denied' });
+  }
+
   try {
     await fs.access(jsonPath);
     const data = await fs.readFile(jsonPath, 'utf-8');
@@ -130,8 +139,13 @@ router.get('/:name/metadata', async (req, res) => {
  */
 router.get('/:name', async (req, res) => {
   const name = req.params.name as string;
-  const glbPath = path.resolve(process.cwd(), 'fragments', `${name}.glb`);
-  const ifcPath = path.resolve(process.cwd(), 'fragments', `${name}.ifc`);
+  const glbPath = path.resolve(FRAGMENTS_DIR, `${name}.glb`);
+  const ifcPath = path.resolve(FRAGMENTS_DIR, `${name}.ifc`);
+
+  // Security: prevent path traversal
+  if (!glbPath.startsWith(FRAGMENTS_DIR_WITH_SEP) || !ifcPath.startsWith(FRAGMENTS_DIR_WITH_SEP)) {
+    return res.status(403).json({ error: 'Access denied' });
+  }
   
   try {
     let targetPath = '';
