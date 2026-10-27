@@ -57,7 +57,7 @@ export default function AiAssistantPanel({ open, onClose, onHighlight }: Props) 
           <div style={{ width: 28, height: 28, borderRadius: 8, background: 'linear-gradient(135deg, #8b5cf6, #3b82f6)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Sparkles size={14} color="white" /></div>
           <div><div style={{ fontSize: 14, fontWeight: 700 }}>AI BIM Assistant</div><div style={{ fontSize: 10, color: 'var(--text-muted)' }}>Powered by IFC Analysis</div></div>
         </div>
-        <button className="btn btn-ghost btn-sm" onClick={onClose}><X size={14} /></button>
+        <button className="btn btn-ghost btn-sm" onClick={onClose} aria-label="Đóng" title="Đóng"><X size={14} /></button>
       </div>
       {/* Messages */}
       <div ref={scrollRef} style={{ flex: 1, overflow: 'auto', padding: '12px 16px', display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -84,7 +84,7 @@ export default function AiAssistantPanel({ open, onClose, onHighlight }: Props) 
       <div style={{ padding: '12px 16px', borderTop: '1px solid var(--border-primary)', display: 'flex', gap: 8 }}>
         <input id="ai-input" value={input} onChange={e => setInput(e.target.value)} onKeyDown={e => e.key === 'Enter' && handleSend()}
           placeholder="Hỏi về mô hình BIM..." style={{ flex: 1, padding: '8px 12px', borderRadius: 8, border: '1px solid var(--border-primary)', background: 'var(--bg-secondary)', color: 'var(--text-primary)', fontSize: 13, outline: 'none' }} />
-        <button className="btn btn-primary btn-sm" onClick={handleSend} disabled={typing || !input.trim()} style={{ borderRadius: 8 }}><Send size={14} /></button>
+        <button className="btn btn-primary btn-sm" onClick={handleSend} disabled={typing || !input.trim()} style={{ borderRadius: 8 }} aria-label="Gửi" title="Gửi"><Send size={14} /></button>
       </div>
     </div>
   )
