@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useMemo } from 'react'
 import { AlertTriangle, Plus, Download, MessageSquare, X, Send, RefreshCw, ChevronDown, Upload, Eye } from 'lucide-react'
 import { issuesApi, projectsApi } from '../services/api'
 import { useNavigate } from 'react-router-dom'
@@ -145,12 +145,16 @@ export default function IssuesPage() {
   }
 
   const filtered = issues
-  const stats = {
-    total: issues.length,
-    open: issues.filter(i => i.status === 'OPEN').length,
-    progress: issues.filter(i => i.status === 'IN_PROGRESS').length,
-    resolved: issues.filter(i => ['RESOLVED', 'CLOSED'].includes(i.status)).length,
-  }
+  // ⚡ Bolt: Memoized stats calculation and reduced iterations from O(3N) to O(N) by using a single loop instead of multiple filters
+  const stats = useMemo(() => {
+    let open = 0, progress = 0, resolved = 0;
+    for (const i of issues) {
+      if (i.status === 'OPEN') open++;
+      else if (i.status === 'IN_PROGRESS') progress++;
+      else if (i.status === 'RESOLVED' || i.status === 'CLOSED') resolved++;
+    }
+    return { total: issues.length, open, progress, resolved };
+  }, [issues])
 
   return (
     <>
