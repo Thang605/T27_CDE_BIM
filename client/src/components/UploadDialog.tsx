@@ -175,7 +175,7 @@ export default function UploadDialog({ open, onClose, onUploaded }: Props) {
             <Upload size={18} style={{ marginRight: 8, verticalAlign: 'middle' }} />
             Upload Tài liệu
           </h2>
-          <button className="btn btn-ghost" onClick={onClose}><X size={18} /></button>
+          <button className="btn btn-ghost" onClick={onClose} title="Đóng" aria-label="Đóng"><X size={18} /></button>
         </div>
 
         {/* Steps indicator */}

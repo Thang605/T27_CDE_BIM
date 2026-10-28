@@ -148,7 +148,7 @@ export default function NotificationBell() {
                   <CheckCheck size={12} /> Đọc hết
                 </button>
               )}
-              <button className="btn btn-ghost btn-sm" onClick={() => setOpen(false)}><X size={14} /></button>
+              <button className="btn btn-ghost btn-sm" onClick={() => setOpen(false)} title="Đóng" aria-label="Đóng"><X size={14} /></button>
             </div>
           </div>
 
