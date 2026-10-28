@@ -14,43 +14,43 @@ export const notificationRouter = Router();
 notificationRouter.use(authMiddleware as any);
 
 // GET /api/notifications — list notifications
-notificationRouter.get('/', async (req: AuthRequest, res) => {
+notificationRouter.get('/', async (req: AuthRequest, res, next) => {
   try {
     const page = Number(req.query.page) || 1;
     const limit = Number(req.query.limit) || 20;
     const data = await notificationService.getForUser(req.user!.userId, page, limit);
     res.json(data);
   } catch (err: any) {
-    res.status(500).json({ error: err.message });
+    next(err);
   }
 });
 
 // GET /api/notifications/unread-count
-notificationRouter.get('/unread-count', async (req: AuthRequest, res) => {
+notificationRouter.get('/unread-count', async (req: AuthRequest, res, next) => {
   try {
     const count = await notificationService.getUnreadCount(req.user!.userId);
     res.json({ count });
   } catch (err: any) {
-    res.status(500).json({ error: err.message });
+    next(err);
   }
 });
 
 // PATCH /api/notifications/read-all
-notificationRouter.patch('/read-all', async (req: AuthRequest, res) => {
+notificationRouter.patch('/read-all', async (req: AuthRequest, res, next) => {
   try {
     await notificationService.markAllRead(req.user!.userId);
     res.json({ success: true });
   } catch (err: any) {
-    res.status(500).json({ error: err.message });
+    next(err);
   }
 });
 
 // PATCH /api/notifications/:id/read
-notificationRouter.patch('/:id/read', async (req: AuthRequest, res) => {
+notificationRouter.patch('/:id/read', async (req: AuthRequest, res, next) => {
   try {
     await notificationService.markRead(req.params.id as string, req.user!.userId);
     res.json({ success: true });
   } catch (err: any) {
-    res.status(500).json({ error: err.message });
+    next(err);
   }
 });

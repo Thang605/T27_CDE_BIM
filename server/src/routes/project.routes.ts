@@ -18,7 +18,7 @@ projectRouter.use(authMiddleware as any);
 projectRouter.use('/:projectId/rfis', rfiRouter);
 
 // GET /api/projects — list projects with counts
-projectRouter.get('/', async (req: AuthRequest, res) => {
+projectRouter.get('/', async (req: AuthRequest, res, next) => {
   try {
     const projects = await prisma.project.findMany({
       orderBy: { updatedAt: 'desc' },
@@ -29,12 +29,12 @@ projectRouter.get('/', async (req: AuthRequest, res) => {
     });
     res.json(projects);
   } catch (err: any) {
-    res.status(500).json({ error: err.message });
+    next(err);
   }
 });
 
 // GET /api/projects/:id — single project detail
-projectRouter.get('/:id', async (req: AuthRequest, res) => {
+projectRouter.get('/:id', async (req: AuthRequest, res, next) => {
   try {
     const project = await prisma.project.findUnique({
       where: { id: req.params.id as string },
@@ -50,7 +50,7 @@ projectRouter.get('/:id', async (req: AuthRequest, res) => {
     if (!project) { res.status(404).json({ error: 'Project not found' }); return; }
     res.json(project);
   } catch (err: any) {
-    res.status(500).json({ error: err.message });
+    next(err);
   }
 });
 
@@ -72,7 +72,7 @@ const updateProjectSchema = z.object({
 });
 
 // POST /api/projects — create project
-projectRouter.post('/', requirePermission('project:create') as any, async (req: AuthRequest, res) => {
+projectRouter.post('/', requirePermission('project:create') as any, async (req: AuthRequest, res, next) => {
   try {
     const parsed = createProjectSchema.safeParse(req.body);
     if (!parsed.success) {
@@ -110,7 +110,7 @@ projectRouter.post('/', requirePermission('project:create') as any, async (req: 
 });
 
 // PATCH /api/projects/:id — update project
-projectRouter.patch('/:id', requirePermission('project:edit') as any, async (req: AuthRequest, res) => {
+projectRouter.patch('/:id', requirePermission('project:edit') as any, async (req: AuthRequest, res, next) => {
   try {
     const parsed = updateProjectSchema.safeParse(req.body);
     if (!parsed.success) {
@@ -146,7 +146,7 @@ projectRouter.patch('/:id', requirePermission('project:edit') as any, async (req
 
 // DELETE /api/projects/:id — delete project (ADMIN only)
 // Safety: prevent deletion if project has documents or issues
-projectRouter.delete('/:id', requirePermission('system:settings') as any, async (req: AuthRequest, res) => {
+projectRouter.delete('/:id', requirePermission('system:settings') as any, async (req: AuthRequest, res, next) => {
   try {
     const projectId = req.params.id as string;
 
@@ -176,7 +176,7 @@ projectRouter.delete('/:id', requirePermission('system:settings') as any, async 
 });
 
 // POST /api/projects/:id/members — add member
-projectRouter.post('/:id/members', requirePermission('project:edit') as any, async (req: AuthRequest, res) => {
+projectRouter.post('/:id/members', requirePermission('project:edit') as any, async (req: AuthRequest, res, next) => {
   try {
     const { userId, role } = req.body;
     if (!userId) { res.status(400).json({ error: 'userId is required' }); return; }
@@ -211,7 +211,7 @@ projectRouter.post('/:id/members', requirePermission('project:edit') as any, asy
 });
 
 // DELETE /api/projects/:id/members/:userId — remove member
-projectRouter.delete('/:id/members/:userId', requirePermission('project:edit') as any, async (req: AuthRequest, res) => {
+projectRouter.delete('/:id/members/:userId', requirePermission('project:edit') as any, async (req: AuthRequest, res, next) => {
   try {
     await prisma.projectMember.deleteMany({
       where: { projectId: req.params.id as string, userId: req.params.userId as string },
@@ -223,7 +223,7 @@ projectRouter.delete('/:id/members/:userId', requirePermission('project:edit') a
 });
 
 // GET /api/projects/:id/stats — project statistics
-projectRouter.get('/:id/stats', async (req: AuthRequest, res) => {
+projectRouter.get('/:id/stats', async (req: AuthRequest, res, next) => {
   try {
     const projectId = req.params.id as string;
     const [docCount, issueCount, memberCount, byStatus, byDiscipline] = await Promise.all([
@@ -241,12 +241,12 @@ projectRouter.get('/:id/stats', async (req: AuthRequest, res) => {
       byDiscipline: byDiscipline.map(d => ({ discipline: d.discipline, count: d._count.id })),
     });
   } catch (err: any) {
-    res.status(500).json({ error: err.message });
+    next(err);
   }
 });
 
 // GET /api/projects/:id/companies — list participating companies
-projectRouter.get('/:id/companies', async (req: AuthRequest, res) => {
+projectRouter.get('/:id/companies', async (req: AuthRequest, res, next) => {
   try {
     const companies = await prisma.projectCompany.findMany({
       where: { projectId: req.params.id as string },
@@ -254,12 +254,12 @@ projectRouter.get('/:id/companies', async (req: AuthRequest, res) => {
     });
     res.json(companies);
   } catch (err: any) {
-    res.status(500).json({ error: err.message });
+    next(err);
   }
 });
 
 // POST /api/projects/:id/companies — add participating company
-projectRouter.post('/:id/companies', requirePermission('project:edit') as any, async (req: AuthRequest, res) => {
+projectRouter.post('/:id/companies', requirePermission('project:edit') as any, async (req: AuthRequest, res, next) => {
   try {
     const { companyId, role } = req.body;
     if (!companyId) { res.status(400).json({ error: 'companyId is required' }); return; }
@@ -279,7 +279,7 @@ projectRouter.post('/:id/companies', requirePermission('project:edit') as any, a
 });
 
 // DELETE /api/projects/:id/companies/:companyId — remove participating company
-projectRouter.delete('/:id/companies/:companyId', requirePermission('project:edit') as any, async (req: AuthRequest, res) => {
+projectRouter.delete('/:id/companies/:companyId', requirePermission('project:edit') as any, async (req: AuthRequest, res, next) => {
   try {
     await prisma.projectCompany.deleteMany({
       where: { projectId: req.params.id as string, companyId: req.params.companyId as string },

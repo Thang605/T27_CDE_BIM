@@ -9,7 +9,7 @@ router.use(authMiddleware as any);
  * GET /api/dashboard/stats
  * Get project overview statistics
  */
-router.get('/stats', async (req, res) => {
+router.get('/stats', async (req, res, next) => {
   try {
     const { projectId } = req.query;
     const baseWhere = projectId ? { projectId: String(projectId) } : {};
@@ -108,7 +108,7 @@ router.get('/stats', async (req, res) => {
     });
   } catch (err: any) {
     console.error('Dashboard stats error:', err);
-    res.status(500).json({ error: err.message });
+    next(err);
   }
 });
 

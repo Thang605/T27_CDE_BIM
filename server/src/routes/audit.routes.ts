@@ -11,7 +11,7 @@ export const auditRouter = Router();
 auditRouter.use(authMiddleware as any);
 
 // GET /api/audit-logs — list audit logs with filters
-auditRouter.get('/', requirePermission('system:settings') as any, async (req: AuthRequest, res) => {
+auditRouter.get('/', requirePermission('system:settings') as any, async (req: AuthRequest, res, next) => {
   try {
     const { entity, action, userId, fromDate, toDate, page, limit } = req.query;
     const data = await auditService.getLogs({
@@ -25,6 +25,6 @@ auditRouter.get('/', requirePermission('system:settings') as any, async (req: Au
     });
     res.json(data);
   } catch (err: any) {
-    res.status(500).json({ error: err.message });
+    next(err);
   }
 });

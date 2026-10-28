@@ -7,7 +7,7 @@ export const companyRouter = Router();
 companyRouter.use(authMiddleware as any);
 
 // GET /api/companies
-companyRouter.get('/', async (req: AuthRequest, res) => {
+companyRouter.get('/', async (req: AuthRequest, res, next) => {
   try {
     const companies = await prisma.company.findMany({
       orderBy: { createdAt: 'desc' },
@@ -17,7 +17,7 @@ companyRouter.get('/', async (req: AuthRequest, res) => {
     });
     res.json(companies);
   } catch (err: any) {
-    res.status(500).json({ error: err.message });
+    next(err);
   }
 });
 
@@ -27,7 +27,7 @@ const createCompanySchema = z.object({
 });
 
 // POST /api/companies (Admin only)
-companyRouter.post('/', requirePermission('system:settings') as any, async (req: AuthRequest, res) => {
+companyRouter.post('/', requirePermission('system:settings') as any, async (req: AuthRequest, res, next) => {
   try {
     const parsed = createCompanySchema.safeParse(req.body);
     if (!parsed.success) {
@@ -49,7 +49,7 @@ companyRouter.post('/', requirePermission('system:settings') as any, async (req:
 });
 
 // DELETE /api/companies/:id
-companyRouter.delete('/:id', requirePermission('system:settings') as any, async (req: AuthRequest, res) => {
+companyRouter.delete('/:id', requirePermission('system:settings') as any, async (req: AuthRequest, res, next) => {
   try {
     const companyId = req.params.id as string;
 

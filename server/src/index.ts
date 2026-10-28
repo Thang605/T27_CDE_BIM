@@ -68,7 +68,7 @@ app.use(express.json({ limit: '1mb' })); // file uploads use multer (multipart)
 app.use(express.urlencoded({ extended: true, limit: '1mb' }));
 
 // Health check with database ping
-app.get('/api/health', async (_req, res) => {
+app.get('/api/health', async (_req, res, next) => {
   let dbStatus = 'disconnected';
   try {
     await prisma.$queryRaw`SELECT 1`;

@@ -25,7 +25,7 @@ const upload = multer({
  * POST /api/fragments/convert
  * Upload an IFC file and convert to .frag format
  */
-router.post('/convert', authMiddleware, upload.single('file'), async (req, res) => {
+router.post('/convert', authMiddleware, upload.single('file'), async (req, res, next) => {
   try {
     if (!req.file) {
       return res.status(400).json({ error: 'No file uploaded' });
@@ -52,7 +52,7 @@ router.post('/convert', authMiddleware, upload.single('file'), async (req, res) 
     });
   } catch (err: any) {
     console.error('[Fragment API] Error:', err.message);
-    res.status(500).json({ error: err.message });
+    next(err);
   }
 });
 
@@ -60,7 +60,7 @@ router.post('/convert', authMiddleware, upload.single('file'), async (req, res) 
  * GET /api/fragments
  * List all converted fragments
  */
-router.get('/', async (_req, res) => {
+router.get('/', async (_req, res, next) => {
   const fragments = await fragmentService.listFragments();
   res.json({ fragments, total: fragments.length });
 });
@@ -69,7 +69,7 @@ router.get('/', async (_req, res) => {
  * GET /api/fragments/with-documents
  * List fragments with their associated document info
  */
-router.get('/with-documents', async (req, res) => {
+router.get('/with-documents', async (req, res, next) => {
   try {
     const { projectId } = req.query;
     const where: any = { isFragReady: true };
@@ -104,7 +104,7 @@ router.get('/with-documents', async (req, res) => {
       total: documents.length,
     });
   } catch (err: any) {
-    res.status(500).json({ error: err.message });
+    next(err);
   }
 });
 
@@ -112,7 +112,7 @@ router.get('/with-documents', async (req, res) => {
  * GET /api/fragments/:name/metadata
  * Serve metadata (.json) for a fragment
  */
-router.get('/:name/metadata', async (req, res) => {
+router.get('/:name/metadata', async (req, res, next) => {
   const name = req.params.name as string;
   const jsonPath = path.resolve(process.cwd(), 'fragments', `${name}.json`);
   try {
@@ -128,7 +128,7 @@ router.get('/:name/metadata', async (req, res) => {
  * GET /api/fragments/:name
  * Serve a .glb or .ifc file for the viewer to load
  */
-router.get('/:name', async (req, res) => {
+router.get('/:name', async (req, res, next) => {
   const name = req.params.name as string;
   const glbPath = path.resolve(process.cwd(), 'fragments', `${name}.glb`);
   const ifcPath = path.resolve(process.cwd(), 'fragments', `${name}.ifc`);
@@ -164,7 +164,7 @@ router.get('/:name', async (req, res) => {
  * GET /api/fragments/:name/check
  * Check if a fragment exists
  */
-router.get('/:name/check', async (req, res) => {
+router.get('/:name/check', async (req, res, next) => {
   const exists = await fragmentService.hasFragment(req.params.name as string);
   res.json({ exists });
 });
