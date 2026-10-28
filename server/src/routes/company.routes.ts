@@ -9,7 +9,9 @@ companyRouter.use(authMiddleware as any);
 // GET /api/companies
 companyRouter.get('/', async (req: AuthRequest, res) => {
   try {
+    // Add upper bound limit to prevent unbounded queries, but return directly as an array.
     const companies = await prisma.company.findMany({
+      take: 100, // Safe upper bound limit
       orderBy: { createdAt: 'desc' },
       include: {
         _count: { select: { projects: true, users: true } },
