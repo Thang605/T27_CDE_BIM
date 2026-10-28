@@ -114,7 +114,13 @@ router.get('/with-documents', async (req, res) => {
  */
 router.get('/:name/metadata', async (req, res) => {
   const name = req.params.name as string;
-  const jsonPath = path.resolve(process.cwd(), 'fragments', `${name}.json`);
+  const fragmentsDir = path.resolve(process.cwd(), 'fragments');
+  const jsonPath = path.resolve(fragmentsDir, `${name}.json`);
+
+  if (!jsonPath.startsWith(fragmentsDir + path.sep)) {
+    return res.status(403).json({ error: 'Access denied' });
+  }
+
   try {
     await fs.access(jsonPath);
     const data = await fs.readFile(jsonPath, 'utf-8');
@@ -130,8 +136,13 @@ router.get('/:name/metadata', async (req, res) => {
  */
 router.get('/:name', async (req, res) => {
   const name = req.params.name as string;
-  const glbPath = path.resolve(process.cwd(), 'fragments', `${name}.glb`);
-  const ifcPath = path.resolve(process.cwd(), 'fragments', `${name}.ifc`);
+  const fragmentsDir = path.resolve(process.cwd(), 'fragments');
+  const glbPath = path.resolve(fragmentsDir, `${name}.glb`);
+  const ifcPath = path.resolve(fragmentsDir, `${name}.ifc`);
+
+  if (!glbPath.startsWith(fragmentsDir + path.sep) || !ifcPath.startsWith(fragmentsDir + path.sep)) {
+    return res.status(403).json({ error: 'Access denied' });
+  }
   
   try {
     let targetPath = '';
@@ -169,4 +180,4 @@ router.get('/:name/check', async (req, res) => {
   res.json({ exists });
 });
 
-export const fragmentRouter = router;
+export const fragmentRouter: Router = router;
