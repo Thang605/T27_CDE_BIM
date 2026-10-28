@@ -33,7 +33,7 @@ const createIssueSchema = z.object({
 });
 
 // GET /api/issues - List issues with filters
-issueRouter.get('/', async (req: AuthRequest, res) => {
+issueRouter.get('/', async (req: AuthRequest, res, next) => {
   try {
     const { projectId, status, assigneeId, priority, page = '1', limit = '20' } = req.query;
     const skip = (Number(page) - 1) * Number(limit);
@@ -61,13 +61,13 @@ issueRouter.get('/', async (req: AuthRequest, res) => {
 
     res.json({ issues, total, page: Number(page), totalPages: Math.ceil(total / Number(limit)) });
   } catch (err: any) {
-    res.status(500).json({ error: err.message });
+    next(err);
   }
 });
 
 // POST /api/issues - Create issue (with camera position from 3D viewer)
 // Requires 'issue:create' permission (ENGINEER, BIM_MANAGER, ADMIN)
-issueRouter.post('/', requirePermission('issue:create') as any, async (req: AuthRequest, res) => {
+issueRouter.post('/', requirePermission('issue:create') as any, async (req: AuthRequest, res, next) => {
   try {
     const parsed = createIssueSchema.safeParse(req.body);
     if (!parsed.success) {
@@ -140,7 +140,7 @@ const updateIssueSchema = z.object({
   dueDate: z.string().optional().nullable(),
 });
 
-issueRouter.patch('/:id', async (req: AuthRequest, res) => {
+issueRouter.patch('/:id', async (req: AuthRequest, res, next) => {
   try {
     if (!req.user) {
       res.status(401).json({ error: 'Authentication required' });
@@ -212,7 +212,7 @@ issueRouter.patch('/:id', async (req: AuthRequest, res) => {
 });
 
 // GET /api/issues/export-bcf?projectId= - Download BCF 2.1 ZIP with viewpoints + snapshots
-issueRouter.get('/export-bcf', async (req: AuthRequest, res) => {
+issueRouter.get('/export-bcf', async (req: AuthRequest, res, next) => {
   try {
     const projectId = String(req.query.projectId || '');
     if (!projectId) { res.status(400).json({ error: 'projectId is required' }); return; }
@@ -232,12 +232,12 @@ issueRouter.get('/export-bcf', async (req: AuthRequest, res) => {
     res.setHeader('Content-Disposition', `attachment; filename="CDE-Issues-${new Date().toISOString().slice(0, 10)}.bcf"`);
     res.send(buffer);
   } catch (err: any) {
-    res.status(500).json({ error: err.message });
+    next(err);
   }
 });
 
 // GET /api/issues/:id - Get single issue detail
-issueRouter.get('/:id', async (req: AuthRequest, res) => {
+issueRouter.get('/:id', async (req: AuthRequest, res, next) => {
   try {
     const issue = await prisma.issue.findUnique({
       where: { id: req.params.id as string },
@@ -254,12 +254,12 @@ issueRouter.get('/:id', async (req: AuthRequest, res) => {
     if (!issue) { res.status(404).json({ error: 'Issue not found' }); return; }
     res.json(issue);
   } catch (err: any) {
-    res.status(500).json({ error: err.message });
+    next(err);
   }
 });
 
 // POST /api/issues/:id/comments - Add comment
-issueRouter.post('/:id/comments', async (req: AuthRequest, res) => {
+issueRouter.post('/:id/comments', async (req: AuthRequest, res, next) => {
   try {
     const issueId = req.params.id as string;
     const comment = await prisma.comment.create({
@@ -287,7 +287,7 @@ issueRouter.post('/:id/comments', async (req: AuthRequest, res) => {
 });
 
 // GET /api/issues/:id/comments - Get issue comments
-issueRouter.get('/:id/comments', async (req: AuthRequest, res) => {
+issueRouter.get('/:id/comments', async (req: AuthRequest, res, next) => {
   try {
     const comments = await prisma.comment.findMany({
       where: { issueId: req.params.id as string },
@@ -296,12 +296,12 @@ issueRouter.get('/:id/comments', async (req: AuthRequest, res) => {
     });
     res.json(comments);
   } catch (err: any) {
-    res.status(500).json({ error: err.message });
+    next(err);
   }
 });
 
 // POST /api/issues/import-bcf - Import BCF file (batch create issues)
-issueRouter.post('/import-bcf', requirePermission('issue:create') as any, upload.single('bcfFile'), async (req: AuthRequest, res) => {
+issueRouter.post('/import-bcf', requirePermission('issue:create') as any, upload.single('bcfFile'), async (req: AuthRequest, res, next) => {
   try {
     if (!req.file) { res.status(400).json({ error: 'No BCF file provided' }); return; }
 

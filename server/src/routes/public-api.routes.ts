@@ -38,7 +38,7 @@ async function apiKeyAuth(req: ApiKeyRequest, res: Response, next: NextFunction)
     req.apiUser = { userId: key.userId, keyId: key.id, keyName: key.name };
     next();
   } catch (err: any) {
-    res.status(500).json({ error: 'API key validation failed' });
+    next(err);
   }
 }
 
@@ -78,7 +78,7 @@ publicApiRouter.use(apiKeyAuth as any);
 publicApiRouter.use(rateLimit(100, 60000) as any);
 
 // GET /api/v1/documents — list documents
-publicApiRouter.get('/documents', async (req: ApiKeyRequest, res) => {
+publicApiRouter.get('/documents', async (req: ApiKeyRequest, res, next) => {
   try {
     const { projectId, discipline, status, page = '1', limit = '20' } = req.query;
     const skip = (Number(page) - 1) * Number(limit);
@@ -107,12 +107,12 @@ publicApiRouter.get('/documents', async (req: ApiKeyRequest, res) => {
 
     res.json({ documents, total, page: Number(page), totalPages: Math.ceil(total / Number(limit)) });
   } catch (err: any) {
-    res.status(500).json({ error: err.message });
+    next(err);
   }
 });
 
 // GET /api/v1/issues — list issues
-publicApiRouter.get('/issues', async (req: ApiKeyRequest, res) => {
+publicApiRouter.get('/issues', async (req: ApiKeyRequest, res, next) => {
   try {
     const { projectId, status, priority, page = '1', limit = '20' } = req.query;
     const skip = (Number(page) - 1) * Number(limit);
@@ -141,12 +141,12 @@ publicApiRouter.get('/issues', async (req: ApiKeyRequest, res) => {
 
     res.json({ issues, total, page: Number(page), totalPages: Math.ceil(total / Number(limit)) });
   } catch (err: any) {
-    res.status(500).json({ error: err.message });
+    next(err);
   }
 });
 
 // POST /api/v1/issues — create issue via API
-publicApiRouter.post('/issues', async (req: ApiKeyRequest, res) => {
+publicApiRouter.post('/issues', async (req: ApiKeyRequest, res, next) => {
   try {
     const { projectId, title, description, priority, assigneeEmail } = req.body;
     if (!projectId || !title) {
@@ -182,7 +182,7 @@ publicApiRouter.post('/issues', async (req: ApiKeyRequest, res) => {
 });
 
 // GET /api/v1/projects — list projects
-publicApiRouter.get('/projects', async (_req: ApiKeyRequest, res) => {
+publicApiRouter.get('/projects', async (_req: ApiKeyRequest, res, next) => {
   try {
     const projects = await prisma.project.findMany({
       select: {
@@ -192,13 +192,13 @@ publicApiRouter.get('/projects', async (_req: ApiKeyRequest, res) => {
     });
     res.json(projects);
   } catch (err: any) {
-    res.status(500).json({ error: err.message });
+    next(err);
   }
 });
 
 // POST /api/v1/api-keys — generate new API key (internal use, requires JWT auth)
 // This is separate and should be called from the regular auth'd frontend
-publicApiRouter.post('/generate-key', async (req: ApiKeyRequest, res) => {
+publicApiRouter.post('/generate-key', async (req: ApiKeyRequest, res, next) => {
   try {
     const { name } = req.body;
     const key = `cde_${crypto.randomBytes(32).toString('hex')}`;

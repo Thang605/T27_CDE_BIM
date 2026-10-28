@@ -8,7 +8,7 @@ export const userRouter = Router();
 userRouter.use(authMiddleware as any);
 
 // GET /api/users — List all users (BIM_MANAGER+ can view, filter by companyId)
-userRouter.get('/', requirePermission('user:read') as any, async (req: AuthRequest, res) => {
+userRouter.get('/', requirePermission('user:read') as any, async (req: AuthRequest, res, next) => {
   try {
     const { companyId, role, isActive } = req.query;
     const where: Record<string, unknown> = {};
@@ -28,7 +28,7 @@ userRouter.get('/', requirePermission('user:read') as any, async (req: AuthReque
     });
     res.json(users);
   } catch (err: any) {
-    res.status(500).json({ error: err.message });
+    next(err);
   }
 });
 
@@ -41,7 +41,7 @@ const createUserSchema = z.object({
 });
 
 // POST /api/users — Admin creates a user account
-userRouter.post('/', requirePermission('user:manage') as any, async (req: AuthRequest, res) => {
+userRouter.post('/', requirePermission('user:manage') as any, async (req: AuthRequest, res, next) => {
   try {
     const parsed = createUserSchema.safeParse(req.body);
     if (!parsed.success) {
@@ -91,7 +91,7 @@ userRouter.post('/', requirePermission('user:manage') as any, async (req: AuthRe
 });
 
 // PATCH /api/users/:id — Admin updates user (role, company, active status)
-userRouter.patch('/:id', requirePermission('user:manage') as any, async (req: AuthRequest, res) => {
+userRouter.patch('/:id', requirePermission('user:manage') as any, async (req: AuthRequest, res, next) => {
   try {
     const { name, role, companyId, isActive } = req.body;
 
@@ -125,7 +125,7 @@ userRouter.patch('/:id', requirePermission('user:manage') as any, async (req: Au
 });
 
 // DELETE /api/users/:id — Deactivate user (soft delete)
-userRouter.delete('/:id', requirePermission('user:manage') as any, async (req: AuthRequest, res) => {
+userRouter.delete('/:id', requirePermission('user:manage') as any, async (req: AuthRequest, res, next) => {
   try {
     // Prevent self-delete
     if (req.params.id === req.user!.userId) {

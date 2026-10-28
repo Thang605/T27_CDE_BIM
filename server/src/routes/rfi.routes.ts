@@ -23,7 +23,7 @@ const createRfiSchema = z.object({
 });
 
 // GET /projects/:projectId/rfis - List RFIs
-rfiRouter.get('/', async (req: AuthRequest, res) => {
+rfiRouter.get('/', async (req: AuthRequest, res, next) => {
   try {
     const projectId = req.params.projectId as string;
     const { status, assigneeId, priority } = req.query;
@@ -46,12 +46,12 @@ rfiRouter.get('/', async (req: AuthRequest, res) => {
 
     res.json(rfis);
   } catch (err: any) {
-    res.status(500).json({ error: err.message });
+    next(err);
   }
 });
 
 // POST /projects/:projectId/rfis - Create RFI
-rfiRouter.post('/', requirePermission('issue:create') as any, async (req: AuthRequest, res) => {
+rfiRouter.post('/', requirePermission('issue:create') as any, async (req: AuthRequest, res, next) => {
   try {
     const projectId = req.params.projectId as string;
 
@@ -124,7 +124,7 @@ rfiRouter.post('/', requirePermission('issue:create') as any, async (req: AuthRe
 });
 
 // GET /projects/:projectId/rfis/:rfiId - Get RFI detail
-rfiRouter.get('/:rfiId', async (req: AuthRequest, res) => {
+rfiRouter.get('/:rfiId', async (req: AuthRequest, res, next) => {
   try {
     const rfi = await prisma.rfi.findUnique({
       where: { id: req.params.rfiId as string },
@@ -146,12 +146,12 @@ rfiRouter.get('/:rfiId', async (req: AuthRequest, res) => {
 
     res.json(rfi);
   } catch (err: any) {
-    res.status(500).json({ error: err.message });
+    next(err);
   }
 });
 
 // PATCH /projects/:projectId/rfis/:rfiId - Update RFI
-rfiRouter.patch('/:rfiId', async (req: AuthRequest, res) => {
+rfiRouter.patch('/:rfiId', async (req: AuthRequest, res, next) => {
   try {
     const projectId = req.params.projectId as string;
 
@@ -199,7 +199,7 @@ rfiRouter.patch('/:rfiId', async (req: AuthRequest, res) => {
 });
 
 // POST /projects/:projectId/rfis/:rfiId/comments - Add comment
-rfiRouter.post('/:rfiId/comments', async (req: AuthRequest, res) => {
+rfiRouter.post('/:rfiId/comments', async (req: AuthRequest, res, next) => {
   try {
     const rfiId = req.params.rfiId as string;
     const { content, isOfficialAnswer } = req.body;

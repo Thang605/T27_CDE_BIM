@@ -40,7 +40,7 @@ export const documentRouter = Router();
 documentRouter.use(authMiddleware as any);
 
 // GET /api/documents - List documents with filters
-documentRouter.get('/', async (req: AuthRequest, res) => {
+documentRouter.get('/', async (req: AuthRequest, res, next) => {
   try {
     const { projectId, discipline, status, page = '1', limit = '20' } = req.query;
     const skip = (Number(page) - 1) * Number(limit);
@@ -66,12 +66,12 @@ documentRouter.get('/', async (req: AuthRequest, res) => {
 
     res.json({ documents, total, page: Number(page), totalPages: Math.ceil(total / Number(limit)) });
   } catch (err: any) {
-    res.status(500).json({ error: err.message });
+    next(err);
   }
 });
 
 // POST /api/documents/generate-name - Generate ISO 19650 name
-documentRouter.post('/generate-name', async (req: AuthRequest, res) => {
+documentRouter.post('/generate-name', async (req: AuthRequest, res, next) => {
   try {
     const { projectCode, zoneCode, discipline, level, docType, roleCode } = req.body;
 
@@ -108,7 +108,7 @@ const createDocumentSchema = z.object({
   driveFileId: z.string().max(200).optional().nullable(),
 });
 
-documentRouter.post('/', requirePermission('document:upload') as any, async (req: AuthRequest, res) => {
+documentRouter.post('/', requirePermission('document:upload') as any, async (req: AuthRequest, res, next) => {
   try {
     const parsed = createDocumentSchema.safeParse(req.body);
     if (!parsed.success) {
@@ -180,7 +180,7 @@ documentRouter.post('/', requirePermission('document:upload') as any, async (req
 });
 
 // POST /api/documents/upload - Upload with actual file
-documentRouter.post('/upload', requirePermission('document:upload') as any, upload.single('file'), async (req: AuthRequest, res) => {
+documentRouter.post('/upload', requirePermission('document:upload') as any, upload.single('file'), async (req: AuthRequest, res, next) => {
   try {
     const { projectId, nameCode, discipline, level, docType } = req.body;
     const file = req.file;
@@ -291,7 +291,7 @@ documentRouter.post('/upload', requirePermission('document:upload') as any, uplo
 });
 
 // GET /api/documents/:id/download - Download file
-documentRouter.get('/:id/download', async (req: AuthRequest, res) => {
+documentRouter.get('/:id/download', async (req: AuthRequest, res, next) => {
   try {
     const doc = await prisma.document.findUnique({ where: { id: req.params.id as string } });
     if (!doc) { res.status(404).json({ error: 'Not found' }); return; }
@@ -318,7 +318,7 @@ documentRouter.get('/:id/download', async (req: AuthRequest, res) => {
     const { createReadStream } = await import('fs');
     createReadStream(resolvedPath).pipe(res);
   } catch (err: any) {
-    res.status(500).json({ error: err.message });
+    next(err);
   }
 });
 
@@ -330,7 +330,7 @@ const statusUpdateSchema = z.object({
   suitabilityCode: z.string().max(4).optional(),
 });
 
-documentRouter.patch('/:id/status', async (req: AuthRequest, res) => {
+documentRouter.patch('/:id/status', async (req: AuthRequest, res, next) => {
   try {
     const id = req.params.id as string;
     const parsed = statusUpdateSchema.safeParse(req.body);
@@ -401,7 +401,7 @@ documentRouter.patch('/:id/status', async (req: AuthRequest, res) => {
 });
 
 // PATCH /api/documents/:id/suitability - Change suitability code within current state
-documentRouter.patch('/:id/suitability', async (req: AuthRequest, res) => {
+documentRouter.patch('/:id/suitability', async (req: AuthRequest, res, next) => {
   try {
     const id = req.params.id as string;
     const code = String(req.body?.suitabilityCode || '');
@@ -430,7 +430,7 @@ documentRouter.patch('/:id/suitability', async (req: AuthRequest, res) => {
 });
 
 // PATCH /api/documents/:id/rename - Normalize name to ISO 19650 (exit holding area)
-documentRouter.patch('/:id/rename', requirePermission('document:edit') as any, async (req: AuthRequest, res) => {
+documentRouter.patch('/:id/rename', requirePermission('document:edit') as any, async (req: AuthRequest, res, next) => {
   try {
     const id = req.params.id as string;
     const nameCode = String(req.body?.nameCode || '').trim().toUpperCase();
@@ -483,7 +483,7 @@ documentRouter.patch('/:id/rename', requirePermission('document:edit') as any, a
 });
 
 // GET /api/documents/:id/versions - Get version history
-documentRouter.get('/:id/versions', async (req: AuthRequest, res) => {
+documentRouter.get('/:id/versions', async (req: AuthRequest, res, next) => {
   try {
     const versions = await prisma.documentVersion.findMany({
       where: { documentId: req.params.id as string },
@@ -491,12 +491,12 @@ documentRouter.get('/:id/versions', async (req: AuthRequest, res) => {
     });
     res.json(versions);
   } catch (err: any) {
-    res.status(500).json({ error: err.message });
+    next(err);
   }
 });
 
 // POST /api/documents/:id/revise - Upload new revision
-documentRouter.post('/:id/revise', requirePermission('document:edit') as any, async (req: AuthRequest, res) => {
+documentRouter.post('/:id/revise', requirePermission('document:edit') as any, async (req: AuthRequest, res, next) => {
   try {
     const id = req.params.id as string;
     const { driveFileId, fileSize, comment } = req.body;
@@ -537,7 +537,7 @@ documentRouter.post('/:id/revise', requirePermission('document:edit') as any, as
 });
 
 // GET /api/documents/:id - Get single document detail
-documentRouter.get('/:id', async (req: AuthRequest, res) => {
+documentRouter.get('/:id', async (req: AuthRequest, res, next) => {
   try {
     const doc = await prisma.document.findUnique({
       where: { id: req.params.id as string },
@@ -550,12 +550,12 @@ documentRouter.get('/:id', async (req: AuthRequest, res) => {
     if (!doc) { res.status(404).json({ error: 'Document not found' }); return; }
     res.json(doc);
   } catch (err: any) {
-    res.status(500).json({ error: err.message });
+    next(err);
   }
 });
 
 // GET /api/documents/:id/fragment-status - Check fragment conversion status
-documentRouter.get('/:id/fragment-status', async (req: AuthRequest, res) => {
+documentRouter.get('/:id/fragment-status', async (req: AuthRequest, res, next) => {
   try {
     const doc = await prisma.document.findUnique({
       where: { id: req.params.id as string },
@@ -571,12 +571,12 @@ documentRouter.get('/:id/fragment-status', async (req: AuthRequest, res) => {
       nameCode: doc.nameCode,
     });
   } catch (err: any) {
-    res.status(500).json({ error: err.message });
+    next(err);
   }
 });
 
 // POST /api/documents/:id/convert - Manually trigger fragment conversion
-documentRouter.post('/:id/convert', async (req: AuthRequest, res) => {
+documentRouter.post('/:id/convert', async (req: AuthRequest, res, next) => {
   try {
     const doc = await prisma.document.findUnique({ where: { id: req.params.id as string } });
     if (!doc) { res.status(404).json({ error: 'Document not found' }); return; }
@@ -609,12 +609,12 @@ documentRouter.post('/:id/convert', async (req: AuthRequest, res) => {
     });
   } catch (err: any) {
     console.error('[Convert] Error:', err.message);
-    res.status(500).json({ error: err.message });
+    next(err);
   }
 });
 
 // DELETE /api/documents/:id - Delete document (BIM_MANAGER/ADMIN only)
-documentRouter.delete('/:id', requirePermission('document:delete') as any, async (req: AuthRequest, res) => {
+documentRouter.delete('/:id', requirePermission('document:delete') as any, async (req: AuthRequest, res, next) => {
   try {
     const doc = await prisma.document.findUnique({ where: { id: req.params.id as string } });
     if (!doc) { res.status(404).json({ error: 'Document not found' }); return; }
@@ -634,6 +634,6 @@ documentRouter.delete('/:id', requirePermission('document:delete') as any, async
     auditService.logDocumentDelete(req.user!.userId, req.params.id as string, doc.nameCode);
     res.json({ deleted: true });
   } catch (err: any) {
-    res.status(500).json({ error: err.message });
+    next(err);
   }
 });

@@ -20,7 +20,7 @@ const registerLimiter = createRateLimit({
 const refreshLimiter = createRateLimit({ windowMs: 15 * 60_000, max: 30 });
 
 // POST /api/auth/register
-authRouter.post('/register', registerLimiter, async (req, res) => {
+authRouter.post('/register', registerLimiter, async (req, res, next) => {
   try {
     const { email, password, name } = req.body;
     // Note: role is intentionally NOT accepted from public registration
@@ -38,7 +38,7 @@ authRouter.post('/register', registerLimiter, async (req, res) => {
 });
 
 // POST /api/auth/login
-authRouter.post('/login', loginLimiter, async (req, res) => {
+authRouter.post('/login', loginLimiter, async (req, res, next) => {
   try {
     const { email, password } = req.body;
     if (!email || !password) {
@@ -53,7 +53,7 @@ authRouter.post('/login', loginLimiter, async (req, res) => {
 });
 
 // POST /api/auth/refresh
-authRouter.post('/refresh', refreshLimiter, async (req, res) => {
+authRouter.post('/refresh', refreshLimiter, async (req, res, next) => {
   try {
     const { refreshToken } = req.body;
     if (!refreshToken) {
