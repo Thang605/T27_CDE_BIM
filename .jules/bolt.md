@@ -1,0 +1,3 @@
+## 2024-10-24 - Missing React Memoization Patterns
+**Learning:** Found that this codebase completely lacks React memoization (`React.memo`, `useMemo`, `useCallback`) out of the box, even in performance-critical areas like `DashboardPage` which process arrays on render. This creates a significant surface area for rendering bottlenecks as the application scales.
+**Action:** When working in React components in this codebase, actively look for opportunities to add `useMemo` for derived states to prevent unnecessary re-evaluations during renders, especially for calculations involving arrays or complex objects.

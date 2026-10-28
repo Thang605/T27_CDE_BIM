@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import { FileText, Box, AlertTriangle, Users, Building, TrendingUp, Clock, Database, RefreshCw, ArrowUpRight } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 
@@ -99,16 +99,22 @@ export default function DashboardPage() {
     return `${Math.floor(hours / 24)} ngày trước`
   }
 
-  const totalDocs = disciplineProgress.reduce((a, b) => a + b.count, 0) || 1
-  const totalByStatus = statusBreakdown.reduce((a, b) => a + b.count, 0) || 1
+  // Memoize derived state computations to prevent unnecessary calculations on every re-render
+  const totalDocs = useMemo(() => {
+    return disciplineProgress.reduce((a, b) => a + b.count, 0) || 1
+  }, [disciplineProgress])
 
-  const STAT_CARDS = [
+  const totalByStatus = useMemo(() => {
+    return statusBreakdown.reduce((a, b) => a + b.count, 0) || 1
+  }, [statusBreakdown])
+
+  const STAT_CARDS = useMemo(() => [
     { label: 'Tổng tài liệu', value: stats.totalDocuments.toLocaleString(), icon: FileText, color: 'blue', path: '/documents' },
     { label: 'Mô hình 3D', value: String(stats.totalModels), icon: Box, color: 'green', path: '/viewer' },
     { label: 'Issues mở', value: String(stats.openIssues), icon: AlertTriangle, color: 'amber', path: '/issues' },
     { label: 'Thành viên', value: String(stats.totalMembers), icon: Users, color: 'red', path: '/settings', state: { tab: 'project_members' } },
     { label: 'Đối tác', value: String(stats.totalCompanies), icon: Building, color: 'purple', path: '/settings', state: { tab: 'companies' } },
-  ]
+  ], [stats])
 
   return (
     <>
