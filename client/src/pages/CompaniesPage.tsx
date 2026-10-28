@@ -125,7 +125,7 @@ export default function CompaniesPage() {
           <div className="card animate-fadeIn" style={{ width: 400, padding: 0 }} onClick={e => e.stopPropagation()}>
             <div style={{ padding: '16px 20px', borderBottom: '1px solid var(--border-primary)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <h3 style={{ margin: 0, fontSize: 16 }}>🏢 Thêm Đơn vị mới</h3>
-              <button className="btn btn-ghost btn-sm" onClick={() => setShowCreate(false)}><X size={16} /></button>
+              <button className="btn btn-ghost btn-sm" onClick={() => setShowCreate(false)} title="Đóng" aria-label="Đóng"><X size={16} /></button>
             </div>
             <form onSubmit={handleCreate} style={{ padding: 20 }}>
               <div style={{ marginBottom: 16 }}>
