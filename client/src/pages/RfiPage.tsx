@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useMemo } from 'react'
 import { FileQuestion, Plus, X, Send, RefreshCw, ChevronDown, MessageSquare, Clock, CheckCircle2, Calendar } from 'lucide-react'
 import { rfiApi, projectsApi } from '../services/api'
 
@@ -127,12 +127,12 @@ export default function RfiPage() {
     } catch { setSelectedRfi(rfi) }
   }
 
-  const stats = {
+  const stats = useMemo(() => ({
     total: rfis.length,
     open: rfis.filter(r => r.status === 'OPEN').length,
     answered: rfis.filter(r => r.status === 'ANSWERED').length,
     closed: rfis.filter(r => r.status === 'CLOSED').length,
-  }
+  }), [rfis])
 
   return (
     <>

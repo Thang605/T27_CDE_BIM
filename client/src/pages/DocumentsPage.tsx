@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useMemo } from 'react'
 import { Upload, Search, Filter, Download, CheckCircle, XCircle, Eye, RefreshCw, Database, HardDrive, Box, X, Clock, FileText, GitBranch, Zap, FolderOpen, Archive, Send } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import UploadDialog from '../components/UploadDialog'
@@ -168,9 +168,9 @@ export default function DocumentsPage() {
     }
   }
 
-  const isHolding = (d: any) => d.namingCompliant === false
+  const isHolding = useCallback((d: any) => d.namingCompliant === false, [])
 
-  const filtered = docs.filter(d => {
+  const filtered = useMemo(() => docs.filter(d => {
     let matchTab = false
     if (activeTab === 'Holding') {
       matchTab = isHolding(d)
@@ -189,7 +189,15 @@ export default function DocumentsPage() {
     const matchSearch = !search || d.nameCode.toLowerCase().includes(search.toLowerCase()) || d.fileName.toLowerCase().includes(search.toLowerCase())
     const matchDisc = !filterDiscipline || d.discipline === filterDiscipline
     return matchTab && matchSearch && matchDisc
-  })
+  }), [docs, activeTab, search, filterDiscipline, isHolding])
+
+  const tabs = useMemo(() => [
+    { id: 'WIP', label: 'WIP (Đang làm)', count: docs.filter(d => !isHolding(d) && ['WIP', 'PENDING', 'REJECTED'].includes(d.status)).length, color: '#f59e0b', icon: '🔨' },
+    { id: 'Shared', label: 'Shared (Đã duyệt)', count: docs.filter(d => !isHolding(d) && d.status === 'APPROVED').length, color: '#10b981', icon: '✅' },
+    { id: 'Published', label: 'Published (Xuất bản)', count: docs.filter(d => !isHolding(d) && d.status === 'PUBLISHED').length, color: '#3b82f6', icon: '📤' },
+    { id: 'Archived', label: 'Archived (Lưu trữ)', count: docs.filter(d => !isHolding(d) && d.status === 'ARCHIVED').length, color: '#a855f7', icon: '📁' },
+    { id: 'Holding', label: 'Holding (Chờ chuẩn hóa)', count: docs.filter(isHolding).length, color: '#ef4444', icon: '⏳' },
+  ].filter(tab => tab.id !== 'Holding' || tab.count > 0), [docs, isHolding])
 
   return (
     <>
@@ -218,13 +226,7 @@ export default function DocumentsPage() {
       <div className="page-content animate-fadeIn">
         {/* Folder-like Tabs */}
         <div style={{ display: 'flex', gap: 4, borderBottom: '1px solid var(--border-primary)', marginBottom: 20 }}>
-          {[
-            { id: 'WIP', label: 'WIP (Đang làm)', count: docs.filter(d => !isHolding(d) && ['WIP', 'PENDING', 'REJECTED'].includes(d.status)).length, color: '#f59e0b', icon: '🔨' },
-            { id: 'Shared', label: 'Shared (Đã duyệt)', count: docs.filter(d => !isHolding(d) && d.status === 'APPROVED').length, color: '#10b981', icon: '✅' },
-            { id: 'Published', label: 'Published (Xuất bản)', count: docs.filter(d => !isHolding(d) && d.status === 'PUBLISHED').length, color: '#3b82f6', icon: '📤' },
-            { id: 'Archived', label: 'Archived (Lưu trữ)', count: docs.filter(d => !isHolding(d) && d.status === 'ARCHIVED').length, color: '#a855f7', icon: '📁' },
-            { id: 'Holding', label: 'Holding (Chờ chuẩn hóa)', count: docs.filter(isHolding).length, color: '#ef4444', icon: '⏳' },
-          ].filter(tab => tab.id !== 'Holding' || tab.count > 0).map(tab => {
+          {tabs.map(tab => {
             const isActive = activeTab === tab.id
             return (
               <button

@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useMemo } from 'react'
 import { AlertTriangle, Plus, Download, MessageSquare, X, Send, RefreshCw, ChevronDown, Upload, Eye } from 'lucide-react'
 import { issuesApi, projectsApi } from '../services/api'
 import { useNavigate } from 'react-router-dom'
@@ -145,12 +145,12 @@ export default function IssuesPage() {
   }
 
   const filtered = issues
-  const stats = {
+  const stats = useMemo(() => ({
     total: issues.length,
     open: issues.filter(i => i.status === 'OPEN').length,
     progress: issues.filter(i => i.status === 'IN_PROGRESS').length,
     resolved: issues.filter(i => ['RESOLVED', 'CLOSED'].includes(i.status)).length,
-  }
+  }), [issues])
 
   return (
     <>
