@@ -273,7 +273,12 @@ export const fragmentService = {
 
   async hasFragment(name: string): Promise<boolean> {
     for (const ext of ['.glb', '.ifc']) {
-      try { await fs.access(path.join(FRAGMENTS_DIR, `${name}${ext}`)); return true; } catch {}
+      try {
+        const filePath = path.resolve(FRAGMENTS_DIR, `${name}${ext}`);
+        if (!filePath.startsWith(FRAGMENTS_DIR + path.sep)) return false;
+        await fs.access(filePath);
+        return true;
+      } catch {}
     }
     return false;
   },
