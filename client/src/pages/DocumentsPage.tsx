@@ -410,7 +410,7 @@ export default function DocumentsPage() {
                 <div style={{ fontSize: 11, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 4 }}>Chi tiết tài liệu</div>
                 <div style={{ fontSize: 16, fontWeight: 700, fontFamily: 'monospace', color: 'var(--text-accent)' }}>{selectedDoc.nameCode}</div>
               </div>
-              <button className="btn btn-ghost btn-sm" onClick={() => setSelectedDoc(null)}><X size={16} /></button>
+              <button className="btn btn-ghost btn-sm" onClick={() => setSelectedDoc(null)} title="Đóng" aria-label="Đóng"><X size={16} /></button>
             </div>
 
             <div style={{ padding: 24 }}>

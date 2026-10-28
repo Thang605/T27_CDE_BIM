@@ -57,7 +57,7 @@ export default function AiAssistantPanel({ open, onClose, onHighlight }: Props) 
           <div style={{ width: 28, height: 28, borderRadius: 8, background: 'linear-gradient(135deg, #8b5cf6, #3b82f6)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Sparkles size={14} color="white" /></div>
           <div><div style={{ fontSize: 14, fontWeight: 700 }}>AI BIM Assistant</div><div style={{ fontSize: 10, color: 'var(--text-muted)' }}>Powered by IFC Analysis</div></div>
         </div>
-        <button className="btn btn-ghost btn-sm" onClick={onClose}><X size={14} /></button>
+        <button className="btn btn-ghost btn-sm" onClick={onClose} title="Đóng" aria-label="Đóng"><X size={14} /></button>
       </div>
       {/* Messages */}
       <div ref={scrollRef} style={{ flex: 1, overflow: 'auto', padding: '12px 16px', display: 'flex', flexDirection: 'column', gap: 12 }}>

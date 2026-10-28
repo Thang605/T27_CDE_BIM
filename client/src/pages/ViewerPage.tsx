@@ -632,7 +632,7 @@ export default function ViewerPage() {
                   <Zap size={10} /> Tất cả
                 </button>
               )}
-              <button className="btn btn-ghost btn-sm" style={{ padding: 4, height: 24, width: 24 }} onClick={fetchModels} title="Refresh">
+              <button className="btn btn-ghost btn-sm" style={{ padding: 4, height: 24, width: 24 }} onClick={fetchModels} title="Làm mới" aria-label="Làm mới">
                 <RefreshCw size={12} />
               </button>
             </div>
