@@ -80,6 +80,14 @@ export default function ElementExplorer({ components, world, open, onClose, onSe
   const [selectedId, setSelectedId] = useState<{ modelId: string; localId: number } | null>(null)
   const [elementNames] = useState<Map<string, string>>(new Map())
 
+  // ⚡ Bolt: Convert array to Map for O(1) lookups.
+  // Prevents O(N^2) behavior when rendering large lists of elements.
+  const ifcPropsMap = useMemo(() => {
+    const map = new Map<number, any>()
+    ifcProps.forEach(el => map.set(el.expressID, el))
+    return map
+  }, [ifcProps])
+
   // Load element tree from FragmentsManager
   const loadElements = useCallback(async () => {
     if (!components) return
@@ -330,7 +338,7 @@ export default function ElementExplorer({ components, world, open, onClose, onSe
       setSelectedId({ modelId, localId })
 
       if (onSelectElement) {
-        const element = ifcProps.find(el => el.expressID === localId)
+        const element = ifcPropsMap.get(localId)
         if (element) {
           onSelectElement(element)
         }
@@ -554,7 +562,7 @@ export default function ElementExplorer({ components, world, open, onClose, onSe
                           <Crosshair size={10} style={{ color: 'var(--text-muted)', flexShrink: 0 }} />
                           <span style={{ flex: 1, color: isSelected ? 'var(--color-primary)' : 'var(--text-secondary)', opacity: hiddenElements.has(localId) ? 0.5 : 1 }}>
                             {(() => {
-                              const element = ifcProps.find(el => el.expressID === localId)
+                              const element = ifcPropsMap.get(localId)
                               if (element) {
                                 const descProp = element.psets.find((p: any) => p.name === 'THAM SỐ ĐỊNH DANH')?.properties.find((pr: any) => pr.name === '105-Mô tả cấu kiện')?.value;
                                 const detailProp = element.psets.find((p: any) => p.name === 'IFC-ĐƯỜNG GIAO THÔNG2')?.properties.find((pr: any) => pr.name === 'Cấu kiện')?.value;
