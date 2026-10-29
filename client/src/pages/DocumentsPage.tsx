@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useMemo } from 'react'
 import { Upload, Search, Filter, Download, CheckCircle, XCircle, Eye, RefreshCw, Database, HardDrive, Box, X, Clock, FileText, GitBranch, Zap, FolderOpen, Archive, Send } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import UploadDialog from '../components/UploadDialog'
@@ -170,26 +170,28 @@ export default function DocumentsPage() {
 
   const isHolding = (d: any) => d.namingCompliant === false
 
-  const filtered = docs.filter(d => {
-    let matchTab = false
-    if (activeTab === 'Holding') {
-      matchTab = isHolding(d)
-    } else if (isHolding(d)) {
-      matchTab = false // non-compliant files live only in the holding tab
-    } else if (activeTab === 'WIP') {
-      matchTab = ['WIP', 'PENDING', 'REJECTED'].includes(d.status)
-    } else if (activeTab === 'Shared') {
-      matchTab = d.status === 'APPROVED'
-    } else if (activeTab === 'Published') {
-      matchTab = d.status === 'PUBLISHED'
-    } else if (activeTab === 'Archived') {
-      matchTab = d.status === 'ARCHIVED'
-    }
+  const filtered = useMemo(() => {
+    return docs.filter(d => {
+      let matchTab = false
+      if (activeTab === 'Holding') {
+        matchTab = isHolding(d)
+      } else if (isHolding(d)) {
+        matchTab = false // non-compliant files live only in the holding tab
+      } else if (activeTab === 'WIP') {
+        matchTab = ['WIP', 'PENDING', 'REJECTED'].includes(d.status)
+      } else if (activeTab === 'Shared') {
+        matchTab = d.status === 'APPROVED'
+      } else if (activeTab === 'Published') {
+        matchTab = d.status === 'PUBLISHED'
+      } else if (activeTab === 'Archived') {
+        matchTab = d.status === 'ARCHIVED'
+      }
 
-    const matchSearch = !search || d.nameCode.toLowerCase().includes(search.toLowerCase()) || d.fileName.toLowerCase().includes(search.toLowerCase())
-    const matchDisc = !filterDiscipline || d.discipline === filterDiscipline
-    return matchTab && matchSearch && matchDisc
-  })
+      const matchSearch = !search || d.nameCode.toLowerCase().includes(search.toLowerCase()) || d.fileName.toLowerCase().includes(search.toLowerCase())
+      const matchDisc = !filterDiscipline || d.discipline === filterDiscipline
+      return matchTab && matchSearch && matchDisc
+    })
+  }, [docs, activeTab, search, filterDiscipline])
 
   return (
     <>
