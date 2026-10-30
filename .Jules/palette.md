@@ -1,0 +1,3 @@
+## 2024-05-18 - Accessibility: Localized ARIA labels for Icon-Only Buttons
+**Learning:** Adding localized ARIA labels specific to the language of the application (e.g., "Đóng" instead of "Close") is a critical pattern. In this application, many UI components contained icon-only buttons (`<X />`, `<Send />`, etc.) that were missing descriptive names, significantly degrading screen reader compatibility. Using Vietnamese terms aligns perfectly with the application's localization.
+**Action:** When creating icon-only buttons in future features or components, always ensure that proper `aria-label` and `title` attributes are set in Vietnamese (e.g., `aria-label="Đóng"`).
