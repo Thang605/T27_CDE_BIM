@@ -112,4 +112,4 @@ router.get('/stats', async (req, res) => {
   }
 });
 
-export const dashboardRouter = router;
+export const dashboardRouter: import("express").Router = router;

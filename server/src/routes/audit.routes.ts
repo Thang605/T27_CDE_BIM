@@ -7,7 +7,7 @@ import { Router } from 'express';
 import { authMiddleware, requirePermission, type AuthRequest } from '../middleware/auth.middleware.js';
 import { auditService } from '../services/audit.service.js';
 
-export const auditRouter = Router();
+export const auditRouter: import("express").Router = Router();
 auditRouter.use(authMiddleware as any);
 
 // GET /api/audit-logs — list audit logs with filters

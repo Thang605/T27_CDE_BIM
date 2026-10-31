@@ -11,7 +11,7 @@ import { z } from 'zod';
 
 import { rfiRouter } from './rfi.routes.js';
 
-export const projectRouter = Router();
+export const projectRouter: import("express").Router = Router();
 projectRouter.use(authMiddleware as any);
 
 // Mount sub-routers

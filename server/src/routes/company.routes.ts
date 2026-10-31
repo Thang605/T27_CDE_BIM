@@ -3,7 +3,7 @@ import { authMiddleware, requirePermission, type AuthRequest } from '../middlewa
 import prisma from '../config/database.js';
 import { z } from 'zod';
 
-export const companyRouter = Router();
+export const companyRouter: import("express").Router = Router();
 companyRouter.use(authMiddleware as any);
 
 // GET /api/companies

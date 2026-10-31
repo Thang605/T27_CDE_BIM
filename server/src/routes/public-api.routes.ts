@@ -8,7 +8,7 @@ import type { Request, Response, NextFunction } from 'express';
 import prisma from '../config/database.js';
 import crypto from 'crypto';
 
-export const publicApiRouter = Router();
+export const publicApiRouter: import("express").Router = Router();
 
 interface ApiKeyRequest extends Request {
   apiUser?: { userId: string; keyId: string; keyName: string };

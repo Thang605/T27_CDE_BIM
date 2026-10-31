@@ -6,7 +6,7 @@ import { auditService } from '../services/audit.service.js';
 import { notificationService } from '../services/notification.service.js';
 import type { RfiStatus, IssuePriority } from '@prisma/client';
 
-export const rfiRouter = Router({ mergeParams: true });
+export const rfiRouter: import("express").Router = Router({ mergeParams: true });
 // Note: We'll mount this router on project.routes.ts as /projects/:projectId/rfis
 rfiRouter.use(authMiddleware as any);
 

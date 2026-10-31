@@ -36,7 +36,7 @@ import prisma from './config/database.js';
   return Number(this);
 };
 
-const app = express();
+const app: express.Express = express();
 const PORT = process.env.PORT || 3001;
 
 // Middleware
