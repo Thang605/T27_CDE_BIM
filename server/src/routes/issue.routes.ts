@@ -9,7 +9,7 @@ import { notificationService } from '../services/notification.service.js';
 import { bcfService } from '../services/bcf.service.js';
 import multer from 'multer';
 
-export const issueRouter = Router();
+export const issueRouter: import("express").Router = Router();
 issueRouter.use(authMiddleware as any);
 
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 50 * 1024 * 1024 } });

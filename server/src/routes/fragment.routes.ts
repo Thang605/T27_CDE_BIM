@@ -113,7 +113,7 @@ router.get('/with-documents', async (req, res) => {
  * Serve metadata (.json) for a fragment
  */
 router.get('/:name/metadata', async (req, res) => {
-  const name = req.params.name as string;
+  const name = path.basename(req.params.name as string);
   const jsonPath = path.resolve(process.cwd(), 'fragments', `${name}.json`);
   try {
     await fs.access(jsonPath);
@@ -129,7 +129,7 @@ router.get('/:name/metadata', async (req, res) => {
  * Serve a .glb or .ifc file for the viewer to load
  */
 router.get('/:name', async (req, res) => {
-  const name = req.params.name as string;
+  const name = path.basename(req.params.name as string);
   const glbPath = path.resolve(process.cwd(), 'fragments', `${name}.glb`);
   const ifcPath = path.resolve(process.cwd(), 'fragments', `${name}.ifc`);
   
@@ -165,8 +165,9 @@ router.get('/:name', async (req, res) => {
  * Check if a fragment exists
  */
 router.get('/:name/check', async (req, res) => {
-  const exists = await fragmentService.hasFragment(req.params.name as string);
+  const name = path.basename(req.params.name as string);
+  const exists = await fragmentService.hasFragment(name);
   res.json({ exists });
 });
 
-export const fragmentRouter = router;
+export const fragmentRouter: import("express").Router = router;

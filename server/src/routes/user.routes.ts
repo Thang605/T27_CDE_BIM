@@ -4,7 +4,7 @@ import prisma from '../config/database.js';
 import { z } from 'zod';
 import { auditService } from '../services/audit.service.js';
 
-export const userRouter = Router();
+export const userRouter: import("express").Router = Router();
 userRouter.use(authMiddleware as any);
 
 // GET /api/users — List all users (BIM_MANAGER+ can view, filter by companyId)

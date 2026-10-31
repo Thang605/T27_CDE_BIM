@@ -34,7 +34,7 @@ const upload = multer({
   limits: { fileSize: 500 * 1024 * 1024 }, // 500MB max
 });
 
-export const documentRouter = Router();
+export const documentRouter: import("express").Router = Router();
 
 // All document routes require auth
 documentRouter.use(authMiddleware as any);
@@ -301,7 +301,7 @@ documentRouter.get('/:id/download', async (req: AuthRequest, res) => {
 
     // Security: prevent path traversal
     const resolvedPath = path.resolve(filePath);
-    if (!resolvedPath.startsWith(path.resolve(UPLOADS_DIR))) {
+    if (!resolvedPath.startsWith(path.resolve(UPLOADS_DIR) + path.sep)) {
       res.status(403).json({ error: 'Access denied' }); return;
     }
 

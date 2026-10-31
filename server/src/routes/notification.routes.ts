@@ -10,7 +10,7 @@ import { Router } from 'express';
 import { authMiddleware, type AuthRequest } from '../middleware/auth.middleware.js';
 import { notificationService } from '../services/notification.service.js';
 
-export const notificationRouter = Router();
+export const notificationRouter: import("express").Router = Router();
 notificationRouter.use(authMiddleware as any);
 
 // GET /api/notifications — list notifications

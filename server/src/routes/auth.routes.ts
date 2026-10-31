@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { authService } from '../services/auth.service.js';
 import { createRateLimit } from '../middleware/rate-limit.middleware.js';
 
-export const authRouter = Router();
+export const authRouter: import("express").Router = Router();
 
 // Rate limits to mitigate brute-force / credential stuffing.
 // Keyed by IP+email so attackers can't share quota across emails.
