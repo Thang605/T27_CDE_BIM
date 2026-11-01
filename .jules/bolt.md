@@ -1,0 +1,3 @@
+## 2024-03-24 - Pre-compute lookup maps for large datasets in React renders
+**Learning:** O(N) array searches (like `Array.find`) inside render loops or frequently called callbacks (like zooming to an element) can cause severe performance bottlenecks, especially when iterating over large datasets like IFC properties during rendering.
+**Action:** Use `useMemo` to pre-compute O(1) lookup maps (e.g., using `Map`) keyed by the unique identifier (like `expressID`) so that subsequent lookups during rendering and interactions take constant time. Always include the new lookup map in dependency arrays of dependent hooks (like `useCallback`).
