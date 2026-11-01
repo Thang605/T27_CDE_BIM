@@ -103,7 +103,7 @@ export default function ViewerIssueDialog({ open, onClose, screenshot, cameraPos
             <AlertTriangle size={18} style={{ color: '#f59e0b' }} />
             Tạo Issue từ 3D Viewer
           </h2>
-          <button className="btn btn-ghost btn-sm" onClick={onClose}><X size={16} /></button>
+          <button aria-label="Đóng" title="Đóng" className="btn btn-ghost btn-sm" onClick={onClose}><X size={16} /></button>
         </div>
 
         {/* Success state */}

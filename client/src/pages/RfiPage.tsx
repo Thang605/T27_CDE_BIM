@@ -240,7 +240,7 @@ export default function RfiPage() {
           <div className="card animate-fadeIn" style={{ width: 560, maxHeight: '85vh', padding: 0, overflowY: 'auto' }} onClick={e => e.stopPropagation()}>
             <div style={{ padding: '16px 20px', borderBottom: '1px solid var(--border-primary)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <h3 style={{ margin: 0, fontSize: 16 }}>📝 Tạo Phiếu Yêu Cầu (RFI) mới</h3>
-              <button className="btn btn-ghost btn-sm" onClick={() => setShowCreate(false)}><X size={16} /></button>
+              <button aria-label="Đóng" title="Đóng" className="btn btn-ghost btn-sm" onClick={() => setShowCreate(false)}><X size={16} /></button>
             </div>
             <form onSubmit={handleCreate} style={{ padding: 20 }}>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, marginBottom: 16 }}>
@@ -295,7 +295,7 @@ export default function RfiPage() {
                 <div style={{ fontSize: 13, color: 'var(--color-primary)', fontWeight: 700, marginBottom: 4 }}>{selectedRfi.code}</div>
                 <h3 style={{ margin: 0, fontSize: 16, lineHeight: 1.4 }}>{selectedRfi.title}</h3>
               </div>
-              <button className="btn btn-ghost btn-sm" onClick={() => setSelectedRfi(null)}><X size={16} /></button>
+              <button aria-label="Đóng" title="Đóng" className="btn btn-ghost btn-sm" onClick={() => setSelectedRfi(null)}><X size={16} /></button>
             </div>
 
             <div style={{ display: 'flex', gap: 8, marginBottom: 16, flexWrap: 'wrap' }}>
