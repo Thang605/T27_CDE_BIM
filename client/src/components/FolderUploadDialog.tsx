@@ -164,7 +164,7 @@ export default function FolderUploadDialog({ open, onClose, onUploaded, projectI
             Upload Thư mục IFC
           </h2>
           {!uploading && (
-            <button className="btn btn-ghost" onClick={onClose}><X size={18} /></button>
+            <button aria-label="Đóng" title="Đóng" className="btn btn-ghost" onClick={onClose}><X size={18} /></button>
           )}
         </div>
 
