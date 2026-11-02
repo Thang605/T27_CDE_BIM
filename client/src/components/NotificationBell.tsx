@@ -100,6 +100,7 @@ export default function NotificationBell() {
         onClick={() => setOpen(!open)}
         style={{ position: 'relative', padding: 8 }}
         title="Thông báo"
+        aria-label="Thông báo"
         id="notification-bell"
       >
         <Bell size={18} />
@@ -144,11 +145,11 @@ export default function NotificationBell() {
             <div style={{ display: 'flex', gap: 4 }}>
               {unreadCount > 0 && (
                 <button className="btn btn-ghost btn-sm" onClick={handleMarkAllRead}
-                  style={{ fontSize: 11, padding: '4px 8px' }} title="Đánh dấu tất cả đã đọc">
+                  style={{ fontSize: 11, padding: '4px 8px' }} title="Đánh dấu tất cả đã đọc" aria-label="Đánh dấu tất cả đã đọc">
                   <CheckCheck size={12} /> Đọc hết
                 </button>
               )}
-              <button className="btn btn-ghost btn-sm" onClick={() => setOpen(false)}><X size={14} /></button>
+              <button className="btn btn-ghost btn-sm" onClick={() => setOpen(false)} aria-label="Đóng" title="Đóng"><X size={14} /></button>
             </div>
           </div>
 

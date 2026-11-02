@@ -522,6 +522,7 @@ export default function ElementExplorer({ components, world, open, onClose, onSe
                     style={{ padding: 2 }}
                     onClick={e => { e.stopPropagation(); zoomToGroup(group) }}
                     title="Zoom đến nhóm"
+                    aria-label="Zoom đến nhóm"
                   >
                     <Crosshair size={12} style={{ color: 'var(--color-primary)' }} />
                   </button>
