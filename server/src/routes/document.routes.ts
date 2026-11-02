@@ -301,7 +301,7 @@ documentRouter.get('/:id/download', async (req: AuthRequest, res) => {
 
     // Security: prevent path traversal
     const resolvedPath = path.resolve(filePath);
-    if (!resolvedPath.startsWith(path.resolve(UPLOADS_DIR))) {
+    if (!resolvedPath.startsWith(path.resolve(UPLOADS_DIR) + path.sep)) {
       res.status(403).json({ error: 'Access denied' }); return;
     }
 
