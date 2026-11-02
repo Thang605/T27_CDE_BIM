@@ -1,0 +1,4 @@
+## 2024-05-24 - Path Traversal Vulnerability in Directory Boundary Check
+**Vulnerability:** A directory boundary check using `startsWith(path.resolve(DIR))` allowed partial directory matching, leading to path traversal. For example, if `DIR` is `/app/uploads`, an attacker could upload to `/app/uploads-malicious` and the check would still pass because `/app/uploads-malicious` starts with `/app/uploads`.
+**Learning:** Checking directory boundaries with just string prefix matching on the directory name without a trailing path separator is insufficient and creates a security gap. Node.js `path.resolve` strips trailing slashes, making the problem easier to introduce.
+**Prevention:** When implementing directory boundary checks in Node.js using `startsWith()`, always append `path.sep` to the base directory path (e.g. `!resolvedPath.startsWith(path.resolve(UPLOADS_DIR) + path.sep)`) to prevent partial directory matching path traversal vulnerabilities.
