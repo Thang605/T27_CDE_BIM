@@ -1,0 +1,3 @@
+## 2024-11-03 - Use O(1) map lookup for IFC properties
+**Learning:** Large IFC models can contain thousands of properties. Using `Array.find` inside render loops for long list virtualization (like in ElementExplorer) causes severe O(N^2) bottlenecks when resolving property names, causing the UI to freeze or lag during expanding/scrolling.
+**Action:** When working with large property arrays in React components, always pre-compute an O(1) `useMemo` Map for fast lookups. Ensure the memoized Map is also added to the dependency arrays of any `useCallback` or `useEffect` hooks that reference it to prevent stale closures.
