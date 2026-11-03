@@ -57,7 +57,7 @@ export default function SearchBar({ open, onClose, onHighlight, onZoomTo }: Prop
         <button className="btn btn-primary btn-sm" onClick={handleSearch} disabled={searching} style={{ padding: '4px 10px', fontSize: 11 }}>
           {searching ? '...' : 'Tìm'}
         </button>
-        <button className="btn btn-ghost btn-sm" onClick={onClose}><X size={14} /></button>
+        <button className="btn btn-ghost btn-sm" onClick={onClose} aria-label="Đóng" title="Đóng"><X size={14} /></button>
       </div>
       {results.length > 0 && (
         <div style={{ maxHeight: 280, overflow: 'auto' }}>
