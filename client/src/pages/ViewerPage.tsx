@@ -59,6 +59,20 @@ export default function ViewerPage() {
   const [selectedIfcElement, setSelectedIfcElement] = useState<any | null>(null)
   const [ifcProps, setIfcProps] = useState<any[]>([])
 
+  // Performance Optimization: O(1) lookup for IFC properties
+  // Resolves O(N^2) rendering bottlenecks on large IFC models
+  const ifcPropsMap = useMemo(() => {
+    const map = new Map<number, any>()
+    if (ifcProps && Array.isArray(ifcProps)) {
+      for (const el of ifcProps) {
+        if (el.expressID !== undefined) {
+          map.set(el.expressID, el)
+        }
+      }
+    }
+    return map
+  }, [ifcProps])
+
   useEffect(() => {
     fetch('/ifc_properties.json')
       .then(res => res.json())
@@ -77,7 +91,7 @@ export default function ViewerPage() {
     }
     const expressID = state.selectedElement['Express ID']
     if (expressID !== undefined) {
-      const element = ifcProps.find(el => el.expressID === expressID)
+      const element = ifcPropsMap.get(expressID)
       if (element) {
         setSelectedIfcElement(element)
       } else {
@@ -86,7 +100,7 @@ export default function ViewerPage() {
     } else {
       setSelectedIfcElement(null)
     }
-  }, [state.selectedElement, ifcProps])
+  }, [state.selectedElement, ifcPropsMap])
 
   // Phase 2C panels
   const [showClash, setShowClash] = useState(false)

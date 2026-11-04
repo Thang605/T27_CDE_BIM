@@ -80,6 +80,20 @@ export default function ElementExplorer({ components, world, open, onClose, onSe
   const [selectedId, setSelectedId] = useState<{ modelId: string; localId: number } | null>(null)
   const [elementNames] = useState<Map<string, string>>(new Map())
 
+  // Performance Optimization: O(1) lookup for IFC properties
+  // Resolves O(N^2) rendering bottlenecks on large IFC models
+  const ifcPropsMap = useMemo(() => {
+    const map = new Map<number, any>()
+    if (ifcProps && Array.isArray(ifcProps)) {
+      for (const el of ifcProps) {
+        if (el.expressID !== undefined) {
+          map.set(el.expressID, el)
+        }
+      }
+    }
+    return map
+  }, [ifcProps])
+
   // Load element tree from FragmentsManager
   const loadElements = useCallback(async () => {
     if (!components) return
@@ -330,7 +344,7 @@ export default function ElementExplorer({ components, world, open, onClose, onSe
       setSelectedId({ modelId, localId })
 
       if (onSelectElement) {
-        const element = ifcProps.find(el => el.expressID === localId)
+        const element = ifcPropsMap.get(localId)
         if (element) {
           onSelectElement(element)
         }
@@ -338,7 +352,7 @@ export default function ElementExplorer({ components, world, open, onClose, onSe
     } catch (err) {
       console.error('Zoom to element failed:', err)
     }
-  }, [components, world, ifcProps, onSelectElement])
+  }, [components, world, ifcPropsMap, onSelectElement])
 
   // Zoom to entire group
   const zoomToGroup = useCallback(async (group: ElementGroup) => {
@@ -554,10 +568,10 @@ export default function ElementExplorer({ components, world, open, onClose, onSe
                           <Crosshair size={10} style={{ color: 'var(--text-muted)', flexShrink: 0 }} />
                           <span style={{ flex: 1, color: isSelected ? 'var(--color-primary)' : 'var(--text-secondary)', opacity: hiddenElements.has(localId) ? 0.5 : 1 }}>
                             {(() => {
-                              const element = ifcProps.find(el => el.expressID === localId)
+                              const element = ifcPropsMap.get(localId)
                               if (element) {
-                                const descProp = element.psets.find((p: any) => p.name === 'THAM SỐ ĐỊNH DANH')?.properties.find((pr: any) => pr.name === '105-Mô tả cấu kiện')?.value;
-                                const detailProp = element.psets.find((p: any) => p.name === 'IFC-ĐƯỜNG GIAO THÔNG2')?.properties.find((pr: any) => pr.name === 'Cấu kiện')?.value;
+                                const descProp = element.psets?.find((p: any) => p.name === 'THAM SỐ ĐỊNH DANH')?.properties?.find((pr: any) => pr.name === '105-Mô tả cấu kiện')?.value;
+                                const detailProp = element.psets?.find((p: any) => p.name === 'IFC-ĐƯỜNG GIAO THÔNG2')?.properties?.find((pr: any) => pr.name === 'Cấu kiện')?.value;
                                 return detailProp || descProp || element.name || `${element.type} #${element.expressID}`;
                               }
                               return elementNames.get(`${group.modelId}:${localId}`) || `Element #${localId}`;
