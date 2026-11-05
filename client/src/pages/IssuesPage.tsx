@@ -167,7 +167,7 @@ export default function IssuesPage() {
           </span>
         </h1>
         <div className="topbar-actions">
-          <button className="btn btn-ghost btn-sm" onClick={fetchIssues} title="Refresh">
+          <button className="btn btn-ghost btn-sm" onClick={fetchIssues} aria-label="Làm mới" title="Làm mới">
             <RefreshCw size={14} />
           </button>
           <button className="btn btn-secondary btn-sm" onClick={async () => {
@@ -324,7 +324,7 @@ export default function IssuesPage() {
           <div className="card animate-fadeIn" style={{ width: 500, maxHeight: '80vh', padding: 0 }} onClick={e => e.stopPropagation()}>
             <div style={{ padding: '16px 20px', borderBottom: '1px solid var(--border-primary)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <h3 style={{ margin: 0, fontSize: 16 }}>🆕 Tạo Issue mới</h3>
-              <button className="btn btn-ghost btn-sm" onClick={() => setShowCreate(false)}><X size={16} /></button>
+              <button className="btn btn-ghost btn-sm" onClick={() => setShowCreate(false)} aria-label="Đóng" title="Đóng"><X size={16} /></button>
             </div>
             <form onSubmit={handleCreate} style={{ padding: 20 }}>
               <div style={{ marginBottom: 16 }}>
@@ -376,7 +376,7 @@ export default function IssuesPage() {
           }} onClick={e => e.stopPropagation()}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 20 }}>
               <h3 style={{ margin: 0, fontSize: 16, lineHeight: 1.4, paddingRight: 12 }}>{selectedIssue.title}</h3>
-              <button className="btn btn-ghost btn-sm" onClick={() => setSelectedIssue(null)}><X size={16} /></button>
+              <button className="btn btn-ghost btn-sm" onClick={() => setSelectedIssue(null)} aria-label="Đóng" title="Đóng"><X size={16} /></button>
             </div>
             <div style={{ display: 'flex', gap: 8, marginBottom: 16 }}>
               <span className={`badge ${STS_MAP[selectedIssue.status]?.cls}`}>{STS_MAP[selectedIssue.status]?.label}</span>

@@ -152,7 +152,7 @@ export default function DashboardPage() {
           <div className="card">
             <div className="card-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <h3><Clock size={16} style={{ marginRight: 8, verticalAlign: 'middle' }} />Hoạt động gần đây</h3>
-              <button className="btn btn-ghost btn-sm" onClick={() => navigate('/documents')}><RefreshCw size={12} /></button>
+              <button className="btn btn-ghost btn-sm" onClick={() => navigate('/documents')} aria-label="Làm mới" title="Làm mới"><RefreshCw size={12} /></button>
             </div>
             <div className="card-body" style={{ padding: 0 }}>
               {activity.length === 0 ? (

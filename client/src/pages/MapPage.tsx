@@ -500,7 +500,7 @@ export default function MapPage() {
             }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 8 }}>
                 <h4 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: '#3b82f6' }}>{selectedProject.name}</h4>
-                <button className="btn btn-ghost btn-sm" style={{ padding: 4 }} onClick={() => setSelectedProject(null)}>
+                <button className="btn btn-ghost btn-sm" style={{ padding: 4 }} aria-label="Đóng" title="Đóng" onClick={() => setSelectedProject(null)}>
                   <X size={16} />
                 </button>
               </div>

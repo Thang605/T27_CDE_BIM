@@ -332,34 +332,34 @@ export default function DocumentsPage() {
                   <td style={{ fontSize: 13, color: 'var(--text-secondary)' }}>{(doc.updatedAt || '').slice(0, 10)}</td>
                   <td>
                     <div style={{ display: 'flex', gap: 4 }}>
-                      <button className="btn btn-ghost btn-sm" title="Xem" onClick={() => { setSelectedDoc(doc); setRenameInput(doc.nameCode || '') }}><Eye size={14} /></button>
+                      <button className="btn btn-ghost btn-sm" aria-label="Xem" title="Xem" onClick={() => { setSelectedDoc(doc); setRenameInput(doc.nameCode || '') }}><Eye size={14} /></button>
                       {(doc.fileName?.endsWith('.ifc') || doc.docType === 'MO') && (
                         doc.isFragReady ? (
-                          <button className="btn btn-ghost btn-sm" title="Xem 3D (Fragment sẵn sàng)" style={{ color: 'var(--color-success)' }}
+                          <button className="btn btn-ghost btn-sm" aria-label="Xem 3D (Fragment sẵn sàng)" title="Xem 3D (Fragment sẵn sàng)" style={{ color: 'var(--color-success)' }}
                             onClick={() => navigate(`/viewer?model=${encodeURIComponent(doc.nameCode)}`)}>
                             <Zap size={14} />
                           </button>
                         ) : (
-                          <button className="btn btn-ghost btn-sm" title="Xem 3D (Load IFC trực tiếp)" style={{ color: 'var(--color-primary)' }}
+                          <button className="btn btn-ghost btn-sm" aria-label="Xem 3D (Load IFC trực tiếp)" title="Xem 3D (Load IFC trực tiếp)" style={{ color: 'var(--color-primary)' }}
                             onClick={() => navigate(`/viewer?doc=${doc.id}&name=${encodeURIComponent(doc.nameCode)}`)}>
                             <Box size={14} />
                           </button>
                         )
                       )}
-                      <button className="btn btn-ghost btn-sm" title="Download"><Download size={14} /></button>
+                      <button className="btn btn-ghost btn-sm" aria-label="Tải xuống" title="Tải xuống"><Download size={14} /></button>
                       {userRole === 'ENGINEER' && !isHolding(doc) && ['WIP', 'REJECTED'].includes(doc.status) && (
-                        <button className="btn btn-ghost btn-sm" title="Gửi duyệt" style={{ color: 'var(--color-primary)' }}
+                        <button className="btn btn-ghost btn-sm" aria-label="Gửi duyệt" title="Gửi duyệt" style={{ color: 'var(--color-primary)' }}
                           onClick={() => handleRequestReview(doc.id, doc.nameCode)}>
                           <Send size={14} />
                         </button>
                       )}
                       {['ADMIN', 'BIM_MANAGER'].includes(userRole) && doc.status === 'PENDING' && (
                         <>
-                          <button className="btn btn-ghost btn-sm" title="Duyệt" style={{ color: 'var(--color-success)' }}
+                          <button className="btn btn-ghost btn-sm" aria-label="Duyệt" title="Duyệt" style={{ color: 'var(--color-success)' }}
                             onClick={() => handleApprove(doc.id, doc.nameCode)}>
                             <CheckCircle size={14} />
                           </button>
-                          <button className="btn btn-ghost btn-sm" title="Từ chối" style={{ color: 'var(--color-danger)' }}
+                          <button className="btn btn-ghost btn-sm" aria-label="Từ chối" title="Từ chối" style={{ color: 'var(--color-danger)' }}
                             onClick={() => handleReject(doc.id, doc.nameCode)}>
                             <XCircle size={14} />
                           </button>
@@ -367,18 +367,18 @@ export default function DocumentsPage() {
                       )}
                       {['ADMIN', 'BIM_MANAGER'].includes(userRole) && doc.status === 'APPROVED' && (
                         <>
-                          <button className="btn btn-ghost btn-sm" title="Xuất bản" style={{ color: 'var(--color-primary)' }}
+                          <button className="btn btn-ghost btn-sm" aria-label="Xuất bản" title="Xuất bản" style={{ color: 'var(--color-primary)' }}
                             onClick={() => handlePublish(doc.id, doc.nameCode)}>
                             <Send size={14} />
                           </button>
-                          <button className="btn btn-ghost btn-sm" title="Lưu trữ" style={{ color: 'var(--status-archived)' }}
+                          <button className="btn btn-ghost btn-sm" aria-label="Lưu trữ" title="Lưu trữ" style={{ color: 'var(--status-archived)' }}
                             onClick={() => handleArchive(doc.id, doc.nameCode)}>
                             <Archive size={14} />
                           </button>
                         </>
                       )}
                       {['ADMIN', 'BIM_MANAGER'].includes(userRole) && doc.status === 'PUBLISHED' && (
-                        <button className="btn btn-ghost btn-sm" title="Lưu trữ" style={{ color: 'var(--status-archived)' }}
+                        <button className="btn btn-ghost btn-sm" aria-label="Lưu trữ" title="Lưu trữ" style={{ color: 'var(--status-archived)' }}
                           onClick={() => handleArchive(doc.id, doc.nameCode)}>
                           <Archive size={14} />
                         </button>
@@ -410,7 +410,7 @@ export default function DocumentsPage() {
                 <div style={{ fontSize: 11, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 4 }}>Chi tiết tài liệu</div>
                 <div style={{ fontSize: 16, fontWeight: 700, fontFamily: 'monospace', color: 'var(--text-accent)' }}>{selectedDoc.nameCode}</div>
               </div>
-              <button className="btn btn-ghost btn-sm" onClick={() => setSelectedDoc(null)}><X size={16} /></button>
+              <button className="btn btn-ghost btn-sm" onClick={() => setSelectedDoc(null)} aria-label="Đóng" title="Đóng"><X size={16} /></button>
             </div>
 
             <div style={{ padding: 24 }}>

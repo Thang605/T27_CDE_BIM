@@ -281,7 +281,7 @@ export default function SettingsPage() {
                           {new Date(pm.joinedAt).toLocaleDateString('vi-VN')}
                         </td>
                         <td>
-                          <button className="btn btn-ghost btn-sm" style={{ color: '#ef4444' }} onClick={async () => {
+                          <button className="btn btn-ghost btn-sm" style={{ color: '#ef4444' }} aria-label="Xóa" title="Xóa" onClick={async () => {
                             if (!confirm(`Bạn có chắc muốn xóa ${pm.user?.name} khỏi dự án?`)) return;
                             try {
                               await projectsApi.removeMember(activeProjectId, pm.userId);
@@ -336,7 +336,7 @@ export default function SettingsPage() {
                           {new Date(pc.joinedAt).toLocaleDateString('vi-VN')}
                         </td>
                         <td>
-                          <button className="btn btn-ghost btn-sm" style={{ color: '#ef4444' }} onClick={async () => {
+                          <button className="btn btn-ghost btn-sm" style={{ color: '#ef4444' }} aria-label="Xóa" title="Xóa" onClick={async () => {
                             if (!confirm('Bạn có chắc muốn xóa đối tác này khỏi dự án?')) return;
                             try {
                               await projectsApi.removeCompany(activeProjectId, pc.companyId);
@@ -420,10 +420,10 @@ export default function SettingsPage() {
                           </td>
                           <td>
                             <div style={{ display: 'flex', gap: 4 }}>
-                              <button className="btn btn-ghost btn-sm" title="Cập nhật" style={{ color: 'var(--text-secondary)' }} onClick={() => setEditUser(u)}>
+                              <button className="btn btn-ghost btn-sm" aria-label="Cập nhật" title="Cập nhật" style={{ color: 'var(--text-secondary)' }} onClick={() => setEditUser(u)}>
                                 <Edit2 size={14} />
                               </button>
-                              <button className="btn btn-ghost btn-sm" title="Vô hiệu hóa" style={{ color: '#ef4444' }} onClick={async () => {
+                              <button className="btn btn-ghost btn-sm" aria-label="Vô hiệu hóa" title="Vô hiệu hóa" style={{ color: '#ef4444' }} onClick={async () => {
                                 if (!confirm(`Vô hiệu hóa tài khoản ${u.name}?`)) return
                                 try {
                                   await usersApi.delete(u.id)
@@ -591,7 +591,7 @@ export default function SettingsPage() {
           <div className="card animate-fadeIn" style={{ width: 400, padding: 0 }} onClick={e => e.stopPropagation()}>
             <div style={{ padding: '16px 20px', borderBottom: '1px solid var(--border-primary)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <h3 style={{ margin: 0, fontSize: 16 }}>🏢 Thêm Đối tác vào Dự án</h3>
-              <button className="btn btn-ghost btn-sm" onClick={() => setShowAddCompany(false)}><X size={16} /></button>
+              <button className="btn btn-ghost btn-sm" onClick={() => setShowAddCompany(false)} aria-label="Đóng" title="Đóng"><X size={16} /></button>
             </div>
             <form onSubmit={async (e) => {
               e.preventDefault();
@@ -638,7 +638,7 @@ export default function SettingsPage() {
           <div className="card animate-fadeIn" style={{ width: 400, padding: 0 }} onClick={e => e.stopPropagation()}>
             <div style={{ padding: '16px 20px', borderBottom: '1px solid var(--border-primary)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <h3 style={{ margin: 0, fontSize: 16 }}>👥 Thêm Thành viên vào Dự án</h3>
-              <button className="btn btn-ghost btn-sm" onClick={() => { setShowAddProjectMember(false); setIsNewUser(false); }}><X size={16} /></button>
+              <button className="btn btn-ghost btn-sm" onClick={() => { setShowAddProjectMember(false); setIsNewUser(false); }} aria-label="Đóng" title="Đóng"><X size={16} /></button>
             </div>
             <form onSubmit={async (e) => {
               e.preventDefault();
@@ -734,7 +734,7 @@ export default function SettingsPage() {
           <div className="card animate-fadeIn" style={{ width: 400, padding: 0 }} onClick={e => e.stopPropagation()}>
             <div style={{ padding: '16px 20px', borderBottom: '1px solid var(--border-primary)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <h3 style={{ margin: 0, fontSize: 16 }}>👤 Tạo tài khoản mới</h3>
-              <button className="btn btn-ghost btn-sm" onClick={() => setShowCreateUser(false)}><X size={16} /></button>
+              <button className="btn btn-ghost btn-sm" onClick={() => setShowCreateUser(false)} aria-label="Đóng" title="Đóng"><X size={16} /></button>
             </div>
             <form onSubmit={handleCreateUser} style={{ padding: 20 }}>
               <div style={{ marginBottom: 16 }}>
@@ -776,7 +776,7 @@ export default function SettingsPage() {
           <div className="card animate-fadeIn" style={{ width: 400, padding: 0 }} onClick={e => e.stopPropagation()}>
             <div style={{ padding: '16px 20px', borderBottom: '1px solid var(--border-primary)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <h3 style={{ margin: 0, fontSize: 16 }}>✏️ Cập nhật Thành viên</h3>
-              <button className="btn btn-ghost btn-sm" onClick={() => setEditUser(null)}><X size={16} /></button>
+              <button className="btn btn-ghost btn-sm" onClick={() => setEditUser(null)} aria-label="Đóng" title="Đóng"><X size={16} /></button>
             </div>
             <form onSubmit={handleEditUser} style={{ padding: 20 }}>
               <div style={{ marginBottom: 16 }}>

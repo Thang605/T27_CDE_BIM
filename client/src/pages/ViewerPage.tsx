@@ -592,7 +592,7 @@ export default function ViewerPage() {
               key={t.id}
               className={activeTool === t.id ? 'active' : ''}
               onClick={() => handleToolClick(t.id)}
-              title={t.label}
+              aria-label={t.label} title={t.label}
             >
               <t.icon size={18} />
             </button>
@@ -632,7 +632,7 @@ export default function ViewerPage() {
                   <Zap size={10} /> Tất cả
                 </button>
               )}
-              <button className="btn btn-ghost btn-sm" style={{ padding: 4, height: 24, width: 24 }} onClick={fetchModels} title="Refresh">
+              <button className="btn btn-ghost btn-sm" style={{ padding: 4, height: 24, width: 24 }} onClick={fetchModels} aria-label="Làm mới" title="Làm mới">
                 <RefreshCw size={12} />
               </button>
             </div>

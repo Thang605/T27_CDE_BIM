@@ -195,7 +195,7 @@ export default function ProjectsPage() {
           <div className="card animate-fadeIn" style={{ width: 480, padding: 0 }} onClick={e => e.stopPropagation()}>
             <div style={{ padding: '16px 20px', borderBottom: '1px solid var(--border-primary)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <h3 style={{ margin: 0, fontSize: 16 }}>✏️ Chỉnh sửa dự án</h3>
-              <button className="btn btn-ghost btn-sm" onClick={() => { setShowEdit(false); setEditingProject(null); }}><X size={16} /></button>
+              <button className="btn btn-ghost btn-sm" onClick={() => { setShowEdit(false); setEditingProject(null); }} aria-label="Đóng" title="Đóng"><X size={16} /></button>
             </div>
             <form onSubmit={handleEdit} style={{ padding: 20 }}>
               <div style={{ marginBottom: 16 }}>
@@ -239,7 +239,7 @@ export default function ProjectsPage() {
           <div className="card animate-fadeIn" style={{ width: 480, padding: 0 }} onClick={e => e.stopPropagation()}>
             <div style={{ padding: '16px 20px', borderBottom: '1px solid var(--border-primary)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <h3 style={{ margin: 0, fontSize: 16 }}>🆕 Tạo dự án mới</h3>
-              <button className="btn btn-ghost btn-sm" onClick={() => setShowCreate(false)}><X size={16} /></button>
+              <button className="btn btn-ghost btn-sm" onClick={() => setShowCreate(false)} aria-label="Đóng" title="Đóng"><X size={16} /></button>
             </div>
             <form onSubmit={handleCreate} style={{ padding: 20 }}>
               <div style={{ marginBottom: 16 }}>
