@@ -65,7 +65,7 @@ export default function PortalPage({ onLogout }: { onLogout: () => void }) {
               {user.name?.charAt(0) || 'U'}
             </div>
           </div>
-          <button className="btn btn-ghost" onClick={onLogout} title="Đăng xuất">
+          <button className="btn btn-ghost" onClick={onLogout} aria-label="Đăng xuất" title="Đăng xuất">
             <LogOut size={18} />
           </button>
         </div>

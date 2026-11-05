@@ -85,7 +85,7 @@ export default function CompaniesPage() {
                     <td>{c._count?.users || 0}</td>
                     <td>{new Date(c.createdAt).toLocaleDateString()}</td>
                     <td>
-                      <button className="btn btn-ghost btn-sm" style={{ color: '#ef4444' }} onClick={() => setDeleteTarget({ id: c.id, name: c.name })}>
+                      <button className="btn btn-ghost btn-sm" style={{ color: '#ef4444' }} aria-label="Xóa" title="Xóa" onClick={() => setDeleteTarget({ id: c.id, name: c.name })}>
                         <Trash2 size={14} />
                       </button>
                     </td>
@@ -125,7 +125,7 @@ export default function CompaniesPage() {
           <div className="card animate-fadeIn" style={{ width: 400, padding: 0 }} onClick={e => e.stopPropagation()}>
             <div style={{ padding: '16px 20px', borderBottom: '1px solid var(--border-primary)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <h3 style={{ margin: 0, fontSize: 16 }}>🏢 Thêm Đơn vị mới</h3>
-              <button className="btn btn-ghost btn-sm" onClick={() => setShowCreate(false)}><X size={16} /></button>
+              <button className="btn btn-ghost btn-sm" onClick={() => setShowCreate(false)} aria-label="Đóng" title="Đóng"><X size={16} /></button>
             </div>
             <form onSubmit={handleCreate} style={{ padding: 20 }}>
               <div style={{ marginBottom: 16 }}>
