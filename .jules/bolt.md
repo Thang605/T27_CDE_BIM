@@ -1,0 +1,3 @@
+## 2024-06-03 - O(N) IFC Property Lookups in Render Loops
+**Learning:** In the frontend, large IFC models pass down massive arrays of properties (`ifcProps`). Inside large lists like `ElementExplorer`, looking up an element's properties by `expressID` using `Array.find` within the render loop causes an O(N^2) bottleneck, leading to stuttering during expansion or filtering of groups.
+**Action:** Always pre-compute a lookup Map using `useMemo` keyed by `expressID` to turn property lookups into O(1) inside render loops. Ensure the new Map is added to the dependencies of hooks referencing it to prevent stale closures.
