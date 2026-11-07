@@ -46,7 +46,7 @@ export default function ClashPanel({ open, onClose, loadedModels, onHighlightCla
           <Zap size={16} style={{ color: '#ef4444' }} /><span style={{ fontSize: 14, fontWeight: 700 }}>Clash Detection</span>
           {results.length > 0 && <span style={{ fontSize: 10, fontWeight: 700, padding: '2px 8px', borderRadius: 10, background: 'rgba(239,68,68,0.15)', color: '#ef4444' }}>{results.length}</span>}
         </div>
-        <button className="btn btn-ghost btn-sm" onClick={onClose}><X size={14} /></button>
+        <button aria-label="Đóng" title="Đóng" className="btn btn-ghost btn-sm" onClick={onClose}><X size={14} /></button>
       </div>
       <div style={{ padding: '12px 18px', borderBottom: '1px solid var(--border-primary)' }}>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 8 }}>
