@@ -1,0 +1,3 @@
+## 2024-05-15 - Pre-compute O(1) Lookups for IFC Property Arrays
+**Learning:** For large IFC models in the frontend, performing O(N) linear searches (like `Array.find`) on large IFC property arrays (`ifcProps`) during rendering or inside frequent callbacks (like `zoomToElement`) can cause significant O(N^2) rendering bottlenecks and performance degradation.
+**Action:** Always pre-compute O(1) lookup maps (e.g., using `Map`) keyed by identifiers (like `expressID`) using `useMemo`. Ensure that the newly memoized map is added to the dependency arrays of any `useCallback` or `useEffect` hooks that reference it to prevent stale closures.
