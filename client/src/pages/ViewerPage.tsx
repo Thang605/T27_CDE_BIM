@@ -69,6 +69,13 @@ export default function ViewerPage() {
       .catch(err => console.warn('Could not load ifc_properties.json in ViewerPage:', err))
   }, [])
 
+  // Cache O(1) lookups for elements by expressID to avoid O(N) array search on every selection
+  const ifcPropsMap = useMemo(() => {
+    const map = new Map<number, any>()
+    ifcProps.forEach(el => map.set(el.expressID, el))
+    return map
+  }, [ifcProps])
+
   // Synchronize canvas selection with parsed IFC properties
   useEffect(() => {
     if (!state.selectedElement) {
@@ -77,7 +84,7 @@ export default function ViewerPage() {
     }
     const expressID = state.selectedElement['Express ID']
     if (expressID !== undefined) {
-      const element = ifcProps.find(el => el.expressID === expressID)
+      const element = ifcPropsMap.get(expressID)
       if (element) {
         setSelectedIfcElement(element)
       } else {
@@ -86,7 +93,7 @@ export default function ViewerPage() {
     } else {
       setSelectedIfcElement(null)
     }
-  }, [state.selectedElement, ifcProps])
+  }, [state.selectedElement, ifcPropsMap])
 
   // Phase 2C panels
   const [showClash, setShowClash] = useState(false)
