@@ -324,7 +324,7 @@ export default function IssuesPage() {
           <div className="card animate-fadeIn" style={{ width: 500, maxHeight: '80vh', padding: 0 }} onClick={e => e.stopPropagation()}>
             <div style={{ padding: '16px 20px', borderBottom: '1px solid var(--border-primary)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <h3 style={{ margin: 0, fontSize: 16 }}>🆕 Tạo Issue mới</h3>
-              <button className="btn btn-ghost btn-sm" onClick={() => setShowCreate(false)}><X size={16} /></button>
+              <button aria-label="Đóng" title="Đóng" className="btn btn-ghost btn-sm" onClick={() => setShowCreate(false)}><X size={16} /></button>
             </div>
             <form onSubmit={handleCreate} style={{ padding: 20 }}>
               <div style={{ marginBottom: 16 }}>
@@ -376,7 +376,7 @@ export default function IssuesPage() {
           }} onClick={e => e.stopPropagation()}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 20 }}>
               <h3 style={{ margin: 0, fontSize: 16, lineHeight: 1.4, paddingRight: 12 }}>{selectedIssue.title}</h3>
-              <button className="btn btn-ghost btn-sm" onClick={() => setSelectedIssue(null)}><X size={16} /></button>
+              <button aria-label="Đóng" title="Đóng" className="btn btn-ghost btn-sm" onClick={() => setSelectedIssue(null)}><X size={16} /></button>
             </div>
             <div style={{ display: 'flex', gap: 8, marginBottom: 16 }}>
               <span className={`badge ${STS_MAP[selectedIssue.status]?.cls}`}>{STS_MAP[selectedIssue.status]?.label}</span>
@@ -456,7 +456,7 @@ export default function IssuesPage() {
                   onKeyDown={e => { if (e.key === 'Enter' && commentInput.trim()) { issuesApi.addComment(selectedIssue.id, commentInput); setComments(prev => [...prev, { id: Date.now(), content: commentInput, user: { name: 'Bạn' }, createdAt: new Date().toISOString() }]); setCommentInput('') } }}
                   placeholder="Viết bình luận..."
                   style={{ flex: 1, padding: '8px 12px', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border-primary)', background: 'var(--bg-secondary)', color: 'var(--text-primary)', fontSize: 13 }} />
-                <button className="btn btn-primary btn-sm" onClick={() => { if (!commentInput.trim()) return; issuesApi.addComment(selectedIssue.id, commentInput); setComments(prev => [...prev, { id: Date.now(), content: commentInput, user: { name: 'Bạn' }, createdAt: new Date().toISOString() }]); setCommentInput('') }}>
+                <button aria-label="Gửi bình luận" title="Gửi bình luận" className="btn btn-primary btn-sm" onClick={() => { if (!commentInput.trim()) return; issuesApi.addComment(selectedIssue.id, commentInput); setComments(prev => [...prev, { id: Date.now(), content: commentInput, user: { name: 'Bạn' }, createdAt: new Date().toISOString() }]); setCommentInput('') }}>
                   <Send size={14} />
                 </button>
               </div>
