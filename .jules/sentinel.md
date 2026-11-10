@@ -1,0 +1,4 @@
+## 2025-02-28 - Path Traversal Vulnerability Fix
+**Vulnerability:** Path traversal vulnerabilities were present in `fragment.routes.ts` where unvalidated route parameters were used in file paths, and a partial directory matching vulnerability was present in `document.routes.ts` where `startsWith` was used without appending a path separator.
+**Learning:** Using `startsWith` for boundary checks can be bypassed if the user requests a directory that starts with the target directory name (e.g. `uploads/documents_backup` instead of `uploads/documents`). Additionally, route parameters should always be sanitized with `path.basename` when used in file system paths to prevent directory traversal via `../`.
+**Prevention:** Always append `path.sep` when using `startsWith` for directory boundary checks in Node.js, and strictly sanitize untrusted inputs (like route parameters) used in file paths using `path.basename`.
