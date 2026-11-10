@@ -1,0 +1,3 @@
+## 2024-05-18 - Missing ARIA Labels on Icon-only Buttons
+**Learning:** Found multiple icon-only buttons (using <X />, <RefreshCw />, <Trash2 />, <Send /> icons) across various pages that were missing both `aria-label` and `title` attributes. This made them completely inaccessible to screen readers and difficult to understand without hover tooltips.
+**Action:** Added `aria-label` and `title` attributes (e.g. "Đóng", "Xóa", "Làm mới", "Gửi bình luận") to all identified icon-only buttons in `CompaniesPage.tsx`, `DashboardPage.tsx`, `DocumentsPage.tsx`, `IssuesPage.tsx`, `MapPage.tsx`, `ProjectsPage.tsx`, `RfiPage.tsx`, and `SettingsPage.tsx`. Will continue to monitor for any new icon-only buttons added without labels.
