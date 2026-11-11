@@ -1,0 +1,3 @@
+## 2024-05-24 - Missing ARIA labels on icon-only buttons in panels
+**Learning:** Found a specific accessibility issue pattern in the app's components: various overlay panels and dialogs (e.g., AiAssistantPanel, SearchBar, UploadDialog, ClashPanel) have icon-only close (`X`) buttons and send (`Send`) buttons without `aria-label` or `title` attributes. This makes them difficult for screen reader users to understand and provides no tooltip for visual users.
+**Action:** Added `aria-label` and `title` attributes with appropriate Vietnamese terminology ("Đóng" for Close, "Gửi" for Send) to these icon-only buttons. Moving forward, ensure all new panels and dialogs follow this pattern for icon-only buttons.
